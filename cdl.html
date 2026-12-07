@@ -58,9 +58,21 @@ button:focus-visible{outline:3px solid var(--cire);outline-offset:3px}
 <canvas id="mini" hidden title="Carte (C)"></canvas>
 <div id="map" hidden><canvas id="mapc"></canvas><div id="mhead"><b>Carte · Côte des Légendes</b><span id="mhelp"></span></div>
 <div class="mbar"><span id="mtxt">Choisis un endroit</span><button id="mtp" disabled>Téléporter (T)</button><button id="mme">Ma position</button><button id="mcl">Fermer (C)</button></div></div>
+<style>
+#mis{position:absolute;left:50%;transform:translateX(-50%);top:calc(110px + env(safe-area-inset-top));background:rgba(10,16,22,.78);border-radius:14px;padding:8px 14px;display:flex;gap:12px;align-items:center;font-size:14px;max-width:min(92vw,560px);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#mis[hidden]{display:none}#mis b{font-weight:800;white-space:nowrap}#mis span{opacity:.92}#mis i{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;font-size:19px}#mis i.low{color:#ff6b5e}
+#wanted{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(194px + env(safe-area-inset-top));text-align:right;width:168px}
+#stars span{color:rgba(255,255,255,.28);font-size:22px;text-shadow:0 2px 4px rgba(0,0,0,.5)}#stars .on{color:#ffd23f}#stars .blink{animation:bl .6s steps(2) infinite}@keyframes bl{50%{opacity:.25}}
+#money{display:inline-block;background:rgba(10,16,22,.6);padding:2px 10px;border-radius:10px;font-weight:800;font-size:19px;color:#9ef0a6;text-shadow:0 2px 6px rgba(0,0,0,.6)}#money.pop{animation:pop .7s}@keyframes pop{30%{transform:scale(1.35)}}
+@media (pointer:coarse){#wanted{right:auto;left:max(16px,env(safe-area-inset-left));top:calc(292px + env(safe-area-inset-top));text-align:left;width:auto}
+ #mis{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));transform:none;top:calc(10px + env(safe-area-inset-top));max-width:none;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+ body.mis #street,body.mis #credit{display:none}}
+</style>
 <div id="hud" hidden>
   <div id="street" class="sh"></div>
   <div id="hint"></div>
+  <div id="mis" hidden></div>
+  <div id="wanted"><div id="money"></div><div id="stars"></div></div>
   <div id="speed" class="sh"></div>
   <div id="radio" hidden><span class="eq"><i></i><i></i><i></i><i></i></span><b>NRJ</b> en direct</div>
   <div id="credit" class="sh">© contributeurs OpenStreetMap (ODbL)</div>
@@ -4731,6 +4743,90 @@ function anim(ch,name,ts){const a=ch.acts[name];if(ts!==undefined)a.timeScale=ts
 const walkers=[];{const paths=W.filter(w=>['footway','path','pedestrian','residential'].includes(w.hw)&&lenOf(w.p)>30&&distSeg(SPX,SPZ,w.p)<500).sort((a,b)=>distSeg(SPX,SPZ,a.p)-distSeg(SPX,SPZ,b.p)).slice(0,8).map(w=>w.hw==='residential'?offsetLine(w.p,3.2):w.p);if(!paths.length)paths.push(offsetLine(spawnWay.p,4));seed=41;
   for(let k=0;k<8;k++){const p=paths[k%paths.length];const w=person(k%3===1?'man':'woman',.95+rnd()*.08);w.path=p;w.L=lenOf(p);w.s=rnd()*w.L;w.dir=rnd()<.5?1:-1;w.sp=1.1+rnd()*.4;w.push=[0,0];anim(w,'Walk',w.sp/1.45);w.mixer.update(rnd()*2);walkers.push(w)}}
 
+// ---------- police, étoiles et missions ----------
+const RP=[];for(const w of W){if(!['secondary','tertiary','unclassified','residential'].includes(w.hw))continue;const L=lenOf(w.p);for(let s2=8;s2<L-8;s2+=25){const[x,z,tx,tz]=along(w.p,s2);if(!isWater(x,z))RP.push([x,z,tx,tz,w.n||''])}}
+function pickRP(x,z,dmin,dmax,tries){for(let k=0;k<(tries||400);k++){const r=RP[rnd()*RP.length|0];const d=Math.hypot(r[0]-x,r[1]-z);if(d>=dmin&&d<=dmax)return r}let best=RP[0],bd=1e9;for(const r of RP){const d=Math.abs(Math.hypot(r[0]-x,r[1]-z)-(dmin+dmax)/2);if(d<bd){bd=d;best=r}}return best}
+let stars=0,coolT=0,bustT=0,crimeCD=0,money=0;try{money=+localStorage.getItem('cdl_money')||0}catch(e){}
+const saveMoney=()=>{try{localStorage.setItem('cdl_money',String(money))}catch(e){}};
+const cops=[];
+const POLT=ctex(256,64,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#1d3f8f';x.font='900 44px system-ui,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('POLICE',w/2,h/2+2)},0,0,false);
+const polTM=new THREE.MeshBasicMaterial({map:POLT,transparent:true,depthWrite:false});const stripeM=std({color:lin('#1d3f8f'),roughness:.4});
+function makeCop(x,z,a){const c=makeCar('#f4f5f7',x,z,a,'cop','ev');if(!c)return null;const T=c.T,L=MODELS.ev.L;c.police=true;
+  const red=std({color:lin('#400'),emissive:lin('#ff1a10'),emissiveIntensity:0}),blue=std({color:lin('#003'),emissive:lin('#1a4dff'),emissiveIntensity:0});
+  const bar=new THREE.Group();bar.position.set(-.25,T.roof+.07,0);const bG=new THREE.BoxGeometry(.32,.12,.5);const r=new THREE.Mesh(bG,red);r.position.z=.3;const b=new THREE.Mesh(bG,blue);b.position.z=-.3;bar.add(r,b);c.g.add(bar);c.lb=[red,blue];
+  for(const sd of[1,-1]){const st=new THREE.Mesh(new THREE.BoxGeometry(L*1.7,.1,.02),stripeM);st.position.set(0,.5,sd*(T.W/2+.006));c.g.add(st);
+    const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.33),polTM);pl.position.set(.1,.7,sd*(T.W/2+.014));if(sd<0)pl.rotation.y=Math.PI;c.g.add(pl)}
+  c.stuck=0;c.rev=0;c.rs=1;c.lost=0;cops.push(c);return c}
+function removeCopRef(c){const j=cops.indexOf(c);if(j>=0)cops.splice(j,1)}
+function removeCop(c){scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);const j=cops.indexOf(c);if(j>=0)cops.splice(j,1)}
+// deux patrouilles dans la circulation
+{const cand=W.filter(w=>['secondary','tertiary'].includes(w.hw)&&lenOf(w.p)>300).sort((a,b)=>distSeg(SPX,SPZ,b.p)-distSeg(SPX,SPZ,a.p)).slice(0,2);
+  cand.forEach(w=>{const c=makeCop(0,0,0);if(!c)return;cops.pop();c.kind='ai';c.path=w.p;c.L=lenOf(w.p);c.s=2+rnd()*(c.L-4);c.dir=rnd()<.5?1:-1;traffic.push(c)})}
+function spawnCop(){const r=pickRP(px,pz,110,230,200);if(!r)return;const a=Math.atan2(pz-r[1],px-r[0]);const c=makeCop(r[0]-r[3]*1.7,r[1]+r[2]*1.7,a);if(c)c.kind='cop'}
+function crime(n,why){if(crimeCD>0&&n<2)return;crimeCD=2.5;const s0=stars;stars=Math.min(5,stars+n);coolT=0;if(stars>s0)flash((why?why+' · ':'')+'Recherché '+'★'.repeat(stars),2.2);
+  for(const c of traffic)if(c.police&&c.kind==='ai'&&Math.hypot(c.x-px,c.z-pz)<350){c.kind='cop';c.stuck=0;c.rev=0;cops.push(c)}}
+function busted(){flash('Arrêté par la police ! Amende : '+Math.round(money*.2)+' €',3.5);money=Math.round(money*.8);saveMoney();stars=0;bustT=0;if(mis)misEnd(false,'arrêté');
+  if(mode==='car'&&car){car.kind='park';car.v=0;car=null}mode='foot';const r=pickRP(SPX,SPZ,0,60);px=r[0]-r[3]*4;pz=r[1]+r[2]*4;py=0;vy=0;pst='ground';camPos.set(px,4,pz+6);
+  for(const c of cops.slice())removeCop(c)}
+function copsUpdate(dt){if(crimeCD>0)crimeCD-=dt;
+  const want=stars?Math.min(5,stars+(stars>=3?1:0)):0;let active=cops.filter(c=>c.kind==='cop').length;if(stars&&active<want&&Math.floor(t*2)!==Math.floor((t-dt)*2)){spawnCop();active++}
+  let near=1e9;const pv=mode==='car'?Math.abs(car.v):0;
+  for(const c of cops.slice()){if(c.kind!=='cop')continue;const dx=px-c.x,dz=pz-c.z,d=Math.hypot(dx,dz);near=Math.min(near,d);
+    const on=stars>0;c.lb[0].emissiveIntensity=on&&(t*4%2<1)?6:0;c.lb[1].emissiveIntensity=on&&(t*4%2>=1)?6:0;
+    if(!on){c.v*=1-Math.min(1,dt*1.5);if(d>140){removeCop(c);continue}}
+    else{if(d>420||c.lost>9){removeCop(c);continue}
+      const err=wrap(Math.atan2(dz,dx)-c.a);
+      if(c.rev>0){c.rev-=dt;c.v+=(-7-c.v)*Math.min(1,dt*3);c.steer=-c.rs*.5}
+      else{const tv=Math.min(17+stars*3,4+d*.8)*(Math.abs(err)>1.4&&d<25?.5:1);c.v+=(tv-c.v)*Math.min(1,dt*(tv>c.v?1.3:3));c.steer=Math.max(-.55,Math.min(.55,err*1.6))}}
+    const ms=.55/(1+c.v*c.v/250),st=Math.max(-ms,Math.min(ms,c.steer));const na=c.a+c.v/2.6*Math.tan(st)*dt;if(!carBlocked(c,c.x,c.z,na))c.a=wrap(na);
+    const nx=c.x+Math.cos(c.a)*c.v*dt,nz=c.z+Math.sin(c.a)*c.v*dt;
+    if(!carBlocked(c,nx,nz,c.a)){c.x=nx;c.z=nz;c.stuck=Math.max(0,c.stuck-dt)}else{c.v*=.4;c.stuck+=dt;if(c.stuck>.45&&c.rev<=0){c.rev=1.2;c.rs=Math.sign(wrap(Math.atan2(dz,dx)-c.a))||1;c.stuck=0}}
+    c.lost=d>60&&Math.abs(c.v)<2?c.lost+dt:0}
+  // patrouilles : excès de vitesse sous leurs yeux
+  if(!stars&&mode==='car'&&pv>25)for(const c of traffic)if(c.police&&c.kind==='ai'&&Math.hypot(c.x-px,c.z-pz)<70){crime(1,'Excès de vitesse');break}
+  for(const c of traffic)if(c.police&&c.kind==='ai'){c.lb[0].emissiveIntensity=0;c.lb[1].emissiveIntensity=0}
+  if(stars){if(near<6&&(mode==='foot'||pv<2.5)){bustT+=dt;if(bustT>2.2)busted()}else bustT=Math.max(0,bustT-dt*.5);
+    if(near>150){coolT+=dt;if(coolT>8+stars*2){stars--;coolT=0;flash(stars?'La police perd ta trace · '+'★'.repeat(stars):'Tu as semé la police !',2)}}else coolT=0}
+  else bustT=0;
+  if(ac&&sirG){const g=stars&&near<260?.06*(1-near/260):0;sirG.gain.value+=(g-sirG.gain.value)*.1;sirO.frequency.value=(t*1.6%2<1)?720:960}}
+let sirO=null,sirG=null;function sirenInit(){if(!ac||sirO)return;sirO=ac.createOscillator();sirO.type='square';sirG=ac.createGain();sirG.gain.value=0;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1600;sirO.connect(f);f.connect(sirG);sirG.connect(ac.destination);sirO.start()}
+
+// missions
+const MCOL={taxi:'#f2c14e',course:'#4cd964',colis:'#4aa3ff',police:'#ff3b30'};
+const MNAME={taxi:'Taxi du Curnic',course:'Course des Légendes',colis:'Colis urgent',police:'Sème la police'};
+const beamG=new THREE.CylinderGeometry(2.4,2.4,30,28,1,true).translate(0,15,0),ringG=new THREE.RingGeometry(2.6,3.4,40).rotateX(-Math.PI/2);
+function beacon(col){const g=new THREE.Group();const m1=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false});
+  const m2=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false});const b=new THREE.Mesh(beamG,m1);const r=new THREE.Mesh(ringG,m2);r.position.y=.08;g.add(b,r);scene.add(g);g.visible=false;return g}
+const GIVERS=[];{seed=91;['taxi','course','colis','police'].forEach((k,i)=>{const r=pickRP(SPX,SPZ,45+i*35,140+i*60);const g={k,x:r[0]-r[3]*1.2,z:r[1]+r[2]*1.2,b:beacon(MCOL[k]),off:0};g.b.position.set(g.x,0,g.z);g.b.visible=true;GIVERS.push(g)})}
+const objB=beacon('#f2c14e');let mis=null;
+function misStart(g){const k=g.k;if((k==='taxi'||k==='course')&&mode!=='car'){if(g.off<=0)flash(MNAME[k]+' : il te faut une voiture',2.2);g.off=4;return}
+  if(stars&&k!=='police'){if(g.off<=0)flash('Sème d\'abord la police',2);g.off=4;return}
+  mis={k,stage:0,cps:[],idx:0,reward:0};let d=0;
+  if(k==='taxi'){const P=pickRP(g.x,g.z,250,600);mis.cps=[[P[0],P[1],P[4]]];d=Math.hypot(P[0]-px,P[1]-pz);mis.limit=d*1.5/11+30;mis.txt='Va chercher le client'}
+  else if(k==='course'){let x=g.x,z=g.z,tot=0;for(let i=0;i<6;i++){const r=pickRP(x,z,150,320);tot+=Math.hypot(r[0]-x,r[1]-z);x=r[0];z=r[1];mis.cps.push([r[0],r[1],r[4]])}mis.limit=tot*1.5/15+15;mis.txt='Passe les 6 points'}
+  else if(k==='colis'){const r=pickRP(g.x,g.z,300,700);mis.cps=[[r[0],r[1],r[4]]];d=Math.hypot(r[0]-px,r[1]-pz);mis.limit=d*1.5/(mode==='car'?11:4.6)+20;mis.txt='Livre le colis'}
+  else{crime(3);mis.limit=150;mis.txt='Perds les étoiles avant la fin du temps'}
+  mis.time=mis.limit;g.off=25;g.b.visible=false;flash(MNAME[k]+' · c\'est parti !',2);document.body.classList.add('mis');updMisHud()}
+function misEnd(ok,why){if(!mis)return;const k=mis.k;if(ok){const gain=Math.round(mis.reward+mis.time*3);money+=gain;saveMoney();flash('Mission réussie ! +'+gain+' €',3);cash(gain)}else flash('Mission échouée'+(why?' : '+why:''),3);
+  mis=null;objB.visible=false;document.body.classList.remove('mis');$('mis').hidden=true}
+function misTarget(){if(!mis||!mis.cps.length)return null;return mis.cps[mis.idx]}
+function missionUpdate(dt){for(const g of GIVERS){if(g.off>0){g.off-=dt;if(g.off<=0&&!mis)g.b.visible=true}else g.b.visible=!mis;g.b.children[0].material.opacity=.2+.1*Math.sin(t*3);
+    if(!mis&&g.off<=0&&Math.hypot(g.x-px,g.z-pz)<4.5&&(mode==='foot'||Math.abs(car.v)<9))misStart(g)}
+  if(!mis)return;mis.time-=dt;const pv=mode==='car'?Math.abs(car.v):0;const T=misTarget();
+  if(T){objB.visible=true;objB.position.set(T[0],0,T[1]);const col=mis.k==='course'?MCOL.course:MCOL[mis.k];objB.children[0].material.color.set(col);objB.children[1].material.color.set(col);
+    const d=Math.hypot(T[0]-px,T[1]-pz);
+    if(mis.k==='taxi'){if(d<7&&pv<4){if(mis.stage===0){if(mode!=='car'){misEnd(false,'tu as laissé la voiture');return}mis.stage=1;const D=pickRP(T[0],T[1],500,1100);mis.cps=[[D[0],D[1],D[4]]];mis.idx=0;const dd=Math.hypot(D[0]-px,D[1]-pz);mis.time+=dd*1.5/11+10;mis.limit=mis.time;mis.reward=150;mis.txt='Dépose le client'+(D[4]?' · '+D[4]:'');flash('Le client monte : « Vite, je suis en retard ! »',2.5)}
+      else{mis.reward=150;misEnd(true);return}}}
+    else if(mis.k==='course'){if(d<10){mis.idx++;bump();if(mis.idx>=mis.cps.length){mis.reward=300;misEnd(true);return}flash('Point '+mis.idx+'/6',1)}}
+    else if(mis.k==='colis'){if(d<5&&pv<5){mis.reward=110;misEnd(true);return}}}
+  else if(mis.k==='police'&&stars===0){mis.reward=350;misEnd(true);return}
+  if(mis.time<=0){misEnd(false,'temps écoulé');return}
+  updMisHud()}
+let misHudT=0;function updMisHud(){if(!mis)return;const el=$('mis');el.hidden=false;const T=misTarget();const s=Math.max(0,Math.ceil(mis.time));
+  const tx=mis.k==='course'?'Passe le point '+(mis.idx+1)+'/6':mis.txt;el.innerHTML='<b style="color:'+MCOL[mis.k]+'">'+MNAME[mis.k]+'</b><span>'+tx+(T?' · '+Math.round(Math.hypot(T[0]-px,T[1]-pz))+' m':'')+'</span><i class="'+(s<15?'low':'')+'">'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'</i>'}
+function cash(g){const e=$('money');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function wantedHud(){$('stars').innerHTML=stars?[1,2,3,4,5].map(i=>'<span class="'+(i<=stars?'on':'')+(i<=stars&&coolT>3?' blink':'')+'">★</span>').join(''):'';$('money').textContent=money.toLocaleString('fr-FR')+' €'}
+
 // ---------- joueur ----------
 const me=person('young',1);
 let px=SPX,pz=SPZ,pa=0,mode='foot',car=null;{const[x,z,tx,tz]=along(spawnWay.p,spawnS);const o=RWID[spawnWay.hw]/2+2.6;px=x-tz*o;pz=z+tx*o;pa=Math.atan2(tz,tx)}
@@ -4862,6 +4958,8 @@ const mini=$('mini'),mctx=mini.getContext('2d');
 function drawMini(){if(!running||mapOpen||mini.hidden)return;const S=mini.clientWidth;if(!S)return;const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(S*dpr);if(mini.width!==W){mini.width=mini.height=W}
   const c=mctx,R=S/2,k=mode==='car'?.3:.6;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=SEA;c.fillRect(0,0,S,S);c.save();c.beginPath();c.arc(R,R,R,0,7);c.clip();
   c.translate(R,R);c.rotate(-Math.PI/2-yaw);c.scale(k*MS,k*MS);c.translate(-(px-XMIN)/MS,-(pz-ZMIN)/MS);c.imageSmoothingEnabled=true;c.drawImage(mapImg,0,0);c.restore();
+  {const dot=(x,z,col,r)=>{const dx=x-px,dz=z-pz,ang=Math.atan2(dz,dx)-Math.PI/2-yaw,d=Math.min(R-8,Math.hypot(dx,dz)*k);c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(R+Math.cos(ang)*d,R+Math.sin(ang)*d,r,0,7);c.fill();c.stroke()};
+   if(!mis)for(const g of GIVERS)if(g.off<=0)dot(g.x,g.z,MCOL[g.k],4);const T=misTarget();if(T)dot(T[0],T[1],MCOL[mis.k],6);for(const cp of cops)if(cp.kind==='cop')dot(cp.x,cp.z,(t*4%2<1)?'#ff3b30':'#1a4dff',3.5)}
   if(target){const dx=target[0]-px,dz=target[1]-pz,ang=Math.atan2(dz,dx)-Math.PI/2-yaw,d=Math.min(R-9,Math.hypot(dx,dz)*k);c.fillStyle='#f2c14e';c.strokeStyle='#1b1a14';c.lineWidth=1.5;c.beginPath();c.arc(R+Math.cos(ang)*d,R+Math.sin(ang)*d,5,0,7);c.fill();c.stroke()}
   const pa2=pa-yaw-Math.PI/2;c.save();c.translate(R,R);c.rotate(pa2);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(9,0);c.lineTo(-6,6);c.lineTo(-3,0);c.lineTo(-6,-6);c.closePath();c.stroke();c.fill();c.restore();
   const na=-Math.PI-yaw,nr=R-11;c.font='800 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(10,16,22,.75)';c.beginPath();c.arc(R+Math.cos(na)*nr,R+Math.sin(na)*nr,9,0,7);c.fill();c.fillStyle='#fff';c.fillText('N',R+Math.cos(na)*nr,R+Math.sin(na)*nr+.5)}
@@ -4878,6 +4976,8 @@ function drawMap(){if(!mapOpen)return;const dpr=Math.min(2,devicePixelRatio||1),
   const S=(x,z)=>[W/2+(x-vx)*vs,H/2+(z-vz)*vs];
   if(vs>.9){c.font='700 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle='#24313a';
     for(const l of LABELS){const[u,v]=S(l.x,l.z);if(u<-80||v<-20||u>W+80||v>H+20)continue;let a=l.a;if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;c.save();c.translate(u,v);c.rotate(a);c.strokeText(l.n,0,0);c.fillText(l.n,0,0);c.restore()}}
+  {c.font='800 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';const ic=(x,z,col,l)=>{const[u,v]=S(x,z);c.fillStyle=col;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(u,v,10,0,7);c.fill();c.stroke();c.fillStyle='#111';c.fillText(l,u,v+.5)};
+   if(!mis)for(const g of GIVERS)if(g.off<=0)ic(g.x,g.z,MCOL[g.k],'M');const T=misTarget();if(T)ic(T[0],T[1],MCOL[mis.k],mis.k==='course'?String(mis.idx+1):'★');for(const cp of cops)if(cp.kind==='cop'){const[u,v]=S(cp.x,cp.z);c.fillStyle='#1a4dff';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(u,v,6,0,7);c.fill();c.stroke()}}
   if(target){const[u,v]=S(target[0],target[1]);c.fillStyle='#f2c14e';c.strokeStyle='#1b1a14';c.lineWidth=2;c.beginPath();c.moveTo(u,v);c.bezierCurveTo(u-11,v-14,u-11,v-30,u,v-30);c.bezierCurveTo(u+11,v-30,u+11,v-14,u,v);c.fill();c.stroke();c.fillStyle='#1b1a14';c.beginPath();c.arc(u,v-21,4,0,7);c.fill()}
   {const[u,v]=S(px,pz);c.save();c.translate(u,v);c.rotate(pa);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(12,0);c.lineTo(-8,8);c.lineTo(-4,0);c.lineTo(-8,-8);c.closePath();c.stroke();c.fill();c.restore()}
   c.fillStyle='rgba(10,16,22,.75)';c.beginPath();c.arc(W-34,74,18,0,7);c.fill();c.fillStyle='#fff';c.font='800 15px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('N',W-34,75)}
@@ -4894,7 +4994,7 @@ mc.addEventListener('wheel',e=>{e.preventDefault();const r=mc.getBoundingClientR
 addEventListener('resize',()=>{if(mapOpen)drawMap()});
 $('mcl').onclick=closeMap;$('mme').onclick=()=>{vx=px;vz=pz;vs=Math.max(vs,1.5);drawMap()};$('mtp').onclick=()=>teleport();$('bm').onclick=()=>{mapOpen?closeMap():openMap()};
 function clearAt(x,z,r){if(!inWorld(x,z))return false;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(isWater(x+a,z+b)||solidAt(x+a,z+b))return false;return true}
-function teleport(){if(!target){flash('Choisis d\'abord un endroit sur la carte');return}const r=mode==='car'?2.8:.6;let spot=null;
+function teleport(){if(stars){flash('Impossible pendant une poursuite');return}if(!target){flash('Choisis d\'abord un endroit sur la carte');return}const r=mode==='car'?2.8:.6;let spot=null;
   for(let d=0;d<=600&&!spot;d+=3){const n=d?Math.max(8,Math.round(d*.8)):1;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=target[0]+Math.cos(a)*d,z=target[1]+Math.sin(a)*d;if(clearAt(x,z,r)){spot=[x,z];break}}}
   if(!spot){flash('Impossible d\'aller là, choisis un autre endroit');return}
   px=spot[0];pz=spot[1];py=0;vy=0;pst='ground';climbS=null;if(mode==='car'&&car){car.x=px;car.z=pz;car.v=0}
@@ -4902,11 +5002,11 @@ function teleport(){if(!target){flash('Choisis d\'abord un endroit sur la carte'
 
 let flashT=0;function flash(s,d){const h=$('hint');h.textContent=s;h.style.opacity=1;flashT=d||1.8}
 $('ctrl').innerHTML=touch
- ?'<b>Pouce gauche</b><span>marcher ; en voiture : haut pour accélérer, bas pour freiner</span><b>Sauter · Courir · Accroupir</b><span>face à un mur, Sauter fait escalader</span><b>Monter</b><span>prendre une voiture garée (le bouton s\'allume)</span><b>Glisser l\'écran</b><span>tourner la caméra</span><b>Heure · Météo</b><span>matin, midi, soir, nuit · crachin</span><b>Radio</b><span>NRJ, Fun Radio ou Skyrock, une fois en voiture</span>'
- :'<b>ZQSD ou flèches</b><span>marcher, conduire · Maj : courir</span><b>Espace · X</b><span>sauter (face à un mur : escalader) · s\'accroupir</span><b>F</b><span>monter dans une voiture garée ou en descendre</span><b>E · Espace · H</b><span>en voiture : klaxon · frein à main · phares</span><b>R</b><span>roue des radios : NRJ, Fun Radio, Skyrock</span><b>C · T</b><span>carte · téléportation vers le point choisi</span><b>N · Y · V</b><span>heure · crachin · vue</span><b>Souris</b><span>glisser pour tourner la caméra</span>';
+ ?'<b>Missions</b><span>entre dans une colonne de lumière</span><b>Police</b><span>accident, vol, piéton renversé : étoiles. Éloigne-toi pour les perdre</span><b>Pouce gauche</b><span>marcher ; en voiture : haut pour accélérer, bas pour freiner</span><b>Sauter · Courir · Accroupir</b><span>face à un mur, Sauter fait escalader</span><b>Monter</b><span>prendre une voiture garée (le bouton s\'allume)</span><b>Glisser l\'écran</b><span>tourner la caméra</span><b>Heure · Météo</b><span>matin, midi, soir, nuit · crachin</span><b>Radio</b><span>NRJ, Fun Radio ou Skyrock, une fois en voiture</span>'
+ :'<b>ZQSD ou flèches</b><span>marcher, conduire · Maj : courir</span><b>Espace · X</b><span>sauter (face à un mur : escalader) · s\'accroupir</span><b>F</b><span>monter dans une voiture garée ou en descendre</span><b>E · Espace · H</b><span>en voiture : klaxon · frein à main · phares</span><b>R</b><span>roue des radios : NRJ, Fun Radio, Skyrock</span><b>C · T</b><span>carte · téléportation vers le point choisi</span><b>Missions</b><span>entre dans une colonne de lumière : taxi, course, colis, semer la police</span><b>Police</b><span>accident, vol de voiture, piéton renversé, excès de vitesse : tu gagnes des étoiles. Éloigne-toi des voitures de police pour les perdre</span><b>N · Y · V</b><span>heure · crachin · vue</span><b>Souris</b><span>glisser pour tourner la caméra</span>';
 applyEnv();
 const play=$('play');play.disabled=false;play.textContent='Jouer';
-play.onclick=()=>{running=true;$('mini').hidden=false;$('start').hidden=true;$('hud').hidden=false;$('ui').hidden=!touch;audio();yaw=pa;flash('Trouve une voiture garée et appuie sur '+(touch?'Monter':'F'))};
+play.onclick=()=>{running=true;setTimeout(sirenInit,50);$('mini').hidden=false;$('start').hidden=true;$('hud').hidden=false;$('ui').hidden=!touch;audio();yaw=pa;flash('Trouve une voiture garée et appuie sur '+(touch?'Monter':'F'))};
 
 // ---------- simulation ----------
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -4938,10 +5038,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
     // les voitures qui roulent bousculent le joueur
     if(py<.6)for(const c of cars){if(Math.abs(c.v)<.5)continue;const dx=px-c.x,dz=pz-c.z;const ca=Math.cos(c.a),sa=Math.sin(c.a);const lx=dx*ca+dz*sa,lz=-dx*sa+dz*ca;if(Math.abs(lx)<2.4&&Math.abs(lz)<1.25){const nl=Math.sign(lz||1)*1.3;const nx=c.x+ca*lx-sa*nl,nz=c.z+sa*lx+ca*nl;if(!wallAt(nx,nz,py)){px=nx;pz=nz}}}
     locoUpdate(me,st,dt,me.spd||0);
-    if(pressed&&pst==='ground'){const c=nearCar();if(c){if(c.kind==='ai'){c.v=0;flash('Tu prends la voiture !')}car=c;mode='car';c.kind='player';crouch=false;py=0;flash(c.T.n+(c.T.snd==='ev'?' · moteur électrique':' · moteur démarré'));if(radioOn&&radio.paused)radioPlay()}}}
+    if(pressed&&pst==='ground'){const c=nearCar();if(c){if(c.kind==='ai'){const pol=c.police;c.v=0;if(pol){const i=traffic.indexOf(c);if(i>=0)traffic.splice(i,1)}crime(pol?3:1,pol?'Vol de voiture de police':'Vol de voiture')}else if(c.kind==='cop'){removeCopRef(c);crime(2,'Vol de voiture de police')}car=c;mode='car';c.kind='player';crouch=false;py=0;flash(c.T.n+(c.T.snd==='ev'?' · moteur électrique':' · moteur démarré'));if(radioOn&&radio.paused)radioPlay()}}}
   else if(running&&mode==='car'){const c=car;let thr=-iy,st=ix;if(sid===null){thr=((K&1)?1:0)-((K&2)?1:0);st=((K&8)?1:0)-((K&4)?1:0)}
-    const hand=!!(K&32);if(thr>0)c.v+=thr*(c.v<0?11:c.T.acc)*dt;else if(thr<0)c.v+=thr*(c.v>0?12:3.2)*dt;c.v-=c.v*.22*dt;if(hand)c.v-=c.v*2.2*dt;if(!thr&&Math.abs(c.v)<.3)c.v=0;c.v=Math.max(-6,Math.min(c.T.vmax,c.v));
-    c.steer+=(st*.55-c.steer)*Math.min(1,dt*6);const na=c.a+c.v/2.6*Math.tan(c.steer)*dt*(hand?1.5:1);if(!carBlocked(c,c.x,c.z,na))c.a=wrap(na);
+    const hand=!!(K&32);if(sid!==null&&Math.abs(thr)<.15)thr=0;if(thr>0)c.v+=thr*(c.v<0?11:c.T.acc*(1-.45*Math.max(0,c.v)/c.T.vmax))*dt;else if(thr<0)c.v+=thr*(c.v>0?12:3.2)*dt;c.v-=c.v*.22*dt;if(hand)c.v-=c.v*2.2*dt;if(!thr&&Math.abs(c.v)<.3)c.v=0;c.v=Math.max(-6,Math.min(c.T.vmax,c.v));
+    if(sid!==null){const m=Math.abs(st);st=Math.sign(st)*Math.pow(Math.max(0,m-.12)/.88,1.6)}const smax=.5/(1+c.v*c.v/170);const goal=st*smax;c.steer+=(goal-c.steer)*Math.min(1,dt*(Math.abs(goal)>Math.abs(c.steer)?2.6:5));const na=c.a+c.v/2.6*Math.tan(c.steer)*dt*(hand?1.6:1);if(!carBlocked(c,c.x,c.z,na))c.a=wrap(na);
     const nx=c.x+Math.cos(c.a)*c.v*dt,nz=c.z+Math.sin(c.a)*c.v*dt;if(!carBlocked(c,nx,nz,c.a)){c.x=nx;c.z=nz}else{c.v*=-.25}
     c.tm.emissiveIntensity=thr<0&&c.v>0||hand?3:1.1;px=c.x;pz=c.z;pa=c.a;
     if(pressed&&Math.abs(c.v)<2){for(const sd of[1,-1]){const ex=c.x-Math.sin(c.a)*1.9*sd,ez=c.z+Math.cos(c.a)*1.9*sd;if(!solidAt(ex,ez)&&inWorld(ex,ez)){px=ex;pz=ez;mode='foot';py=0;vy=0;pst='ground';c.kind='park';c.v=0;c.tm.emissiveIntensity=.2;car=null;break}}}}
@@ -4949,8 +5049,9 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++){const a=cars[i],b=cars[j];if(Math.abs(a.x-b.x)>6||Math.abs(a.z-b.z)>6)continue;
     for(const fa of[1.2,-1.2])for(const fb of[1.2,-1.2]){const ax=a.x+Math.cos(a.a)*fa,az=a.z+Math.sin(a.a)*fa,bx=b.x+Math.cos(b.a)*fb,bz=b.z+Math.sin(b.a)*fb;const dx=ax-bx,dz=az-bz,d=Math.hypot(dx,dz);
       if(d<1.9&&d>.001){const o=(1.9-d)/2;const mv=(c,s)=>{if(c.kind==='park'&&Math.abs((c===a?b:a).v)<3)return;const nx=c.x+dx/d*o*s,nz=c.z+dz/d*o*s;if(!carBlocked(c,nx,nz,c.a)){c.x=nx;c.z=nz}};mv(a,1);mv(b,-1);
-        const rel=Math.abs(a.v-b.v);a.v*=.6;b.v*=.6;if(rel>6&&ac&&(a.kind==='player'||b.kind==='player'))bump()}}}
+        const rel=Math.abs(a.v-b.v);a.v*=.6;b.v*=.6;if(rel>6&&(a.kind==='player'||b.kind==='player')){if(ac)bump();const o2=a.kind==='player'?b:a;crime(o2.police?2:1,o2.police?'Choc avec la police':'Accident')}}}}
   // circulation
+  copsUpdate(dt);missionUpdate(dt);
   for(const c of traffic){if(c.kind!=='ai')continue;let blocked=false;const[x,z,t0x,t0z]=along(c.path,c.s);const tx=t0x*c.dir,tz=t0z*c.dir;const lx=x-tz*1.7,lz=z+tx*1.7;
     for(const o of cars){if(o===c||Math.abs(o.x-lx)>12||Math.abs(o.z-lz)>12)continue;const dx=o.x-lx,dz=o.z-lz;const f=dx*tx+dz*tz;if(f>0&&f<10&&Math.abs(-dx*tz+dz*tx)<1.8)blocked=true}
     if(mode==='foot'){const dx=px-lx,dz=pz-lz;const f=dx*tx+dz*tz;if(f>0&&f<9&&Math.abs(-dx*tz+dz*tx)<1.7)blocked=true}
@@ -4958,7 +5059,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
     const[nx2,nz2,a2x,a2z]=along(c.path,c.s);const ux=a2x*c.dir,uz=a2z*c.dir;c.x=nx2-uz*1.7;c.z=nz2+ux*1.7;const na=Math.atan2(uz,ux);c.a=c.a+wrap(na-c.a)*Math.min(1,dt*6)}
   // piétons
   for(const w of walkers){w.s+=w.dir*w.sp*dt;if(w.s>w.L-.5||w.s<.5)w.dir*=-1;const[x,z,tx,tz]=along(w.path,Math.max(0,Math.min(w.L,w.s)));
-    w.push[0]*=.95;w.push[1]*=.95;for(const c of cars){if(Math.abs(c.v)<2)continue;const dx=x+w.push[0]-c.x,dz=z+w.push[1]-c.z,d=Math.hypot(dx,dz);if(d<3.2){w.push[0]+=dx/d*(3.2-d);w.push[1]+=dz/d*(3.2-d)}}
+    w.push[0]*=.95;w.push[1]*=.95;for(const c of cars){if(Math.abs(c.v)<2)continue;const dx=x+w.push[0]-c.x,dz=z+w.push[1]-c.z,d=Math.hypot(dx,dz);if(d<3.2){w.push[0]+=dx/d*(3.2-d);w.push[1]+=dz/d*(3.2-d);if(c.kind==='player'&&Math.abs(c.v)>5&&d<2.4)crime(1,'Piéton renversé')}}
     w.g.position.set(x+w.push[0],0,z+w.push[1]);w.g.rotation.y=-Math.atan2(tz*w.dir,tx*w.dir);w.mixer.update(dt)}
   me.mixer.update(dt);
   // mise à jour des voitures
@@ -4991,7 +5092,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(running){if(flashT>0){flashT-=dt;if(flashT<=0)$('hint').style.opacity=0}hudT-=dt;if(hudT<=0){hudT=.15;
     let best='',bd=30;for(const w of W){if(!w.name||Math.abs(w.p[0][0]-px)>2500)continue;const dd=distSeg(px,pz,w.p);if(dd<bd){bd=dd;best=w.name}}
     $('street').innerHTML=(best||'Côte des Légendes')+'<small>'+TIMES[ti].n+(rain?' · crachin':'')+'</small>';
-    $('speed').innerHTML=mode==='car'?Math.round(Math.abs(car.v)*3.6)+'<small>km/h</small>':'';
+    wantedHud();updMisHud();$('speed').innerHTML=mode==='car'?Math.round(Math.abs(car.v)*3.6)+'<small>km/h</small>':'';
     $('horn').textContent=mode==='car'?'Klaxon':'Courir';$('brk').textContent=mode==='car'?'Frein':'Sauter';$('crh').hidden=mode==='car';$('crh').classList.toggle('hot',crouch);const nc=mode==='foot'?nearCar():null;$('act').textContent=mode==='car'?'Descendre':'Monter';$('act').classList.toggle('hot',!!nc);
     if(nc&&nc!==lastNear)flash((touch?'Monter':'F')+' : '+nc.T.n);lastNear=nc}}}
 function bump(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=70;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.stop(ac.currentTime+.3)}
