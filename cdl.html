@@ -41,6 +41,23 @@ button:focus-visible{outline:3px solid var(--cire);outline-offset:3px}
 #credit{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom));font-size:11px;opacity:.75}
 @media (pointer:coarse){#speed{bottom:calc(150px + env(safe-area-inset-bottom))}#credit{bottom:auto;top:calc(64px + env(safe-area-inset-top));right:auto;left:max(16px,env(safe-area-inset-left))}#hint{top:calc(96px + env(safe-area-inset-top));left:16px;transform:none;white-space:normal;max-width:calc(100% - 120px);border-radius:14px}}
 </style>
+<style>
+#mini{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:168px;height:168px;border-radius:50%;border:3px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.35);z-index:4;cursor:pointer;background:#3f86b8}
+#mini[hidden]{display:none}
+@media (pointer:coarse){#mini{right:auto;left:max(16px,env(safe-area-inset-left));top:calc(172px + env(safe-area-inset-top));width:112px;height:112px}}
+#map{position:fixed;inset:0;z-index:30;background:#0d1a24;color:#fff}#map[hidden]{display:none}
+#mapc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#mhead{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));background:rgba(10,16,22,.78);padding:8px 12px;border-radius:12px;font-size:13px;max-width:70vw}
+#mhead b{display:block;font-size:16px}
+.mbar{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:rgba(10,16,22,.82);padding:8px;border-radius:16px;max-width:96vw;flex-wrap:wrap;justify-content:center}
+#mtxt{font-size:13px;font-weight:600;padding:0 6px;min-width:120px;text-align:center}
+.mbar button{font:inherit;font-weight:800;font-size:14px;border:0;border-radius:10px;padding:11px 14px;background:#2b3a46;color:#fff;cursor:pointer}
+#mtp{background:#f2c14e;color:#1b1a14}#mtp:disabled{opacity:.4;cursor:default}
+#radio.tap{pointer-events:auto;cursor:pointer;outline:3px solid #fff}
+</style>
+<canvas id="mini" hidden title="Carte (C)"></canvas>
+<div id="map" hidden><canvas id="mapc"></canvas><div id="mhead"><b>Carte · Côte des Légendes</b><span id="mhelp"></span></div>
+<div class="mbar"><span id="mtxt">Choisis un endroit</span><button id="mtp" disabled>Téléporter (T)</button><button id="mme">Ma position</button><button id="mcl">Fermer (C)</button></div></div>
 <div id="hud" hidden>
   <div id="street" class="sh"></div>
   <div id="hint"></div>
@@ -70,7 +87,7 @@ button:focus-visible{outline:3px solid var(--cire);outline-offset:3px}
 <div id="ui" hidden>
   <div id="stick"><div class="base" id="base"><div class="knob" id="knob"></div></div></div>
   <div class="btns"><button class="b" id="crh">Accroupir</button><button class="b" id="horn">Courir</button><button class="b" id="act">Monter</button><button class="b" id="brk">Sauter</button></div>
-  <div class="top"><button class="b" id="bt">Heure</button><button class="b" id="by">Météo</button><button class="b" id="bh">Phares</button><button class="b" id="bv">Vue</button><button class="b" id="br">Radio</button></div>
+  <div class="top"><button class="b" id="bt">Heure</button><button class="b" id="by">Météo</button><button class="b" id="bh">Phares</button><button class="b" id="bv">Vue</button><button class="b" id="br">Radio</button><button class="b" id="bm">Carte</button></div>
 </div>
 
 <style>
@@ -4763,7 +4780,7 @@ function audio(){if(ac)return;try{ac=new (window.AudioContext||window.webkitAudi
 // ---------- commandes ----------
 const keyMap={ArrowUp:1,KeyW:1,ArrowDown:2,KeyS:2,ArrowLeft:4,KeyA:4,ArrowRight:8,KeyD:8,KeyF:16,Enter:16,Space:32,KeyE:64,ShiftLeft:128,ShiftRight:128};
 let keys=0,btn=0,prevAct=false,jx=0,jy=0,sid=null,sx=0,sy=0,yaw=pa,dragT=0,running=false;
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)jumpQ=true;if(e.repeat&&!keyMap[e.code])return;if(e.code==='KeyT'){ti=(ti+1)%4;applyEnv();flash(TIMES[ti].n)}else if(e.code==='KeyY'){rain=rain?0:1;flash(rain?'Crachin':'Temps clair')}else if(e.code==='KeyH'){headOn=!headOn;flash(headOn?'Phares allumés':'Phares éteints')}else if(e.code==='KeyV'){camMode=(camMode+1)%3}else if(e.code==='KeyR'){toggleRadio()}else if(e.code==='KeyC'&&mode==='foot'&&running){crouch=!crouch;flash(crouch?'Accroupi':'Debout')}
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)jumpQ=true;if(e.repeat&&!keyMap[e.code])return;if(mapOpen){if(e.code==='KeyC'||e.code==='Escape'||e.code==='KeyM')closeMap();else if(e.code==='KeyT')teleport();e.preventDefault();return}if(e.code==='KeyN'){ti=(ti+1)%4;applyEnv();flash(TIMES[ti].n)}else if((e.code==='KeyC'||e.code==='KeyM')&&running&&!wheelOpen){openMap()}else if(e.code==='KeyT'&&running){flash('Ouvre la carte avec C, choisis un endroit, puis T')}else if(e.code==='KeyY'){rain=rain?0:1;flash(rain?'Crachin':'Temps clair')}else if(e.code==='KeyH'){headOn=!headOn;flash(headOn?'Phares allumés':'Phares éteints')}else if(e.code==='KeyV'){camMode=(camMode+1)%3}else if(e.code==='KeyR'){toggleRadio()}else if((e.code==='KeyX'||e.code==='ControlLeft')&&mode==='foot'&&running){crouch=!crouch;flash(crouch?'Accroupi':'Debout')}
   if(wheelOpen){const order=WH;if(/Arrow(Right|Down)/.test(e.code)){hoverI=order[(order.indexOf(hoverI)+1)%4];drawWheel();e.preventDefault();return}if(/Arrow(Left|Up)/.test(e.code)){hoverI=order[(order.indexOf(hoverI)+3)%4];drawWheel();e.preventDefault();return}
    if(e.code==='Enter'||e.code==='Space'){pickStation(hoverI);e.preventDefault();return}if(e.code==='Escape'){closeWheel();return}const d='Digit1Digit2Digit3Digit0'.indexOf(e.code);if(d>=0&&e.code.length===6){pickStation([0,1,2,-1][d/6]);return}}
   const b=keyMap[e.code];if(b){keys|=b;e.preventDefault()}});
@@ -4788,7 +4805,8 @@ const BLOCKED='La page ouverte dans Claude bloque les radios en direct. Ouvre le
 function setBadge(S,txt){const b=$('radio');b.hidden=false;b.style.background=S.bg;b.style.color=S.fg;b.querySelector('b').textContent=S.n;b.lastChild.textContent=' '+txt}
 function radioPlay(){const tok=++rTok;const S=STATIONS[cur];clearTimeout(rTimer);setBadge(S,'connexion…');radio.src=S.urls[tryI];radio.volume=.85;
   rTimer=setTimeout(()=>{if(tok===rTok&&radio.paused)radioNext(tok)},9000);
-  const p=radio.play();if(p)p.then(()=>{if(tok!==rTok)return;clearTimeout(rTimer);setBadge(S,'en direct');flash(S.n+' en direct')}).catch(()=>radioNext(tok))}
+  $('radio').classList.remove('tap');const p=radio.play();if(p)p.then(()=>{if(tok!==rTok)return;clearTimeout(rTimer);setBadge(S,'en direct');flash(S.n+' en direct')}).catch(err=>{if(tok!==rTok)return;if(err&&err.name==='NotAllowedError'){clearTimeout(rTimer);setBadge(S,'touche ici pour écouter');$('radio').classList.add('tap');return}radioNext(tok)})}
+$('radio').addEventListener('click',()=>{if(radioOn&&$('radio').classList.contains('tap'))radioPlay()});
 function radioNext(tok){if(!radioOn||tok!==rTok||rDone===tok)return;rDone=tok;tryI++;if(tryI<STATIONS[cur].urls.length){radioPlay();return}radioFail()}
 function radioStop(keep){rTok++;clearTimeout(rTimer);radio.pause();radio.removeAttribute('src');radio.load();$('radio').hidden=true;if(!keep)radioOn=false}
 function radioFail(){radioStop();flash(framed?BLOCKED:STATIONS[cur].n+' ne répond pas pour l\'instant, essaie une autre radio',framed?7:3)}
@@ -4807,22 +4825,82 @@ function drawWheel(){const svg=$('wsvg');const ns='http://www.w3.org/2000/svg';s
     const am=(a0+a1)/2,cx=108*Math.cos(am),cy=108*Math.sin(am);const c=document.createElementNS(ns,'circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',36);c.setAttribute('fill',S.bg);c.setAttribute('stroke','#fff');c.setAttribute('stroke-width',hoverI===st?4:2);g.appendChild(c);
     const lines=S.n==='Fun Radio'?['FUN','RADIO']:[S.n.toUpperCase()];lines.forEach((ln,j)=>{const t=document.createElementNS(ns,'text');t.setAttribute('x',cx);t.setAttribute('y',cy+(lines.length>1?(j?13:-4):6));t.setAttribute('text-anchor','middle');t.setAttribute('fill',S.fg);
       t.setAttribute('class',st<0?'off':'nm');t.setAttribute('font-size',st<0?11:ln.length>5?13:(lines.length>1?(j?11:17):19));t.textContent=st<0?'ÉTEINDRE':ln;g.appendChild(t)});
-    g.addEventListener('pointerenter',()=>{hoverI=st;drawWheel()});g.addEventListener('click',e=>{e.stopPropagation();pickStation(st)});svg.appendChild(g)});
+    svg.appendChild(g)});
   const S=radioOn?STATIONS[cur]:null;const c=document.createElementNS(ns,'circle');c.setAttribute('r',58);c.setAttribute('class','hub');svg.appendChild(c);
   const t1=document.createElementNS(ns,'text');t1.setAttribute('y',-6);t1.setAttribute('class','hub1');t1.setAttribute('text-anchor','middle');t1.textContent=S?'EN DIRECT':'RADIO';svg.appendChild(t1);
   const t2=document.createElementNS(ns,'text');t2.setAttribute('y',16);t2.setAttribute('class','hub2');t2.setAttribute('text-anchor','middle');t2.textContent=S?S.n:'éteinte';svg.appendChild(t2)}
-$('wheel').addEventListener('click',()=>closeWheel());
+function wheelSector(e){const r=$('wsvg').getBoundingClientRect();const k=r.width/320,dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)/k;
+  if(d<60||d>160)return null;let a=Math.atan2(dy,dx)+Math.PI/2+Math.PI/4;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);return WH[Math.floor(a/(Math.PI/2))%4]}
+$('wheel').addEventListener('click',e=>{const i=wheelSector(e);if(i===null)closeWheel();else pickStation(i)});
 $('whelp').textContent=(framed?'Ici, dans Claude, le son des radios est bloqué : utilise le fichier téléchargé. ':'')+(touch?'Touche une radio · touche ailleurs pour fermer':'Souris ou flèches pour choisir · clic ou Entrée pour lancer · R pour fermer');
 $('wheel').addEventListener('pointermove',e=>{if(touch)return;const r=$('wsvg').getBoundingClientRect();const dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(Math.hypot(dx,dy)<r.width*.18)return;
   let a=Math.atan2(dy,dx)+Math.PI/2+Math.PI/4;a=((a%(2*Math.PI))+2*Math.PI)%(2*Math.PI);const i=WH[Math.floor(a/(Math.PI/2))%4];if(i!==hoverI){hoverI=i;drawWheel()}});
 $('br').onclick=toggleRadio;
+// ---------- mini-carte, carte (C) et téléportation (T) ----------
+const MS=2.5,MPW=Math.ceil((XMAX-XMIN)/MS),MPH=Math.ceil((ZMAX-ZMIN)/MS),SEA='#3f86b8';
+const mapImg=document.createElement('canvas');mapImg.width=MPW;mapImg.height=MPH;
+{const g=mapImg.getContext('2d');const sc=document.createElement('canvas');sc.width=MW;sc.height=MH;const sx=sc.getContext('2d');sx.drawImage(gTex.image,0,0,MW,MH);
+ const id=sx.getImageData(0,0,MW,MH),a=id.data;for(let i=0;i<MW*MH;i++){const q=i*4;if(!MASK[i]){a[q]=63;a[q+1]=134;a[q+2]=184}else{a[q]=Math.min(255,a[q]*1.25+8);a[q+1]=Math.min(255,a[q+1]*1.2+8);a[q+2]=Math.min(255,a[q+2]*1.2+6)}}
+ sx.putImageData(id,0,0);g.imageSmoothingEnabled=true;g.drawImage(sc,0,0,MPW,MPH);
+ const P=(x,z)=>[(x-XMIN)/MS,(z-ZMIN)/MS];g.lineCap='round';g.lineJoin='round';
+ const ST={track:['#c9a86e',1.2],path:['#efe2c0',.9],footway:['#efe2c0',.9],steps:['#efe2c0',.9],cycleway:['#efe2c0',.9],pedestrian:['#f4f1ea',1.6],service:['#e6e6e6',1.4],residential:['#ffffff',2.2],unclassified:['#ffffff',2.2],tertiary:['#fff4c9',2.8],secondary:['#ffd27a',3.4]};
+ const ord=['track','path','footway','steps','cycleway','pedestrian','service','residential','unclassified','tertiary','secondary'];
+ for(const pass of[0,1])for(const t of ord){const st=ST[t];if(!st)continue;if(pass===0&&st[1]<2)continue;g.strokeStyle=pass?st[0]:'rgba(60,60,60,.55)';g.lineWidth=pass?st[1]:st[1]+1.4;
+   g.beginPath();for(const w of D.w){if(w.t!==t)continue;w.p.forEach((q,k)=>{const[u,v]=P(q[0],q[1]);k?g.lineTo(u,v):g.moveTo(u,v)})}g.stroke()}
+ g.fillStyle='#d8d0c4';g.strokeStyle='#7d756a';g.lineWidth=.6;g.beginPath();for(const b of D.b){b.p.forEach((q,k)=>{const[u,v]=P(q[0],q[1]);k?g.lineTo(u,v):g.moveTo(u,v)});g.closePath()}g.fill();g.stroke()}
+// noms de rues pour la grande carte
+const LABELS=[];{const seen=new Set();for(const w of D.w){if(!w.n||seen.has(w.n)||w.p.length<2)continue;let L=0;for(let k=1;k<w.p.length;k++)L+=Math.hypot(w.p[k][0]-w.p[k-1][0],w.p[k][1]-w.p[k-1][1]);if(L<120)continue;seen.add(w.n);
+  let acc=0,m=null;for(let k=1;k<w.p.length&&!m;k++){const a=w.p[k-1],b=w.p[k],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(acc+l>=L/2){const f=(L/2-acc)/l;m=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])]}acc+=l}if(m)LABELS.push({n:w.n,x:m[0],z:m[1],a:m[2]})}}
+function nearName(x,z){let best=null,bd=60;for(const w of D.w){if(!w.n)continue;for(const q of w.p){const d=Math.hypot(q[0]-x,q[1]-z);if(d<bd){bd=d;best=w.n}}}return best}
+const mini=$('mini'),mctx=mini.getContext('2d');
+function drawMini(){if(!running||mapOpen||mini.hidden)return;const S=mini.clientWidth;if(!S)return;const dpr=Math.min(2,devicePixelRatio||1),W=Math.round(S*dpr);if(mini.width!==W){mini.width=mini.height=W}
+  const c=mctx,R=S/2,k=mode==='car'?.3:.6;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=SEA;c.fillRect(0,0,S,S);c.save();c.beginPath();c.arc(R,R,R,0,7);c.clip();
+  c.translate(R,R);c.rotate(-Math.PI/2-yaw);c.scale(k*MS,k*MS);c.translate(-(px-XMIN)/MS,-(pz-ZMIN)/MS);c.imageSmoothingEnabled=true;c.drawImage(mapImg,0,0);c.restore();
+  if(target){const dx=target[0]-px,dz=target[1]-pz,ang=Math.atan2(dz,dx)-Math.PI/2-yaw,d=Math.min(R-9,Math.hypot(dx,dz)*k);c.fillStyle='#f2c14e';c.strokeStyle='#1b1a14';c.lineWidth=1.5;c.beginPath();c.arc(R+Math.cos(ang)*d,R+Math.sin(ang)*d,5,0,7);c.fill();c.stroke()}
+  const pa2=pa-yaw-Math.PI/2;c.save();c.translate(R,R);c.rotate(pa2);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(9,0);c.lineTo(-6,6);c.lineTo(-3,0);c.lineTo(-6,-6);c.closePath();c.stroke();c.fill();c.restore();
+  const na=-Math.PI-yaw,nr=R-11;c.font='800 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(10,16,22,.75)';c.beginPath();c.arc(R+Math.cos(na)*nr,R+Math.sin(na)*nr,9,0,7);c.fill();c.fillStyle='#fff';c.fillText('N',R+Math.cos(na)*nr,R+Math.sin(na)*nr+.5)}
+mini.addEventListener('click',()=>{if(running&&!wheelOpen)openMap()});
+// grande carte
+let mapOpen=false,target=null,vx=0,vz=0,vs=1;const mc=$('mapc'),mx=mc.getContext('2d');
+$('mhelp').textContent=touch?'Glisse pour te déplacer, pince pour zoomer, touche un endroit pour le choisir.':'Glisse pour te déplacer, molette pour zoomer, clique un endroit pour le choisir.';
+function fitS(){return Math.min(innerWidth/(XMAX-XMIN),innerHeight/(ZMAX-ZMIN))*.96}
+function openMap(){if(wheelOpen)closeWheel();mapOpen=true;$('map').hidden=false;vx=px;vz=pz;vs=Math.max(fitS(),.35);updMap();drawMap()}
+function closeMap(){mapOpen=false;$('map').hidden=true}
+function clampV(){const f=fitS();vs=Math.max(f,Math.min(6,vs));vx=Math.max(XMIN,Math.min(XMAX,vx));vz=Math.max(ZMIN,Math.min(ZMAX,vz))}
+function drawMap(){if(!mapOpen)return;const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;if(mc.width!==Math.round(W*dpr)||mc.height!==Math.round(H*dpr)){mc.width=Math.round(W*dpr);mc.height=Math.round(H*dpr)}
+  clampV();const c=mx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=SEA;c.fillRect(0,0,W,H);c.save();c.translate(W/2,H/2);c.scale(vs*MS,vs*MS);c.translate(-(vx-XMIN)/MS,-(vz-ZMIN)/MS);c.imageSmoothingEnabled=true;c.drawImage(mapImg,0,0);c.restore();
+  const S=(x,z)=>[W/2+(x-vx)*vs,H/2+(z-vz)*vs];
+  if(vs>.9){c.font='700 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='rgba(255,255,255,.9)';c.fillStyle='#24313a';
+    for(const l of LABELS){const[u,v]=S(l.x,l.z);if(u<-80||v<-20||u>W+80||v>H+20)continue;let a=l.a;if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;c.save();c.translate(u,v);c.rotate(a);c.strokeText(l.n,0,0);c.fillText(l.n,0,0);c.restore()}}
+  if(target){const[u,v]=S(target[0],target[1]);c.fillStyle='#f2c14e';c.strokeStyle='#1b1a14';c.lineWidth=2;c.beginPath();c.moveTo(u,v);c.bezierCurveTo(u-11,v-14,u-11,v-30,u,v-30);c.bezierCurveTo(u+11,v-30,u+11,v-14,u,v);c.fill();c.stroke();c.fillStyle='#1b1a14';c.beginPath();c.arc(u,v-21,4,0,7);c.fill()}
+  {const[u,v]=S(px,pz);c.save();c.translate(u,v);c.rotate(pa);c.fillStyle='#ff3b30';c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.moveTo(12,0);c.lineTo(-8,8);c.lineTo(-4,0);c.lineTo(-8,-8);c.closePath();c.stroke();c.fill();c.restore()}
+  c.fillStyle='rgba(10,16,22,.75)';c.beginPath();c.arc(W-34,74,18,0,7);c.fill();c.fillStyle='#fff';c.font='800 15px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('N',W-34,75)}
+function updMap(){const b=$('mtp');if(!target){b.disabled=true;$('mtxt').textContent='Choisis un endroit';return}b.disabled=false;
+  const w=isWater(target[0],target[1]);$('mtxt').textContent=w?'En mer : tu arriveras sur la côte la plus proche':(nearName(target[0],target[1])||'Lieu choisi')}
+const ptr=new Map();let moved=0,pinch0=0,vs0=1;
+mc.addEventListener('pointerdown',e=>{mc.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)moved=0;if(ptr.size===2){const[a,b]=[...ptr.values()];pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);vs0=vs;moved=99}});
+mc.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);vx-=dx/vs;vz-=dy/vs}else if(ptr.size===2){const[a,b]=[...ptr.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch0>0)vs=vs0*d/pinch0;vx-=dx/2/vs;vz-=dy/2/vs}drawMap()});
+const pUp=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size===0&&moved<8&&e.type==='pointerup'){const r=mc.getBoundingClientRect();const x=vx+(e.clientX-r.left-r.width/2)/vs,z=vz+(e.clientY-r.top-r.height/2)/vs;
+  if(x>XMIN&&x<XMAX&&z>ZMIN&&z<ZMAX){target=[x,z];updMap();drawMap()}}};
+mc.addEventListener('pointerup',pUp);mc.addEventListener('pointercancel',pUp);
+mc.addEventListener('wheel',e=>{e.preventDefault();const r=mc.getBoundingClientRect(),ux=e.clientX-r.left-r.width/2,uy=e.clientY-r.top-r.height/2;const wx=vx+ux/vs,wz=vz+uy/vs;vs*=Math.exp(-e.deltaY*.0015);clampV();vx=wx-ux/vs;vz=wz-uy/vs;drawMap()},{passive:false});
+addEventListener('resize',()=>{if(mapOpen)drawMap()});
+$('mcl').onclick=closeMap;$('mme').onclick=()=>{vx=px;vz=pz;vs=Math.max(vs,1.5);drawMap()};$('mtp').onclick=()=>teleport();$('bm').onclick=()=>{mapOpen?closeMap():openMap()};
+function clearAt(x,z,r){if(!inWorld(x,z))return false;for(const[a,b]of[[0,0],[r,0],[-r,0],[0,r],[0,-r]])if(isWater(x+a,z+b)||solidAt(x+a,z+b))return false;return true}
+function teleport(){if(!target){flash('Choisis d\'abord un endroit sur la carte');return}const r=mode==='car'?2.8:.6;let spot=null;
+  for(let d=0;d<=600&&!spot;d+=3){const n=d?Math.max(8,Math.round(d*.8)):1;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,x=target[0]+Math.cos(a)*d,z=target[1]+Math.sin(a)*d;if(clearAt(x,z,r)){spot=[x,z];break}}}
+  if(!spot){flash('Impossible d\'aller là, choisis un autre endroit');return}
+  px=spot[0];pz=spot[1];py=0;vy=0;pst='ground';climbS=null;if(mode==='car'&&car){car.x=px;car.z=pz;car.v=0}
+  camPos.set(px-Math.cos(yaw)*5,3,pz-Math.sin(yaw)*5);target=null;updMap();closeMap();flash('Téléporté · '+(nearName(px,pz)||'Côte des Légendes'))}
+
 let flashT=0;function flash(s,d){const h=$('hint');h.textContent=s;h.style.opacity=1;flashT=d||1.8}
 $('ctrl').innerHTML=touch
  ?'<b>Pouce gauche</b><span>marcher ; en voiture : haut pour accélérer, bas pour freiner</span><b>Sauter · Courir · Accroupir</b><span>face à un mur, Sauter fait escalader</span><b>Monter</b><span>prendre une voiture garée (le bouton s\'allume)</span><b>Glisser l\'écran</b><span>tourner la caméra</span><b>Heure · Météo</b><span>matin, midi, soir, nuit · crachin</span><b>Radio</b><span>NRJ, Fun Radio ou Skyrock, une fois en voiture</span>'
- :'<b>ZQSD ou flèches</b><span>marcher, conduire · Maj : courir</span><b>Espace · C</b><span>sauter (face à un mur : escalader) · s\'accroupir</span><b>F</b><span>monter dans une voiture garée ou en descendre</span><b>E · Espace · H</b><span>en voiture : klaxon · frein à main · phares</span><b>R</b><span>roue des radios : NRJ, Fun Radio, Skyrock (en voiture)</span><b>T · Y · V</b><span>heure · crachin · vue</span><b>Souris</b><span>glisser pour tourner la caméra</span>';
+ :'<b>ZQSD ou flèches</b><span>marcher, conduire · Maj : courir</span><b>Espace · X</b><span>sauter (face à un mur : escalader) · s\'accroupir</span><b>F</b><span>monter dans une voiture garée ou en descendre</span><b>E · Espace · H</b><span>en voiture : klaxon · frein à main · phares</span><b>R</b><span>roue des radios : NRJ, Fun Radio, Skyrock (en voiture)</span><b>C · T</b><span>carte · téléportation vers le point choisi</span><b>N · Y · V</b><span>heure · crachin · vue</span><b>Souris</b><span>glisser pour tourner la caméra</span>';
 applyEnv();
 const play=$('play');play.disabled=false;play.textContent='Jouer';
-play.onclick=()=>{running=true;$('start').hidden=true;$('hud').hidden=false;$('ui').hidden=!touch;audio();yaw=pa;flash('Trouve une voiture garée et appuie sur '+(touch?'Monter':'F'))};
+play.onclick=()=>{running=true;$('mini').hidden=false;$('start').hidden=true;$('hud').hidden=false;$('ui').hidden=!touch;audio();yaw=pa;flash('Trouve une voiture garée et appuie sur '+(touch?'Monter':'F'))};
 
 // ---------- simulation ----------
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -4832,7 +4910,7 @@ const camPos=new THREE.Vector3(60,40,60),look=new THREE.Vector3(),tmp=new THREE.
 let last=performance.now(),t=0,hudT=0,lastNear=null,lastMode='';
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000)*(wheelOpen?.3:1);last=now;t+=dt;
   rainT+=(rain-rainT)*Math.min(1,dt*.8);if(Math.abs(rain-rainT)>.01&&Math.floor(t*4)!==Math.floor((t-dt)*4))applyEnv();
-  const K=wheelOpen?0:(keys|btn);const act=!!(K&16),pressed=act&&!prevAct;prevAct=act;
+  const K=(wheelOpen||mapOpen)?0:(keys|btn);const act=!!(K&16),pressed=act&&!prevAct;prevAct=act;
   let ix=jx,iy=jy;if(sid===null){ix=((K&8)?1:0)-((K&4)?1:0);iy=((K&2)?1:0)-((K&1)?1:0)}
   if(running&&mode==='foot'){const m=Math.min(1,Math.hypot(ix,iy));let wx=0,wz=0;
     if(m>.05){const fx=Math.cos(yaw),fz=Math.sin(yaw);wx=fx*(-iy)-fz*ix;wz=fz*(-iy)+fx*ix;const l=Math.hypot(wx,wz);wx/=l;wz/=l}
@@ -4898,7 +4976,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
     const pivot=tmp.set(px,mode==='car'?1.4:(crouch?1.05:1.6)+py,pz);const dir=new THREE.Vector3(-fx*dist,h-pivot.y,-fz*dist);const L=dir.length();dir.normalize();ray.set(pivot,dir);ray.far=L;
     let useL=L;if(camMode!==2)for(let dd=.6;dd<L;dd+=.35){const q=pivot.clone().addScaledVector(dir,dd);if(camBlock(q.x,q.z,q.y)){useL=Math.max(1.2,dd-.45);break}}
     const target=pivot.clone().addScaledVector(dir,useL);camPos.lerp(target,Math.min(1,dt*7));look.set(px+fx*(mode==='car'?3:1),mode==='car'?1.2:(crouch?1.0:1.5)+py+(pst==='climb'?1.2:0),pz+fz*(mode==='car'?3:1))}
-  camera.position.copy(camPos);camera.lookAt(look);sky.position.copy(camPos);skyU.time.value=t;seaN.offset.set(t*.012,t*.007);
+  drawMini();camera.position.copy(camPos);camera.lookAt(look);sky.position.copy(camPos);skyU.time.value=t;seaN.offset.set(t*.012,t*.007);
   const d=sun.userData.dir||new THREE.Vector3(0,1,0);{const cx=Math.round(px),cz=Math.round(pz);sun.position.set(cx+d.x*200,d.y*200,cz+d.z*200);sun.target.position.set(cx,0,cz)}
   // pluie
   rmat.opacity=rainT*.55;rainL.visible=rainT>.02;if(rainL.visible){rainL.position.set(camPos.x,camPos.y-10,camPos.z);const a=rgeo.attributes.position.array;for(let i=0;i<RN;i++){const k=i*6;let y=a[k+1]-dt*24;if(y<0)y+=26;a[k+1]=y;a[k+4]=y-.7}rgeo.attributes.position.needsUpdate=true}
