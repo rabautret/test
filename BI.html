@@ -111,7 +111,13 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
 #eff .k{position:absolute;left:-7px;right:-7px;height:6px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.6);transform:translateY(50%)}
 #eff .e{position:absolute;left:4px;right:4px;height:3px;background:#ffd21f;transform:translateY(50%)}
 #eff .lb{position:absolute;top:-20px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;letter-spacing:.05em}
-#rec{position:absolute;right:calc(84px + var(--sr));bottom:calc(14px + var(--sb));font-weight:800;font-style:italic;font-size:15px;padding:2px 8px;text-transform:uppercase}
+#push{position:absolute;right:calc(clamp(52px,8vw,64px) + 30px + var(--sr));bottom:calc(14px + var(--sb));width:clamp(80px,12vw,104px);height:clamp(80px,12vw,104px);border-radius:50%;background:radial-gradient(circle at 40% 35%,#4f86ff,#0a2a9a);border:4px solid #fff;font-weight:800;font-style:italic;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.5);touch-action:none}
+#tuck{position:absolute;right:calc(clamp(52px,8vw,64px) + 30px + clamp(80px,12vw,104px) + 12px + var(--sr));bottom:calc(14px + var(--sb));width:clamp(62px,9vw,78px);height:clamp(62px,9vw,78px);border-radius:50%;background:rgba(5,12,40,.8);border:3px solid #7fb2ff;font-weight:800;font-size:12px;touch-action:none}
+#push.on{background:radial-gradient(circle at 40% 35%,#7fb2ff,#1d55d8);transform:scale(.94)}#tuck.on{background:#1d55d8;transform:scale(.94)}
+.sb2{height:24px;padding:0 9px;background:rgba(5,12,40,.75);border:1px solid rgba(255,255,255,.45);font-weight:800;font-size:12px}
+table.keys{border-collapse:collapse;width:100%;font-size:15px}table.keys td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.08)}table.keys td:first-child{font-weight:700;text-transform:uppercase;opacity:.85;width:34%}
+kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;background:#fff;color:#0b1020;font-family:var(--f);font-weight:800;font-size:13px;border-radius:3px;text-align:center;box-shadow:0 2px 0 #8a96b8}
+#rec{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(46px + var(--sb));font-weight:800;font-style:italic;font-size:15px;padding:2px 8px;text-transform:uppercase}
 #btns{position:absolute;right:calc(10px + var(--sr));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
 #hud .sb{width:44px;height:44px;background:rgba(5,12,40,.72);border:2px solid rgba(255,255,255,.4);font-weight:800;font-size:14px}
 #board+#btns{}
@@ -166,7 +172,7 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
     <div id="topbar">
       <div id="ev"><span class="lv">LIVE</span><span class="nm" id="evName">SPRINT</span></div>
       <div id="lapbar" class="tvbar"><span id="lapTxt">LAP 1/3</span><span id="shTxt">SHOOTING 0/2</span><b id="clk">0:00.0</b></div>
-      <div id="wx"></div>
+      <div style="display:flex;gap:6px;align-items:center"><div id="wx"></div><button class="sb2 ia" id="bCam">CAM</button><button class="sb2 ia" id="bPause">II</button></div>
     </div>
     <div id="board"></div>
     <canvas id="map" width="300" height="220"></canvas>
@@ -180,10 +186,7 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
     </div>
     <div id="rec" class="tvbar hidden">RÉCUP</div>
     <div id="eff" class="ia"><span class="lb">EFFORT</span><div class="r"></div><div class="z"></div><div class="cap"></div><div class="e"></div><div class="k"></div></div>
-    <div id="btns" class="ia" style="top:auto;bottom:calc(46px + var(--sb));transform:none;right:calc(clamp(52px,8vw,64px) + 28px + var(--sr));flex-direction:row">
-      <button class="sb" id="bCam">CAM</button>
-      <button class="sb" id="bPause">II</button>
-    </div>
+    <button id="push" class="ia">POUSSER</button><button id="tuck" class="ia">ACCROUPI</button>
     <div id="ticker" style="opacity:0"><span class="l">INFO</span><span class="x" id="tkx"></span></div>
   </div>
   <div id="pop" class="off"></div>
@@ -204,6 +207,7 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
   <button class="btn" data-p="resume"><span>Reprendre</span></button>
   <button class="btn ghost" data-p="cam"><span>Changer de vue</span></button>
   <button class="btn ghost" data-p="quit"><span>Abandonner</span></button>
+  <div class="panel" id="pauseKeys" style="max-width:720px;width:92%;max-height:45vh;overflow:auto;touch-action:pan-y"></div>
 </div>
 <div id="menu"><div class="mw" id="menuBody"></div></div>
 <div id="fade"></div>
@@ -521,7 +525,7 @@ function makeSkier(r){skierGeo();const N=NAT[r.ath.nat],su=lam(N.suit),ac=lam(N.
  const arm=s=>{const a=new THREE.Group();a.position.set(.23*s,.55,0);a.add(new THREE.Mesh(SG.a,su));const p=new THREE.Mesh(SG.pole,po);p.position.y=-.6;p.rotation.x=.45;a.add(p);a.userData.pole=p;tor.add(a);return a};
  const leg=s=>{const l=new THREE.Group();l.position.x=.1*s;l.add(new THREE.Mesh(SG.l,ac));const k=new THREE.Mesh(SG.ski,sk);k.position.set(0,-.92,.25);l.add(k);l.userData.ski=k;hip.add(l);return l};
  g.userData={hip,tor,aL:arm(1),aR:arm(-1),lL:leg(1),lR:leg(-1)};return g}
-function poseSki(g,r,dt){const u=g.userData,tuck=r.slope<-.045&&r.speed>7.5;r.anim+=dt*6.283*(.42+r.speed*.075);const s=Math.sin(r.anim);
+function poseSki(g,r,dt){const u=g.userData,tuck=!!r.tuck;r.anim+=dt*6.283*(.42+r.speed*.075);const s=Math.sin(r.anim);
  u.hip.position.y=.95;const lean=tuck?1.0:.3+.28*(r.effEff||.6);u.tor.rotation.x=lerp(u.tor.rotation.x,lean,.15);
  if(tuck){u.lL.rotation.set(-.45,0,.04);u.lR.rotation.set(-.45,0,-.04);u.lL.userData.ski.rotation.y=0;u.lR.userData.ski.rotation.y=0;u.hip.position.y=.72;u.aL.rotation.set(-1.25,0,.2);u.aR.rotation.set(-1.25,0,-.2);}
  else{u.lL.rotation.set(-.18,0,.08+.2*Math.max(0,s));u.lR.rotation.set(-.18,0,-(.08+.2*Math.max(0,-s)));u.lL.userData.ski.rotation.y=.28;u.lR.userData.ski.rotation.y=-.28;
@@ -541,9 +545,9 @@ function raceTime(R,r){return R.clock-r.timeBase+r.penTime}
 function slopeAtD(R,d){const T=R.track,i=Math.floor(((d*T.L/R.lapLen)%T.L)/T.L*T.N);return T.slope[clamp(i,0,T.N)]}
 function speedOf(R,r,sl){const a=r.ath;let vmax=(5.6+2.4*a.spd/100)*(R.gender==='F'?.9:1)*R.snowMul;if(!r.isPlayer||R.autoPlayer)vmax*=r.isPlayer?1:R.diff.v;
  const cap=.38+.62*Math.pow(r.energy,.6),e=Math.min(r.effort,cap);r.effEff=e;r.cap=cap;let v=vmax*(.35+.65*e);
- if(sl>0)v/=1+sl*8;else v=Math.min(17,v*(1-sl*6)+(-sl)*12);return v}
+ if(sl>0)v/=1+sl*8;return v}
 function energyStep(r,sl,dt){const end=r.ath.end/100,z=zoneOf(r.ath),e=r.effEff;let d;
- if(e>z.hi)d=-(e-z.hi)*(.085-.035*end);else if(e>=z.lo)d=.010+.008*end;else d=.006;if(sl<-.03)d+=.006;r.energy=clamp(r.energy+d*dt,0,1);r.inZone=e>=z.lo&&e<=z.hi}
+ if(e>z.hi)d=-(e-z.hi)*(.085-.035*end);else if(e>=z.lo)d=.010+.008*end;else d=.006;if(r.tuck)d+=.02;r.energy=clamp(r.energy+d*dt,0,1);r.inZone=e>=z.lo&&e<=z.hi}
 function aiEffort(R,r,dt){const z=zoneOf(r.ath),last=r.lap===R.nLaps-1;let t;
  if(r.phase==='penalty')t=z.hi+.05;else if(last&&r.d>R.lapLen*.55&&r.energy>.12)t=1;else if(r.energy>.75)t=z.hi+r.agg;else if(r.energy<.4)t=(z.lo+z.hi)/2;else t=z.hi-.01;
  r.noise+=(Math.random()-.5)*dt*.2;r.noise=clamp(r.noise,-.04,.04);r.effort+=(t+r.noise-r.effort)*Math.min(1,dt*1.5)}
@@ -552,7 +556,12 @@ function stepRunner(R,r,dt){
  if(r.phase==='wait'){if(R.clock>=r.start){r.phase=R.fmt.shootOnly?'range':'ski';r.d=0;if(R.fmt.shootOnly)enterRange(R,r)}else return}
  if(r.phase==='range'){if(!r.isPlayer||R.autoPlayer)aiRange(R,r,dt);return}
  if(!r.isPlayer||R.autoPlayer)aiEffort(R,r,dt);
- const pen=r.phase==='penalty',sl=pen?0:slopeAtD(R,r.d);r.slope=sl;const v=speedOf(R,r,sl);r.speed=v;energyStep(r,sl,dt);r.effEMA+=(r.effEff-r.effEMA)*Math.min(1,dt/14);
+ const pen=r.phase==='penalty',sl=pen?0:slopeAtD(R,r.d);r.slope=sl;
+ const human=r.isPlayer&&!R.autoPlayer;r.tuck=human?!!R.inTuck:(sl<-.045&&r.speed>6);r.pushing=human?!!R.inPush&&!r.tuck:!r.tuck;
+ const vT=speedOf(R,r,sl);if(!r.pushing)r.effEff=0;
+ // gravité + frottement neige + air (moins d'air en position accroupie)
+ let acc=-9.81*sl-.28-(r.tuck?.002:.005)*r.speed*r.speed;if(r.pushing)acc=Math.max(acc,(vT-r.speed)*.8);
+ r.speed=clamp(r.speed+acc*dt,0,18);const v=Math.max(r.speed,.001);energyStep(r,sl,dt);r.effEMA+=(r.effEff-r.effEMA)*Math.min(1,dt/14);
  if(pen){r.pd+=v*dt;if(r.pd>=r.penLeft*R.penLen){r.phase='ski';r.penLeft=0;r.pd=0;R.ev('penDone',r)}return}
  const L=R.lapLen,d0=r.d;r.d+=v*dt;
  for(let j=0;j<2;j++){const x=CPF[j]*L;if(d0<x&&r.d>=x)cpHit(R,r,r.lap*4+j,(r.d-x)/v)}
@@ -560,7 +569,7 @@ function stepRunner(R,r,dt){
   if(r.lap>=R.nLaps){r.phase='done';r.finishT=raceTime(R,r)-over;R.ev('finish',r)}else{r.phase='range';enterRange(R,r)}}
 }
 function cpHit(R,r,k,over){r.cps[k]=raceTime(R,r)-over;r.maxCp=k;R.ev('cp',r,k)}
-function enterRange(R,r){r.rangeT=0;r.curHits=[];r.aiShotI=0;r.lane=R.laneNext++%30;const type=R.shots[r.shootIdx]||'P';r.type=type;
+function enterRange(R,r){r.rangeT=0;r.speed=0;r.curHits=[];r.aiShotI=0;r.lane=R.laneNext++%30;const type=R.shots[r.shootIdx]||'P';r.type=type;
  const a=r.ath,heat=clamp(r.effEMA*1.1+(1-r.energy)*.4,.2,1.3);
  let p=type==='P'?.70+.25*a.prec/100:.60+.30*a.prec/100;p-=.08*Math.max(0,heat-.75)+.03*(1-r.energy)+.008*Math.abs(R.cross||0);if(!r.isPlayer)p+=R.diff.p;r.aiP=clamp(p,.3,.985);
  const setup=(type==='P'?7:6)+Math.random()*2,gap=2.4+(1-a.prec/100)*4+Math.random()*.8;r.aiShotTimes=[0,1,2,3,4].map(i=>setup+i*gap+Math.random()*.4);r.rangeDur=setup+5*gap+2.5;
@@ -624,7 +633,7 @@ function home(){G.state='menu';document.body.classList.remove('playing');$('#hud
  <button class="big" data-act="mode" data-v="race"><b>Course</b><span>Sprint, poursuite, individuel, mass start</span></button>
  <button class="big" data-act="mode" data-v="cdm"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></button>
  <button class="big" data-act="opts"><b>Options</b><span>Météo, jour/nuit, vent, vue, distance</span></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑/↓ effort · C caméra · Espace tir · flèches viser · Maj souffle · P pause</span></div>`)}
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span></div>`)}
 function athletes(next){const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
@@ -639,6 +648,18 @@ function rulesTxt(k,g){const f=FMT[k],sc=DIST[OPT.dist],km=f.km[g];const sh=f.sh
  const pen=f.pen==='time'?`chaque cible manquée = <b>+1 min</b> (×${sc} en format ${OPT.dist})`:`chaque cible manquée = <b>1 tour d'anneau de 150 m</b> (×${sc})`;
  const st={interval:'départs individuels toutes les 30 s',pursuit:'départs décalés selon les écarts du sprint',mass:'départ groupé'}[f.start]||'';
  return`<b>${f.name} ${km} km</b> (${g==='M'?'hommes':'femmes'}) · ${f.laps} tours · tirs : ${sh}<br>${pen} · ${st}<br><span style="opacity:.7">Format ${OPT.dist} : distance jouée ${(km*sc).toFixed(1).replace('.',',')} km (modifiable dans Options)</span>`}
+const K_=(...k)=>k.map(x=>`<kbd>${x}</kbd>`).join('');
+const CTRL_HTML=()=>`<table class="keys"><tr><td colspan="3" style="opacity:1;color:#7fb2ff">⛷️ Ski</td></tr>
+<tr><td>Avancer (pousser)</td><td>${K_('↑')} ${K_('Z')}/${K_('W')} ${K_('Espace')} maintenu</td><td>bouton POUSSER maintenu</td></tr>
+<tr><td>Accroupi (descente)</td><td>${K_('↓')} ${K_('S')} maintenu</td><td>bouton ACCROUPI maintenu</td></tr>
+<tr><td>Intensité de l'effort</td><td>${K_('←')}${K_('→')} ou ${K_('Q')}/${K_('A')} ${K_('D')} · ${K_('1')}…${K_('9')} ${K_('0')} = 10…100 %</td><td>curseur EFFORT à droite</td></tr>
+<tr><td colspan="3" style="opacity:1;color:#7fb2ff">🎯 Tir</td></tr>
+<tr><td>Viser</td><td>${K_('←')}${K_('→')}${K_('↑')}${K_('↓')} ou ${K_('Z')}${K_('Q')}${K_('S')}${K_('D')}</td><td>glisser le doigt</td></tr>
+<tr><td>Tirer</td><td>${K_('Espace')} ${K_('Entrée')}</td><td>bouton TIR</td></tr>
+<tr><td>Bloquer le souffle</td><td>${K_('Maj')} ${K_('B')} maintenu (5 s max)</td><td>bouton SOUFFLE maintenu</td></tr>
+<tr><td colspan="3" style="opacity:1;color:#7fb2ff">📺 Divers</td></tr>
+<tr><td>Caméra</td><td>${K_('C')}</td><td>bouton CAM</td></tr><tr><td>Pause</td><td>${K_('P')} ${K_('Échap')}</td><td>bouton II</td></tr></table>
+<p class="note">Sans poussée, le skieur glisse puis s'arrête (il descend seul les pentes). Accroupi : moins de prise au vent, plus de vitesse en descente et un peu d'énergie récupérée, mais tu ne pousses plus — à éviter en montée.</p>`;
 function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">${arr.map(([v,l])=>`<button class="chip ${OPT[k]===v?'on':''}" data-act="opt" data-k="${k}" data-v="${v}" data-b="${back||'home'}">${l}</button>`).join('')}</div>`;
  menu(`<div class="bar">Options</div><div class="panel">
  <div class="optrow"><label>Météo</label>${sel('meteo',[['auto','Auto (réelle)'],['soleil','Soleil'],['nuageux','Nuageux'],['neige','Neige'],['brouillard','Brouillard']])}</div>
@@ -649,12 +670,12 @@ function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">$
  <div class="optrow"><label>Adversaires</label>${sel('diff',[['facile','Facile'],['normal','Normal'],['elite','Élite']])}</div>
  <div class="optrow"><label>Aide au tir</label>${sel('aide',[['train','Entraînement'],['tous','Toujours'],['non','Jamais']])}</div>
  <div class="optrow"><label>Son</label>${sel('son',[['on','Oui'],['off','Non']])}</div>
- <p class="note">« Auto » utilise la météo, le vent et l'heure réels sur le lieu de l'étape (Open-Meteo). Hors connexion, le jeu passe en aléatoire.</p></div>
+ <div class="bar" style="margin-top:12px">Commandes</div>${CTRL_HTML()}<p class="note">« Auto » utilise la météo, le vent et l'heure réels sur le lieu de l'étape (Open-Meteo). Hors connexion, le jeu passe en aléatoire.</p></div>
  <div class="row2"><button class="btn pri" data-act="${back||'home'}"><span>OK</span></button></div>`)}
 async function brief(){const v=VEN(G.venue),k=G.mode==='train'?G.trainType:G.fmt;const a=ROSTER[G.gender].find(x=>x.id===G.athId);
  menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${FMT[k].name}</div><div class="panel"><div class="nm" style="font-size:22px;font-weight:800;font-style:italic">${flag(a.nat)} ${a.first} ${a.last}</div>
  ${k.startsWith('TR')?'':`<p class="note">${rulesTxt(k,G.gender)}</p>`}<div class="wxline" id="wxl"><span>Chargement de la météo…</span></div></div>
- <div class="panel note" style="margin-top:10px"><b>Ski :</b> règle ton effort (curseur à droite ou ↑/↓). La bande <b style="color:#1fd17a">verte</b> est ta zone de récupération : tu y regagnes de l'énergie. Au-dessus (rouge), tu vas plus vite mais tu brûles ton énergie ; à énergie basse, ton effort maximal baisse (zone hachurée). Les descentes font récupérer.<br>
+ <div class="panel note" style="margin-top:10px"><b>Ski :</b> maintiens POUSSER (↑) pour avancer — sinon le skieur glisse puis s'arrête. Règle l'intensité avec le curseur EFFORT (←/→). En descente, ACCROUPI (↓) fait gagner de la vitesse et un peu d'énergie. La bande <b style="color:#1fd17a">verte</b> est ta zone de récupération : tu y regagnes de l'énergie. Au-dessus (rouge), tu vas plus vite mais tu brûles ton énergie ; à énergie basse, ton effort maximal baisse (zone hachurée). <br>
  <b>Tir :</b> fais glisser le doigt (ou flèches) pour centrer la cible noire dans l'anneau, tiens compte du vent, puis TIR. SOUFFLE (Maj) stabilise quelques secondes. Plus tu arrives essoufflé, plus le guidon bouge.</div>
  <div class="row2"><button class="btn ghost" data-act="${G.mode==='cdm'?'cdm':G.mode==='train'?'trainSetup':'raceSetup'}"><span>Retour</span></button><button class="btn ghost" data-act="opts" data-b="brief"><span>Options</span></button>
  ${G.mode==='cdm'?'<button class="btn ghost" data-act="simrace"><span>Simuler la course</span></button>':''}<button class="btn pri" data-act="go" id="goBtn" disabled style="opacity:.5"><span>Départ</span></button></div>`);
@@ -796,10 +817,10 @@ function updateSboard(){const p=R.player;const on=R.field.filter(r=>r.phase==='r
 function fade(mid){const f=$('#fade');f.style.opacity=1;setTimeout(()=>{mid&&mid();f.style.opacity=0},360)}
 
 /* ---------------------------- ENTRÉES ---------------------------- */
-const K={};let breathBtn=false;
+const K={};let breathBtn=false,pushBtn=false,tuckBtn=false;
 addEventListener('keydown',e=>{K[e.code]=true;if(G.state!=='race')return;
  if(e.code==='KeyC')cycleCam();if(e.code==='KeyP'||e.code==='Escape')togglePause();
- if((e.code==='Space'||e.code==='Enter')&&PS){e.preventDefault();playerFire()}
+ if(e.code==='Space')e.preventDefault();if((e.code==='Space'||e.code==='Enter')&&PS){playerFire()}
  if(/^Digit\d$/.test(e.code)){const n=+e.code.slice(5);inputEff=n===0?1:n/10}
  if(e.code.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{K[e.code]=false});
@@ -811,10 +832,11 @@ addEventListener('blur',()=>{for(const k in K)K[k]=false});
  const up=()=>last=null;el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 $('#fire').addEventListener('pointerdown',e=>{e.preventDefault();playerFire()});
 $('#breath').addEventListener('pointerdown',e=>{e.preventDefault();breathBtn=true});['pointerup','pointerleave','pointercancel'].forEach(t=>$('#breath').addEventListener(t,()=>breathBtn=false));
+for(const[id,set] of[['push',v=>pushBtn=v],['tuck',v=>tuckBtn=v]]){const el=$('#'+id);el.addEventListener('pointerdown',e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(x){}set(true)});['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,()=>set(false)))}
 $('#bCam').addEventListener('click',cycleCam);$('#bPause').addEventListener('click',togglePause);
 $('#pause').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const a=b.dataset.p;if(a==='resume')togglePause();if(a==='cam'){cycleCam();togglePause()}if(a==='quit'){quitRace();home()}});
 function cycleCam(){const m=['chase','fp','tv'];viewMode=m[(m.indexOf(viewMode)+1)%3];ticker({chase:'Vue : derrière le skieur',fp:'Vue : 1re personne',tv:'Vue : réalisation TV'}[viewMode]);tick.t=0}
-function togglePause(){if(G.state!=='race')return;paused=!paused;$('#pause').style.display=paused?'flex':'none'}
+function togglePause(){if(G.state!=='race')return;paused=!paused;$('#pauseKeys').innerHTML=CTRL_HTML();$('#pause').style.display=paused?'flex':'none'}
 
 /* ---------------------------- POSITIONS & CAMÉRA ---------------------------- */
 const tmpO={},V1=new THREE.Vector3(),V2=new THREE.Vector3(),camP=new THREE.Vector3(0,40,120),camL=new THREE.Vector3();
@@ -846,7 +868,7 @@ function updateCamera(dt){const p=R.player;
   else if(T.shot==='heli'){T.ha+=dt*.12;V1.set(P0.x+Math.cos(T.ha)*45,P0.y+28,P0.z+Math.sin(T.ha)*45)}
   else V1.set(P0.x-fx*6.5,P0.y+2.6,P0.z-fz*6.5);
   camP.lerp(V1,1-Math.exp(-dt*(T.t<.05?60:3.5)));camL.set(P0.x+(T.shot==='front'?0:fx*3),P0.y+1.1,P0.z+(T.shot==='front'?0:fz*3))}
- else if(m==='fp'){camP.set(P0.x+fx*.15,P0.y+1.62+(p.slope<-.045&&p.speed>7.5?-.3:0)+Math.sin(p.anim*2)*.03,P0.z+fz*.15);trkAt(p.phase==='penalty'?0:p.d*TR.L/R.lapLen+14,tmpO);
+ else if(m==='fp'){camP.set(P0.x+fx*.15,P0.y+1.62+(p.tuck?-.45:0)+Math.sin(p.anim*2)*.03,P0.z+fz*.15);trkAt(p.phase==='penalty'?0:p.d*TR.L/R.lapLen+14,tmpO);
   if(p.phase==='penalty')camL.set(P0.x+fx*10,P0.y+1.2,P0.z+fz*10);else camL.lerp(V1.set(tmpO.x,tmpO.y+1.25,tmpO.z),1-Math.exp(-dt*6));camera.position.copy(camP);camera.lookAt(camL);return}
  else{V1.set(P0.x-fx*6.5,P0.y+2.7,P0.z-fz*6.5);camP.lerp(V1,1-Math.exp(-dt*4));camL.set(P0.x+fx*3,P0.y+1.1,P0.z+fz*3)}
  const gh=groundHFast(camP.x,camP.z);if(camP.y<gh+.8)camP.y=gh+.8;camera.position.copy(camP);camera.lookAt(camL)}
@@ -865,7 +887,9 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastT)
  sky.position.copy(camera.position);renderer.render(scene,camera)}
 function update(dt){const p=R.player;
  // effort
- if(!PS){if(K.ArrowUp||K.KeyW||K.KeyZ)inputEff=clamp(inputEff+dt*.6,0,1);if(K.ArrowDown||K.KeyS)inputEff=clamp(inputEff-dt*.6,0,1)}
+ if(!PS){if(K.ArrowRight||K.KeyD||K.KeyE)inputEff=clamp(inputEff+dt*.6,0,1);if(K.ArrowLeft||K.KeyA||K.KeyQ)inputEff=clamp(inputEff-dt*.6,0,1)}
+ R.inPush=!PS&&(K.ArrowUp||K.KeyW||K.KeyZ||K.Space||pushBtn);R.inTuck=!PS&&(K.ArrowDown||K.KeyS||tuckBtn);
+ $('#push').classList.toggle('on',!!R.inPush&&!R.inTuck);$('#tuck').classList.toggle('on',!!R.inTuck);
  p.effort+=(inputEff-p.effort)*Math.min(1,dt*3);
  const prev=R.clock;R.clock+=dt;R.cross=windCross(R.clock);
  // compte à rebours
@@ -880,7 +904,7 @@ function update(dt){const p=R.player;
  const rt=p.phase==='wait'?(R.fmt.start==='pursuit'?R.clock:R.clock-p.start):p.finishT!=null?p.finishT:raceTime(R,p);$('#clk').textContent=fmtT(rt);
  $('#spd').innerHTML=`${Math.round(p.speed*3.6)}<small> KM/H</small>`;const en=Math.round(p.energy*100);$('#enTxt').textContent=en+'%';const eb=$('#enBar');eb.style.width=en+'%';eb.style.background=en>55?'#1fd17a':en>28?'#ffd21f':'#e4002b';
  $('#hrTxt').textContent=Math.round(95+92*p.effEMA+25*(1-p.energy));$('#eff .k').style.bottom=(inputEff*100)+'%';$('#eff .e').style.bottom=((p.effEff||0)*100)+'%';$('#eff .cap').style.height=((1-(p.cap||1))*100)+'%';
- const rec=$('#rec');const st=p.phase==='ski'||p.phase==='penalty';rec.classList.toggle('hidden',!st);if(st){const z=zoneOf(p.ath);rec.textContent=p.effEff>z.hi?'ZONE ROUGE':p.inZone?'ZONE VERTE · RÉCUP':'TROP LENT';rec.style.background=p.effEff>z.hi?'#c4001f':p.inZone?'#0f9a55':'#555'}
+ const rec=$('#rec');const st=p.phase==='ski'||p.phase==='penalty';rec.classList.toggle('hidden',!st);if(st){const z=zoneOf(p.ath);let t,c;if(p.tuck){t='ACCROUPI · RÉCUP +';c='#1d55d8'}else if(!p.pushing){t=p.speed<.3?'À L\'ARRÊT · POUSSE !':'ROUE LIBRE';c='#555'}else if(p.effEff>z.hi){t='ZONE ROUGE';c='#c4001f'}else if(p.inZone){t='ZONE VERTE · RÉCUP';c='#0f9a55'}else{t='EFFORT FAIBLE';c='#555'}rec.textContent=t;rec.style.background=c}
  if(p.phase==='penalty')$('#rec').textContent=`ANNEAU ${Math.min(p.penLeft,Math.floor(p.pd/R.penLen)+1)}/${p.penLeft}`;
  boardT-=dt;if(boardT<=0){boardT=.5;updateBoard()}mapT-=dt;if(mapT<=0){mapT=.15;drawMap()}
  popT-=dt;if(popT<=0||(PS&&PS.stage!=='leave'))$('#pop').classList.add('off');bigT-=dt;if(bigT<=0)$('#big').innerHTML='';updateTicker(dt);
