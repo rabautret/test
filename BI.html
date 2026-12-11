@@ -356,17 +356,18 @@ const FMT={
 };
 const PTS=[90,75,60,50,45,40,36,34,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const DIST={court:.33,moyen:.6,reel:1};
-const OPT_DEF={gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train'};
+const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train'};
 let OPT=Object.assign({},OPT_DEF,store.get('bia_opts',{}));
 
 /* ---------------------------- AUDIO ---------------------------- */
 let AC=null;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function ac(){if(OPT.son!=='on')return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
 function noiseBuf(a,d){const b=a.createBuffer(1,a.sampleRate*d,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;return b}
 /* --- moteur audio : tout est synthétisé (aucun fichier à héberger) --- */
 const SND={};
 function audioInit(){const a=ac();if(!a||SND.ok)return SND.ok;SND.ok=true;
- SND.out=a.createGain();SND.out.gain.value=.9;const comp=a.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;SND.out.connect(comp).connect(a.destination);
+ SND.out=a.createGain();SND.out.gain.value=(OPT.vol??80)/100*1.1;const comp=a.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;SND.out.connect(comp).connect(a.destination);
  const len=Math.floor(a.sampleRate*2.4),ir=a.createBuffer(2,len,a.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.4)*(i<a.sampleRate*.012?0:1)}
  SND.rev=a.createConvolver();SND.rev.buffer=ir;const rg=a.createGain();rg.gain.value=.55;SND.rev.connect(rg).connect(SND.out);
  SND.nz=noiseBuf(a,3);
@@ -961,7 +962,7 @@ function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">$
  <div class="optrow"><label>Distance</label>${sel('dist',[['court','Courte'],['moyen','Moyenne'],['reel','Réelle']])}</div>
  <div class="optrow"><label>Adversaires</label>${sel('diff',[['facile','Facile'],['normal','Normal'],['elite','Élite']])}</div>
  <div class="optrow"><label>Aide au tir</label>${sel('aide',[['train','Entraînement'],['tous','Toujours'],['non','Jamais']])}</div>
- <div class="optrow"><label>Son</label>${sel('son',[['on','Oui'],['off','Non']])}</div>
+ <div class="optrow"><label>Son</label><div class="tabs" style="margin:0;align-items:center">${sel('son',[['on','Oui'],['off','Non']])}<input type="range" min="0" max="100" value="${OPT.vol??80}" id="volR" style="width:140px;margin-left:10px;touch-action:pan-x"><button class="chip" data-act="testSon">🔊 Tester le son</button></div></div>
  <div class="bar" style="margin-top:12px">Commandes</div>${CTRL_HTML()}<p class="note">« Auto » utilise la météo, le vent et l'heure réels sur le lieu de l'étape (Open-Meteo). Hors connexion, le jeu passe en aléatoire.</p></div>
  <div class="row2"><button class="btn pri" data-act="${back||'home'}"><span>OK</span></button></div>`)}
 async function brief(){const v=VEN(G.venue),k=G.mode==='train'?G.trainType:G.fmt;const a=ROSTER[G.gender].find(x=>x.id===G.athId);
@@ -997,11 +998,13 @@ const ACT={
  gender:(v,b)=>{G.gender=v;G.athId=v+'0';athletes(b.dataset.n)},ath:(v,b)=>{G.athId=v;athletes(b.dataset.n)},
  raceSetup,trainSetup,fmt:v=>{G.fmt=v;raceSetup()},venueR:v=>{G.venue=v;raceSetup()},venueT:v=>{G.venue=v;trainSetup()},ttype:v=>{G.trainType=v;trainSetup()},
  opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();optsPage(b.dataset.b)},
- brief,go:()=>startRace(),cdm,cdmStart:()=>{newSeason();cdm()},cdmReset:()=>{G.season=null;store.set('bia_season',null);athletes('cdmStart')},
+ brief,go:()=>startRace(),testSon:()=>{ac();audioInit();sfx('shot');setTimeout(()=>sfx('hit'),50);setTimeout(()=>sfx('cheer',{k:.8}),700)},cdm,cdmStart:()=>{newSeason();cdm()},cdmReset:()=>{G.season=null;store.set('bia_season',null);athletes('cdmStart')},
  cdmNext:()=>{const c=G.season.cal[G.season.idx];G.venue=VENUES[c.st].id;G.fmt=c.fmt;G.gender=G.season.gender;G.athId=G.season.athId;brief()},
  simrace:()=>{const cfg=cdmCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
  again:()=>brief(),
 };
+$('#menu').addEventListener('input',e=>{if(e.target.id==='volR'){OPT.vol=+e.target.value;store.set('bia_opts',OPT);if(SND.out)SND.out.gain.value=OPT.vol/100*1.1}});
+['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{if(OPT.son==='on'){const a=ac();if(a)audioInit()}},{passive:true}));
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ac();const f=ACT[b.dataset.act];if(f)f(b.dataset.v,b)});
 function buildIfNeeded(vid){if(!TR||TR.venue.id!==vid||TR.gfx!==OPT.gfx){buildWorld(VEN(vid));TR.gfx=OPT.gfx}}
 
