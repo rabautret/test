@@ -740,10 +740,10 @@ const lp=(pts,seg=16)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0]
 function rbox(w,h,d,r,seg=4){const g=new THREE.BoxGeometry(w,h,d,seg,seg,seg),p=g.attributes.position,nr=g.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),hw=w/2-r,hh=h/2-r,hd=d/2-r;
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);c.set(clamp(v.x,-hw,hw),clamp(v.y,-hh,hh),clamp(v.z,-hd,hd));v.sub(c);const l=v.length()||1;v.multiplyScalar(r/l);nr.setXYZ(i,v.x/r,v.y/r,v.z/r);v.add(c);p.setXYZ(i,v.x,v.y,v.z)}return g}
 // fusion de pièces : couleurs par sommet, UV (dossard) et pondérations d'os
-function mergeParts(parts,BW){let nv=0,ni=0;for(const t of parts){const c=t.g.attributes.position.count;nv+=c;ni+=t.g.index?t.g.index.count:c}
+function mergeParts(parts,BW){parts=parts.slice().sort((a,b)=>(a.mat||0)-(b.mat||0));const groups=[];let nv=0,ni=0;for(const t of parts){const c=t.g.attributes.position.count;nv+=c;ni+=t.g.index?t.g.index.count:c}
  const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),U=new Float32Array(nv*2),SI=new Uint16Array(nv*4),SW=new Float32Array(nv*4),I=nv>65000?new Uint32Array(ni):new Uint16Array(ni);
  let o=0,oi=0;const v=new THREE.Vector3(),n=new THREE.Vector3(),mp=new THREE.Vector3(),nm=new THREE.Matrix3(),col=new THREE.Color(),F=new THREE.Matrix4(),I4=new THREE.Matrix4();
- for(const t of parts){const g=t.g,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,cnt=pa.count,M=t.m||I4,W=BW?BW[t.b]:I4;F.multiplyMatrices(W,M);nm.getNormalMatrix(F);
+ for(const t of parts){const mi=t.mat||0;if(!groups.length||groups[groups.length-1].m!==mi)groups.push({m:mi,s:oi});const g=t.g,pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,cnt=pa.count,M=t.m||I4,W=BW?BW[t.b]:I4;F.multiplyMatrices(W,M);nm.getNormalMatrix(F);
   for(let k=0;k<cnt;k++){const q=o+k;v.fromBufferAttribute(pa,k).applyMatrix4(M);mp.copy(v).applyMatrix4(W);P[q*3]=mp.x;P[q*3+1]=mp.y;P[q*3+2]=mp.z;
    n.fromBufferAttribute(na,k).applyMatrix3(nm).normalize();N[q*3]=n.x;N[q*3+1]=n.y;N[q*3+2]=n.z;
    if(typeof t.c==='function')t.c(v,mp,col);else col.set(t.c);C[q*3]=col.r;C[q*3+1]=col.g;C[q*3+2]=col.b;
@@ -751,9 +751,40 @@ function mergeParts(parts,BW){let nv=0,ni=0;for(const t of parts){const c=t.g.at
    if(BW){const ws=t.w?t.w(v):[[t.b,1]];for(let z=0;z<4;z++){SI[q*4+z]=ws[z]?ws[z][0]:0;SW[q*4+z]=ws[z]?ws[z][1]:0}}}
   if(g.index)for(let k=0;k<g.index.count;k++)I[oi++]=g.index.getX(k)+o;else for(let k=0;k<cnt;k++)I[oi++]=k+o;o+=cnt}
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));
- if(BW){G.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));G.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4))}G.setIndex(new THREE.BufferAttribute(I,1));G.computeBoundingSphere();return G}
+ if(BW){G.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));G.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4))}G.setIndex(new THREE.BufferAttribute(I,1));groups.forEach((q,k)=>G.addGroup(q.s,(k<groups.length-1?groups[k+1].s:oi)-q.s,q.m));G.computeBoundingSphere();return G}
 const M4=(x,y,z,sx,sy,sz,rx,ry,rz)=>new THREE.Matrix4().compose(new THREE.Vector3(x||0,y||0,z||0),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx||1,sy??sx??1,sz??sx??1));
+
+// surface « loftée » : coupes elliptiques [y, rx, rz, décalage x, décalage z] interpolées en douceur (Catmull-Rom)
+function loft(keys,seg=22,rowsPer=4,open){const cr=(p0,p1,p2,p3,t)=>.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+ const S=[];for(let i=0;i<keys.length-1;i++){const k0=keys[Math.max(0,i-1)],k1=keys[i],k2=keys[i+1],k3=keys[Math.min(keys.length-1,i+2)];for(let r=0;r<rowsPer;r++){const t=r/rowsPer;S.push([0,1,2,3,4].map(c=>cr(k0[c]||0,k1[c]||0,k2[c]||0,k3[c]||0,t)))}}S.push(keys[keys.length-1].map(x=>x||0));
+ const rows=S.length,pos=new Float32Array(rows*(seg+1)*3),uv=new Float32Array(rows*(seg+1)*2),idx=[];
+ for(let i=0;i<rows;i++){const[y,rx,rz,ox,oz]=S[i];for(let j=0;j<=seg;j++){const a=Math.PI+j/seg*Math.PI*2,q=i*(seg+1)+j;pos[q*3]=ox+Math.sin(a)*Math.max(0,rx);pos[q*3+1]=y;pos[q*3+2]=oz+Math.cos(a)*Math.max(0,rz);uv[q*2]=j/seg;uv[q*2+1]=i/(rows-1)}}
+ for(let i=0;i<rows-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+seg+1;idx.push(a,a+1,b,b,a+1,b+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+ // orientation des faces vers l'extérieur + couture lissée
+ const n=g.attributes.normal,mid=Math.floor(rows/2)*(seg+1)+Math.floor(seg/2);const c=S[Math.floor(rows/2)];if((pos[mid*3]-c[3])*n.getX(mid)+(pos[mid*3+2]-c[4])*n.getZ(mid)<0){for(let i=0;i<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}g.setIndex(idx);g.computeVertexNormals()}
+ for(let i=0;i<rows;i++){const a=i*(seg+1),b=a+seg;const x=(n.getX(a)+n.getX(b))/2,y=(n.getY(a)+n.getY(b))/2,z=(n.getZ(a)+n.getZ(b))/2,l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}
+ return g}
+const E=.0008;
 function hiGeo(){if(HG.ok)return;HG.ok=1;
+ // ---- anatomie (coordonnées dans le repère de chaque os) ----
+ HG.pelvisL=loft([[-.14,E,E,0,0],[-.125,.07,.06,0,-.005],[-.09,.135,.1,0,-.01],[-.035,.165,.115,0,-.016],[.03,.158,.1,0,-.008],[.1,.142,.092,0,0],[.16,E,E,0,0]],24);
+ HG.torsoL=loft([[-.04,E,E,0,0],[-.02,.135,.094,0,0],[.07,.138,.093,0,.002],[.18,.152,.103,0,.008],[.29,.172,.114,0,.016],[.37,.182,.112,0,.01],[.44,.188,.096,0,-.006],[.495,.15,.074,0,-.012],[.535,.075,.06,0,-.006],[.56,E,E,0,0]],28,5);
+ HG.bibL=loft([[.06,.143,.099,0,.002],[.18,.158,.108,0,.008],[.29,.178,.12,0,.017],[.37,.194,.118,0,.011],[.43,.2,.105,0,-.003]],28,5);
+ HG.collar=loft([[.47,.1,.085,0,-.004],[.52,.068,.064,0,.002],[.56,.06,.058,0,.006],[.6,.057,.055,0,.008]],18,3,true);HG.neckL=loft([[-.06,E,E,0,0],[-.045,.075,.062,0,-.005],[-.01,.054,.051,0,.004],[.06,.05,.049,0,.006],[.11,.052,.052,0,.006],[.13,E,E,0,0]],16);
+ HG.headL=loft([[-.116,E,E,0,.036],[-.109,.026,.022,0,.046],[-.095,.05,.05,0,.036],[-.07,.065,.075,0,.017],[-.035,.072,.088,0,.007],[-.005,.073,.094,0,0],[.04,.077,.097,0,-.005],[.08,.071,.09,0,-.01],[.11,.052,.068,0,-.01],[.128,E,E,0,-.008]],26,5);
+ HG.noseL=loft([[-.029,E,E,0,.092],[-.025,.014,.009,0,.096],[-.013,.011,.012,0,.095],[.006,.007,.01,0,.091],[.02,E,E,0,.087]],10,3);HG.lid=new THREE.SphereGeometry(.0128,12,8,0,Math.PI*2,0,1.25);
+ HG.eye=new THREE.SphereGeometry(.0115,12,10);HG.iris=new THREE.SphereGeometry(.0062,10,8);HG.brow=rbox(.03,.0055,.01,.0025);HG.lip=new THREE.SphereGeometry(1,14,8);HG.ear=new THREE.SphereGeometry(1,10,8);
+ HG.hairCap=new THREE.SphereGeometry(1,22,14,0,Math.PI*2,0,1.72);HG.bun=new THREE.SphereGeometry(.038,12,10);
+ HG.bandU=new THREE.CylinderGeometry(1,1,1,28,1,true);HG.glassU=new THREE.CylinderGeometry(1,1,1,22,1,true,-1.2,2.4);
+ HG.deltL=loft([[-.08,E,E,0,0],[-.065,.044,.045,.002,0],[-.03,.055,.054,.004,0],[.005,.054,.052,.002,0],[.033,.04,.04,0,0],[.05,E,E,0,0]],18);
+ HG.uarmL=loft([[-.325,E,E,0,0],[-.31,.03,.03,0,0],[-.29,.043,.04,0,0],[-.22,.046,.047,0,.004],[-.13,.051,.054,0,.007],[-.05,.054,.056,0,0],[.02,.049,.05,0,0],[.04,E,E,0,0]],18);
+ HG.farmL=loft([[-.285,E,E,0,0],[-.27,.031,.022,0,0],[-.22,.033,.026,0,0],[-.12,.04,.037,0,0],[-.04,.047,.044,0,.003],[.01,.042,.04,0,0],[.025,E,E,0,0]],16);
+ HG.handL=loft([[-.395,E,E,0,.009],[-.385,.028,.016,0,.009],[-.35,.038,.02,0,.006],[-.31,.04,.022,0,.003],[-.28,.031,.021,0,0],[-.27,E,E,0,0]],16);
+ HG.thumbL=loft([[-.06,E,E,0,0],[-.05,.012,.011,0,0],[-.02,.014,.013,0,0],[.005,E,E,0,0]],10,3);
+ HG.thighL=loft([[-.475,E,E,0,0],[-.46,.054,.055,0,.004],[-.42,.058,.06,0,.004],[-.34,.067,.072,0,.009],[-.24,.081,.085,0,.012],[-.12,.094,.097,0,.012],[-.02,.1,.1,0,.005],[.04,.084,.088,0,0],[.065,E,E,0,0]],22);
+ HG.shinL=loft([[-.455,E,E,0,0],[-.44,.03,.032,0,0],[-.4,.034,.034,0,0],[-.32,.04,.043,0,-.005],[-.22,.05,.056,0,-.013],[-.12,.059,.068,0,-.019],[-.04,.055,.06,0,-.008],[.02,.054,.057,0,.006],[.045,E,E,0,0]],20);
+
  HG.pelvis=lp([[0,-.12],[.1,-.11],[.148,-.05],[.155,.04],[.142,.13],[0,.15]],18);
  HG.torso=lp([[0,-.02],[.134,0],[.138,.08],[.152,.2],[.172,.33],[.176,.41],[.16,.47],[.12,.515],[.06,.545],[0,.55]],22);
  HG.bib=lp([[.143,.06],[.15,.12],[.165,.24],[.182,.35],[.179,.43]],22);
@@ -796,34 +827,40 @@ function buildHi(r){hiGeo();const K=kitOf(r.ath.nat),R0=rng32(r.ath.id.charCodeA
  const P=ix(pelvis),S=ix(spine),Nk=ix(neck),H=ix(head),parts=[];
  const torsoCol=(v,mp,col)=>{grad(TOP,(1.6-mp.y)/.55,col);if(Math.abs(v.x)>.17&&Math.abs(v.z)<.07)col.multiplyScalar(.72)};
  const torsoW=v=>{if(v.y<.1)return bl(S,P,.5*smooth(.1,-.02,v.y));if(v.y>.47)return bl(S,Nk,.5*smooth(.47,.56,v.y));if(Math.abs(v.x)>.15&&v.y>.34)return bl(S,ix(sh[v.x>0?0:1]),.4*smooth(.15,.215,Math.abs(v.x))*smooth(.34,.44,v.y));return[[S,1]]};
- parts.push({g:HG.pelvis,b:P,m:M4(0,0,0,1.12,1,.86),c:(v,mp,col)=>grad(LEG,(.98-mp.y)/.85,col),w:v=>v.y>.05?bl(P,S,.5*smooth(.04,.15,v.y)):(v.y<-.04&&Math.abs(v.x)>.04?bl(P,ix(hi[v.x>0?0:1]),.35*smooth(-.04,-.12,v.y)):[[P,1]])});
- parts.push({g:HG.torso,b:S,m:M4(0,0,0,1.2,1.08,.8),c:torsoCol,w:torsoW});
- parts.push({g:HG.bib,b:S,m:M4(0,0,0,1.2,1.08,.82),c:0xffffff,bib:true,w:torsoW});
- parts.push({g:HG.neck,b:Nk,c:SKIN,w:v=>v.y<.02?bl(Nk,S,.5*smooth(.02,-.04,v.y)):bl(Nk,H,.5*smooth(.06,.12,v.y))});
- const hs=1.12;parts.push({g:HG.head,b:H,m:M4(0,0,0,.9*hs,1.06*hs,hs),c:SKIN},{g:HG.hair,b:H,m:M4(0,.009,0,.92*hs,1.05*hs,1.03*hs),c:HAIR},{g:HG.band,b:H,m:M4(0,.04,0,.92*hs,hs,1.03*hs),c:BAND},{g:HG.nose,b:H,m:M4(0,-.01,.108,1,1.2,1),c:SKIN});
- for(const sd of[1,-1])parts.push({g:HG.ear,b:H,m:M4(.1*sd,0,0,.5,1,.8),c:SKIN});
- if(r.ath.g==='F')parts.push({g:HG.tail,b:H,m:M4(0,.03,-.11,1,1,1,-.5),c:HAIR});
+ const legC0=(v,mp,col)=>grad(LEG,(.98-mp.y)/.85,col);
+ parts.push({g:HG.pelvisL,b:P,c:legC0,w:v=>v.y>.05?bl(P,S,.5*smooth(.04,.15,v.y)):(v.y<-.04&&Math.abs(v.x)>.04?bl(P,ix(hi[v.x>0?0:1]),.35*smooth(-.04,-.12,v.y)):[[P,1]])});
+ parts.push({g:HG.torsoL,b:S,c:torsoCol,w:torsoW},{g:HG.bibL,b:S,c:0xffffff,bib:true,w:torsoW});
+ parts.push({g:HG.collar,b:S,c:(v,mp,col)=>{col.copy(TOP[0]).multiplyScalar(.85)},w:v=>bl(S,Nk,.6*smooth(.5,.6,v.y))});
+ parts.push({g:HG.neckL,b:Nk,c:SKIN,mat:1,w:v=>v.y<.02?bl(Nk,S,.5*smooth(.02,-.05,v.y)):bl(Nk,H,.5*smooth(.06,.12,v.y))});
+ // tête et visage
+ const EYE=new THREE.Color(pick([0x4a2e1a,0x2f5a8a,0x3a5a3a,0x5a3a20])),LIPS=SKIN.clone().lerp(new THREE.Color(0xa0524a),.45),BROW=HAIR.clone().multiplyScalar(.8);
+ parts.push({g:HG.headL,b:H,c:SKIN,mat:1},{g:HG.noseL,b:H,c:SKIN,mat:1});
+ for(const sd of[1,-1]){parts.push({g:HG.eye,b:H,m:M4(.03*sd,.017,.078),c:0xf0ece4,mat:1},{g:HG.iris,b:H,m:M4(.03*sd,.016,.0868),c:EYE,mat:1},{g:HG.lid,b:H,m:M4(.03*sd,.017,.078,1,1,1,.45),c:SKIN.clone().multiplyScalar(.94),mat:1},{g:HG.brow,b:H,m:M4(.031*sd,.037,.091,1,1,1,-.2,0,-.1*sd),c:BROW,mat:1},{g:HG.ear,b:H,m:M4(.075*sd,.0,-.006,.011,.029,.019),c:SKIN,mat:1})}
+ parts.push({g:HG.lip,b:H,m:M4(0,-.05,.081,.019,.005,.011),c:LIPS,mat:1},{g:HG.lip,b:H,m:M4(0,-.0565,.08,.017,.0055,.01),c:LIPS,mat:1});
+ parts.push({g:HG.hairCap,b:H,m:M4(0,.028,-.012,.081,.104,.101,-.62),c:HAIR,mat:1});
+ if(r.ath.g==='F')parts.push({g:HG.tail,b:H,m:M4(0,.035,-.1,1,1,1,-.45),c:HAIR,mat:1},{g:HG.bun,b:H,m:M4(0,.05,-.098),c:HAIR,mat:1});
+ parts.push({g:HG.bandU,b:H,m:M4(0,.066,-.004,.08,.036,.099),c:BAND});
  for(let i=0;i<2;i++){const sd=i?-1:1,Sh=ix(sh[i]),El=ix(el[i]),Hp=ix(hi[i]),Kn=ix(kn[i]),An=ix(an[i]);
   const armC=(v,mp,col)=>grad(ARM,(1.56-mp.y)/.56,col);
-  parts.push({g:HG.delt,b:Sh,m:M4(0,-.015,0,1,1.05,.95),c:armC,w:v=>v.y>-.01?bl(Sh,S,.35*smooth(-.01,.06,v.y)):[[Sh,1]]});
-  parts.push({g:HG.uarm,b:Sh,c:armC,w:v=>v.y>-.04?bl(Sh,S,.25*smooth(-.04,.04,v.y)):v.y<-.25?bl(Sh,El,.5*smooth(-.25,-.32,v.y)):[[Sh,1]]});
-  parts.push({g:HG.farm,b:El,c:armC,w:v=>v.y>-.04?bl(El,Sh,.5*smooth(-.04,.02,v.y)):[[El,1]]});
-  parts.push({g:HG.hand,b:El,m:M4(0,-.29,0,.82,1.15,1),c:GLOVE},{g:HG.thumb,b:El,m:M4(-.03*sd,-.265,.03),c:GLOVE});
+  parts.push({g:HG.deltL,b:Sh,m:M4(-.008*sd,-.015,0,1,1,1,0,0,.25*sd),c:armC,w:v=>v.y>-.01?bl(Sh,S,.35*smooth(-.01,.06,v.y)):[[Sh,1]]});
+  parts.push({g:HG.uarmL,b:Sh,c:armC,w:v=>v.y>-.04?bl(Sh,S,.25*smooth(-.04,.04,v.y)):v.y<-.25?bl(Sh,El,.5*smooth(-.25,-.32,v.y)):[[Sh,1]]});
+  parts.push({g:HG.farmL,b:El,c:armC,w:v=>v.y>-.04?bl(El,Sh,.5*smooth(-.04,.02,v.y)):[[El,1]]});
+  parts.push({g:HG.handL,b:El,c:GLOVE},{g:HG.thumbL,b:El,m:M4(.026*sd,-.285,.02,1,1,1,.5,0,-.5*sd),c:GLOVE});
   const legC=(v,mp,col)=>grad(LEG,(.93-mp.y)/.8,col);
-  parts.push({g:HG.thigh,b:Hp,m:M4(0,0,0,1,1,.95),c:legC,w:v=>v.y>-.06?bl(Hp,P,.5*smooth(-.06,.05,v.y)):v.y<-.38?bl(Hp,Kn,.5*smooth(-.38,-.47,v.y)):[[Hp,1]]});
-  parts.push({g:HG.shin,b:Kn,c:legC,w:v=>v.y>-.04?bl(Kn,Hp,.5*smooth(-.04,.03,v.y)):v.y<-.36?bl(Kn,An,.4*smooth(-.36,-.44,v.y)):[[Kn,1]]});
+  parts.push({g:HG.thighL,b:Hp,c:legC,w:v=>v.y>-.06?bl(Hp,P,.5*smooth(-.06,.05,v.y)):v.y<-.38?bl(Hp,Kn,.5*smooth(-.38,-.47,v.y)):[[Hp,1]]});
+  parts.push({g:HG.shinL,b:Kn,c:legC,w:v=>v.y>-.04?bl(Kn,Hp,.5*smooth(-.04,.03,v.y)):v.y<-.36?bl(Kn,An,.4*smooth(-.36,-.44,v.y)):[[Kn,1]]});
   parts.push({g:HG.cuff,b:An,m:M4(0,-.015,-.005),c:BOOT},{g:HG.foot,b:An,m:M4(0,-.09,.05),c:BOOT})}
- const mat=new THREE.MeshPhongMaterial({map:bibAtlas(r.bib,r.yellow),vertexColors:true,skinning:true,shininess:24,specular:0x262626});
+ const mat=[new THREE.MeshPhongMaterial({map:bibAtlas(r.bib,r.yellow),vertexColors:true,skinning:true,shininess:38,specular:0x303030}),new THREE.MeshPhongMaterial({vertexColors:true,skinning:true,shininess:6,specular:0x0c0c0c})];
  const mesh=new THREE.SkinnedMesh(mergeParts(parts,BW),mat);mesh.add(root);mesh.bind(new THREE.Skeleton(bones));mesh.castShadow=true;mesh.frustumCulled=false;
  const rig=(g,m,par,x,y,z)=>{const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=true;par.add(o);return o};
  const vc=o=>new THREE.MeshPhongMaterial(Object.assign({vertexColors:true,shininess:40,specular:0x333333},o||{}));
- const glass=rig(HG.glass,phong(pick([0x1a2a55,0x3a1a10,0x101010,0x1a4a3a]),{shininess:100,specular:0xaabbdd}),head,0,.006,.004);glass.scale.set(.92*hs,hs,1.03*hs);
+ const glass=rig(HG.glassU,phong(pick([0x1a2a55,0x3a1a10,0x101010,0x1a4a3a]),{shininess:100,specular:0xaabbdd,side:THREE.DoubleSide}),head,0,.02,-.003);glass.scale.set(.083,.036,.104);
  const rg=rifleGeo(new THREE.Color(pick([0x2a2a2a,0x4a3020,0x1d3b6b,0x5a2a1a]))),rm=vc();
  const rifleBack=rig(rg,rm,spine,.02,.07,-.16);rifleBack.rotation.set(-Math.PI/2,0,.2);const rifleHand=rig(rg,rm,spine);rifleHand.visible=false;
  const pm=vc({shininess:70}),pg=poleGeo(new THREE.Color(pick([0xff6a1a,0xff2f6d,0xffd400,0xe8e8e8,0x1d1d1d]))),sm=vc({shininess:60}),sg=skiGeo(new THREE.Color(pick([0xe8e8e8,0x111111,0xd8001a,0x1d55d8,0xf0c000])),new THREE.Color(pick([0xffffff,0xe4002b,0x1d55d8,0x111111])));
- const pl=el.map(e=>rig(pg,pm,e,0,-.29,.012)),sk=an.map(a=>rig(sg,sm,a));
+ const pl=el.map(e=>rig(pg,pm,e,0,-.325,.012)),sk=an.map(a=>rig(sg,sm,a));
  const body=new THREE.Group();if(r.ath.g==='F')body.scale.set(.95,.94,.95);body.add(mesh);
- body.userData.J={pelvis,spine,neck,headG:head,sh,el,pl,hi,kn,an,sk,rifleBack,rifleHand,mesh};return body}
+ body.userData.J={pelvis,spine,neck,headG:head,sh,el,pl,hi,kn,an,sk,rifleBack,rifleHand,mesh,glass};return body}
 // --- animations ---
 function legSet(J,i,sd,flex,abd,knee,yaw,lift){J.hi[i].rotation.set(-flex,0,sd*abd);J.kn[i].rotation.x=knee;J.an[i].rotation.set(flex-knee+(lift||0),0,-sd*abd*.9);J.sk[i].rotation.y=sd*yaw}
 const legExt=(flex,abd,knee)=>(.45*Math.cos(flex)+.43*Math.cos(flex-knee))*Math.cos(abd)+.215;
@@ -969,10 +1006,15 @@ function stepShow(dt){const S=SHOW;S.t+=dt;const W=innerWidth,H=innerHeight,wide
  if(cir){if(wide){S.cam.position.set(2.8,6.8,10.4);S.cam.lookAt(2.8,-.4,0)}else{S.cam.position.set(0,10.5,12.5);S.cam.lookAt(0,-2.4,0)}}
  else if(wide){S.cam.position.set(1.25,1.3,5.3);S.cam.lookAt(1.25,1.0,0)}else{S.cam.position.set(0,1.6,7.4);S.cam.lookAt(0,.55,0)}
  if(cir){S.flag.position.set(wide?.2:0,2.1,-3.8);S.flag.scale.setScalar(.6)}else{S.flag.position.set(.2,2.5,-2.8);S.flag.scale.setScalar(1)}
- const c=S.cur;if(c){c.t+=dt;const k=1-Math.pow(1-Math.min(1,c.t/.45),3);c.g.position.x=lerp(c.dir*3.2,0,k);if(c.kind==='cir'){c.g.rotation.y+=dt*.16;c.g.position.y=lerp(-.6,0,k)}else{
+ const c=S.cur;if(c&&c.J){c.J.glass.position.set(0,.088,-.012);c.J.glass.rotation.x=-.28}if(c){c.t+=dt;const k=1-Math.pow(1-Math.min(1,c.t/.45),3);c.g.position.x=lerp(c.dir*3.2,0,k);if(c.kind==='cir'){c.g.rotation.y+=dt*.16;c.g.position.y=lerp(-.6,0,k)}else{
   // démonstration : pas de patineur → position de recherche de vitesse → tir debout
-  const cyc=c.t%10,r=c.r;r.phase='ski';r.tuck=false;r.pushing=true;r.speed=4.4;if(cyc>5.5&&cyc<7.5){r.tuck=true;r.speed=9;r.pushing=false}else if(cyc>=7.5){r.phase='range'}
-  poseHi(c.J,r,dt);c.g.rotation.y=r.phase==='range'?Math.PI/2-.35:-.45+.3*Math.sin(S.t*.5)}}
+  // gros plan sur le visage à l'arrivée du biathlète, puis démonstration
+  const cyc=(c.t-3.4)%10,r=c.r;r.phase='ski';r.tuck=false;r.pushing=true;r.speed=4.4;if(c.t<3.4){r.speed=0;r.pushing=false}else if(cyc>5.5&&cyc<7.5){r.tuck=true;r.speed=9;r.pushing=false}else if(cyc>=7.5){r.phase='range'}
+  poseHi(c.J,r,dt);c.g.rotation.y=r.phase==='range'?Math.PI/2-.35:c.t<3.4?-.25:-.45+.3*Math.sin(S.t*.5);
+  const w=smooth(.35,1.1,c.t)*(1-smooth(2.5,3.5,c.t));if(w>0){c.g.updateMatrixWorld(true);const hp=c.J.headG.getWorldPosition(V3),ry=c.g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry);
+   const L=S.cam.position.clone(),tg=new THREE.Vector3();S.cam.getWorldDirection(tg);tg.multiplyScalar(5).add(L);
+   const fp=new THREE.Vector3(hp.x+fx*1.05+fz*.12,hp.y+.03,hp.z+fz*1.05-fx*.12),ft=new THREE.Vector3(hp.x+(wide?.22:0),hp.y-(wide?0:.12),hp.z);
+   S.cam.position.lerp(fp,w);S.cam.lookAt(tg.lerp(ft,w));S.cam.fov=lerp(S.cam.fov,24,w);S.cam.updateProjectionMatrix()}}}
  if(S.old){S.old.t=(S.old.t||0)+dt;S.old.g.position.x=lerp(0,-S.old.dir*3.4,Math.min(1,S.old.t/.35));if(S.old.t>.4){S.scene.remove(S.old.g);disposeDeep(S.old.g);S.old=null}}
  const p=S.flag.geometry.attributes.position,b=S.base;for(let i=0;i<p.count;i++){const x=b[i*3],y=b[i*3+1],u=(x+3.8)/7.6;p.setZ(i,Math.sin(x*1.1-S.t*2.6+y*.4)*.28*u+Math.sin(x*2.3-S.t*4.1)*.06*u)}p.needsUpdate=true;S.flag.geometry.computeVertexNormals();
  const sp=S.snow.geometry.attributes.position;for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*.35;if(y<0)y+=7;sp.setY(i,y);sp.setX(i,sp.getX(i)+Math.sin(S.t+i)*dt*.08)}sp.needsUpdate=true;
