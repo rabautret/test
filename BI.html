@@ -88,7 +88,12 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
 .cs{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;margin:7px 0;font-weight:700;text-transform:uppercase;font-size:14px}
 .cs i{height:12px;background:rgba(255,255,255,.12);position:relative;overflow:hidden;transform:skewX(-12deg)}.cs u{position:absolute;left:0;top:0;bottom:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}.cs b{font-size:20px;font-style:italic;text-align:right}
 .cpDots{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.cpDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}.cpDots i.on{background:#ffd200;transform:scale(1.4)}
-@media (max-aspect-ratio:115/100){.carPanel{left:3vw;right:3vw;width:auto;top:auto;bottom:calc(10px + var(--sb));transform:none}.carPanel.in{animation:none}.carArr{top:32%}.carArr.R{left:auto;right:calc(14px + var(--sr))}}
+.carPanel.cir{width:min(44vw,430px);max-height:94vh;overflow-y:auto;touch-action:pan-y;padding-top:10px}.carPanel.cir .cpName b{font-size:clamp(26px,4vw,40px)}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:6px 0}.cgrid small{display:block;font-size:11px;opacity:.7;text-transform:uppercase;font-weight:700}.cgrid b{font-size:20px;font-style:italic}
+.prof{width:100%;height:54px;display:block;margin-top:4px}.leg{font-size:12px;opacity:.85;display:flex;gap:6px;align-items:center}.leg i{display:inline-block;width:14px;height:5px;margin-left:6px}
+.wxc{font-size:13px;font-weight:700;margin:6px 0;background:rgba(255,255,255,.08);padding:4px 8px}
+.recs{margin-top:6px}.recs .rh{font-size:13px;font-weight:800;text-transform:uppercase;margin-bottom:3px;color:#ffd200}.rr{display:grid;grid-template-columns:90px auto 1fr;gap:8px;align-items:baseline;font-size:14px;padding:2px 6px}.rr.cur{background:rgba(61,124,255,.25)}.rr span{font-weight:700;opacity:.85}.rr b{font-style:italic;font-size:17px}.rr em{font-style:normal;opacity:.7;font-size:12px}
+@media (max-aspect-ratio:115/100){.carPanel.cir{width:auto;max-height:50vh}.carPanel{left:3vw;right:3vw;width:auto;top:auto;bottom:calc(10px + var(--sb));transform:none}.carPanel.in{animation:none}.carArr{top:32%}.carArr.R{left:auto;right:calc(14px + var(--sr))}}
 /* ---------- HUD (habillage TV) ---------- */
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud .ia{pointer-events:auto}
@@ -352,16 +357,16 @@ for(const g of['M','F'])ROSTER[g]=RAW[g].trim().split('\n').map((l,i)=>{const[f,
 const short=a=>a.last;
 // Étapes de la Coupe du monde 2026-27 (dates réelles, programme de courses simplifié)
 const VENUES=[
- {id:'kon',name:'Kontiolahti',cc:'FIN',lat:62.77,lon:29.85,dates:'26–29 nov.',relief:14,seed:11,races:['IND','SPR']},
- {id:'hoc',name:'Hochfilzen',cc:'AUT',lat:47.47,lon:12.62,dates:'4–6 déc.',relief:30,seed:23,races:['SPR','PUR']},
- {id:'gdb',name:'Le Grand-Bornand',cc:'FRA',lat:45.94,lon:6.43,dates:'10–13 déc.',relief:33,seed:5,custom:true,races:['SPR','PUR','MAS']},
- {id:'pok',name:'Pokljuka',cc:'SLO',lat:46.33,lon:13.92,dates:'2–3 janv.',relief:22,seed:37,races:['SPR','PUR']},
- {id:'ruh',name:'Ruhpolding',cc:'GER',lat:47.75,lon:12.65,dates:'6–10 janv.',relief:34,seed:41,races:['SPR','PUR']},
- {id:'ant',name:'Antholz-Anterselva',cc:'ITA',lat:46.88,lon:12.17,dates:'14–17 janv.',relief:24,seed:53,races:['IND','MAS']},
- {id:'nmm',name:'Nové Město',cc:'CZE',lat:49.56,lon:16.08,dates:'21–24 janv.',relief:26,seed:61,races:['SPR','PUR']},
- {id:'obe',name:'Oberhof',cc:'GER',lat:50.70,lon:10.73,dates:'4–7 mars',relief:36,seed:71,races:['SPR','PUR']},
- {id:'ost',name:'Östersund',cc:'SWE',lat:63.18,lon:14.64,dates:'11–14 mars',relief:18,seed:83,races:['IND','SPR']},
- {id:'osl',name:'Oslo Holmenkollen',cc:'NOR',lat:59.96,lon:10.67,dates:'18–21 mars',relief:30,seed:97,races:['SPR','PUR','MAS']},
+ {id:'kon',alt:100,name:'Kontiolahti',cc:'FIN',lat:62.77,lon:29.85,dates:'26–29 nov.',relief:14,seed:11,races:['IND','SPR']},
+ {id:'hoc',alt:1000,name:'Hochfilzen',cc:'AUT',lat:47.47,lon:12.62,dates:'4–6 déc.',relief:30,seed:23,races:['SPR','PUR']},
+ {id:'gdb',alt:950,name:'Le Grand-Bornand',cc:'FRA',lat:45.94,lon:6.43,dates:'10–13 déc.',relief:33,seed:5,custom:true,races:['SPR','PUR','MAS']},
+ {id:'pok',alt:1300,name:'Pokljuka',cc:'SLO',lat:46.33,lon:13.92,dates:'2–3 janv.',relief:22,seed:37,races:['SPR','PUR']},
+ {id:'ruh',alt:700,name:'Ruhpolding',cc:'GER',lat:47.75,lon:12.65,dates:'6–10 janv.',relief:34,seed:41,races:['SPR','PUR']},
+ {id:'ant',alt:1600,name:'Antholz-Anterselva',cc:'ITA',lat:46.88,lon:12.17,dates:'14–17 janv.',relief:24,seed:53,races:['IND','MAS']},
+ {id:'nmm',alt:600,name:'Nové Město',cc:'CZE',lat:49.56,lon:16.08,dates:'21–24 janv.',relief:26,seed:61,races:['SPR','PUR']},
+ {id:'obe',alt:800,name:'Oberhof',cc:'GER',lat:50.70,lon:10.73,dates:'4–7 mars',relief:36,seed:71,races:['SPR','PUR']},
+ {id:'ost',alt:350,name:'Östersund',cc:'SWE',lat:63.18,lon:14.64,dates:'11–14 mars',relief:18,seed:83,races:['IND','SPR']},
+ {id:'osl',alt:350,name:'Oslo Holmenkollen',cc:'NOR',lat:59.96,lon:10.67,dates:'18–21 mars',relief:30,seed:97,races:['SPR','PUR','MAS']},
 ];
 const VEN=id=>VENUES.find(v=>v.id===id);
 // Formats (règles IBU) — distances hommes / femmes
@@ -948,8 +953,8 @@ function initShow(){if(SHOW.scene)return;const sc=new THREE.Scene();
  const rim=new THREE.DirectionalLight(0x9fc4ff,.9);rim.position.set(-4,4,-5);sc.add(rim);
  const fl=new THREE.Mesh(new THREE.CircleGeometry(3.4,64),new THREE.MeshLambertMaterial({color:0xeef3fb}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;sc.add(fl);
  const ring=new THREE.Mesh(new THREE.RingGeometry(3.4,3.55,64),new THREE.MeshBasicMaterial({color:0x3d7cff}));ring.rotation.x=-Math.PI/2;ring.position.y=.005;sc.add(ring);
- const fg=new THREE.PlaneGeometry(7.6,4.8,48,30),flag=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));flag.position.set(.2,2.5,-2.8);sc.add(flag);
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,5.6,8),new THREE.MeshLambertMaterial({color:0xcfd6e2}));pole.position.set(-3.65,2.4,-2.8);sc.add(pole);
+ const fg=new THREE.PlaneGeometry(7.6,4.8,48,30),flag=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));sc.add(flag);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,4,8),new THREE.MeshLambertMaterial({color:0xcfd6e2}));pole.position.set(-3.85,-.1,0);flag.add(pole);
  const n=500,sp=new Float32Array(n*3);for(let i=0;i<n;i++){sp[i*3]=(Math.random()-.5)*14;sp[i*3+1]=Math.random()*7;sp[i*3+2]=(Math.random()-.5)*8-1}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
  const sn=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.035,transparent:true,opacity:.85,depthWrite:false}));sc.add(sn);
  const cam=new THREE.PerspectiveCamera(32,1,.1,200);Object.assign(SHOW,{scene:sc,cam,flag,base:fg.attributes.position.array.slice(),snow:sn,tex:{}})}
@@ -957,14 +962,17 @@ function showFlagTex(nat){if(!SHOW.tex[nat])SHOW.tex[nat]=canvasTex(480,300,(g,w
 function showAthlete(a,dir){initShow();const fake={ath:a,bib:ROSTER[a.g].indexOf(a)+1,yellow:false,phase:'ski',speed:4.4,pushing:true,tuck:false,slope:0,anim:0,effEff:.62,type:'S'};
  const m=buildHi(fake),holder=new THREE.Group();holder.add(m);SHOW.scene.add(holder);
  if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
- SHOW.cur={g:holder,J:m.userData.J,r:fake,t:0,dir:dir||0};SHOW.flag.material.map=showFlagTex(a.nat);SHOW.flag.material.needsUpdate=true;SHOW.fade=0}
+ SHOW.mode='ath';SHOW.cur={g:holder,J:m.userData.J,r:fake,t:0,dir:dir||0,kind:'ath'};SHOW.flag.material.map=showFlagTex(a.nat);SHOW.flag.material.needsUpdate=true;SHOW.fade=0}
 function showClear(){SHOW.on=false;for(const k of['cur','old'])if(SHOW[k]){SHOW.scene.remove(SHOW[k].g);disposeDeep(SHOW[k].g);SHOW[k]=null}$('#menu').classList.remove('car-on')}
 function stepShow(dt){const S=SHOW;S.t+=dt;const W=innerWidth,H=innerHeight,wide=W/H>1.15;S.cam.aspect=W/H;S.cam.fov=wide?30:42;S.cam.updateProjectionMatrix();
- if(wide){S.cam.position.set(1.25,1.3,5.3);S.cam.lookAt(1.25,1.0,0)}else{S.cam.position.set(0,1.6,7.4);S.cam.lookAt(0,.55,0)}
- const c=S.cur;if(c){c.t+=dt;const k=1-Math.pow(1-Math.min(1,c.t/.45),3);c.g.position.x=lerp(c.dir*3.2,0,k);
+ const cir=S.mode==='circuit';
+ if(cir){if(wide){S.cam.position.set(2.8,6.8,10.4);S.cam.lookAt(2.8,-.4,0)}else{S.cam.position.set(0,10.5,12.5);S.cam.lookAt(0,-2.4,0)}}
+ else if(wide){S.cam.position.set(1.25,1.3,5.3);S.cam.lookAt(1.25,1.0,0)}else{S.cam.position.set(0,1.6,7.4);S.cam.lookAt(0,.55,0)}
+ if(cir){S.flag.position.set(wide?.2:0,2.1,-3.8);S.flag.scale.setScalar(.6)}else{S.flag.position.set(.2,2.5,-2.8);S.flag.scale.setScalar(1)}
+ const c=S.cur;if(c){c.t+=dt;const k=1-Math.pow(1-Math.min(1,c.t/.45),3);c.g.position.x=lerp(c.dir*3.2,0,k);if(c.kind==='cir'){c.g.rotation.y+=dt*.16;c.g.position.y=lerp(-.6,0,k)}else{
   // démonstration : pas de patineur → position de recherche de vitesse → tir debout
   const cyc=c.t%10,r=c.r;r.phase='ski';r.tuck=false;r.pushing=true;r.speed=4.4;if(cyc>5.5&&cyc<7.5){r.tuck=true;r.speed=9;r.pushing=false}else if(cyc>=7.5){r.phase='range'}
-  poseHi(c.J,r,dt);c.g.rotation.y=r.phase==='range'?Math.PI/2-.35:-.45+.3*Math.sin(S.t*.5)}
+  poseHi(c.J,r,dt);c.g.rotation.y=r.phase==='range'?Math.PI/2-.35:-.45+.3*Math.sin(S.t*.5)}}
  if(S.old){S.old.t=(S.old.t||0)+dt;S.old.g.position.x=lerp(0,-S.old.dir*3.4,Math.min(1,S.old.t/.35));if(S.old.t>.4){S.scene.remove(S.old.g);disposeDeep(S.old.g);S.old=null}}
  const p=S.flag.geometry.attributes.position,b=S.base;for(let i=0;i<p.count;i++){const x=b[i*3],y=b[i*3+1],u=(x+3.8)/7.6;p.setZ(i,Math.sin(x*1.1-S.t*2.6+y*.4)*.28*u+Math.sin(x*2.3-S.t*4.1)*.06*u)}p.needsUpdate=true;S.flag.geometry.computeVertexNormals();
  const sp=S.snow.geometry.attributes.position;for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*.35;if(y<0)y+=7;sp.setY(i,y);sp.setX(i,sp.getX(i)+Math.sin(S.t+i)*dt*.08)}sp.needsUpdate=true;
@@ -985,6 +993,52 @@ function carPanel(a,i,n,next){const ov=Math.round((a.spd+a.prec+a.end)/3),[pt,pd
  const p=$('#carPanel');p.classList.remove('in');void p.offsetWidth;p.classList.add('in');requestAnimationFrame(()=>setTimeout(()=>p.querySelectorAll('u[data-w]').forEach(u=>u.style.width=u.dataset.w+'%'),60))}
 function carMove(d){const L=ROSTER[G.gender];let i=L.findIndex(a=>a.id===G.athId);i=(i+d+L.length)%L.length;G.athId=L[i].id;carPanel(L[i],i,L.length,SHOW.next);showAthlete(L[i],d);sfx('pole',{k:2})}
 
+
+/* ---------------------------- CHOIX DU CIRCUIT : carrousel 3D ---------------------------- */
+function trackStats(T){let up=0,mx=0;for(let i=0;i<T.N;i++){const d=T.P[i+1].y-T.P[i].y;if(d>0)up+=d}for(let i=0;i<=T.N;i++)mx=Math.max(mx,T.slope[i]);let ymin=1e9,ymax=-1e9;for(const p of T.P){ymin=Math.min(ymin,p.y);ymax=Math.max(ymax,p.y)}return{up,mx,ymin,ymax}}
+function circuitModel(v){const T=makeTrack(v),st=trackStats(T),g=new THREE.Group();let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of T.P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
+ z0=Math.min(z0,-60);const cx=(x0+x1)/2,cz=(z0+z1)/2,sc=5.2/Math.max(x1-x0,z1-z0),ex=4,W=(x,y,z)=>new THREE.Vector3((x-cx)*sc,.08+(y-st.ymin)*sc*ex,(z-cz)*sc);
+ const pts=[];for(let i=0;i<T.N;i+=8)pts.push(W(T.P[i].x,T.P[i].y,T.P[i].z));const curve=new THREE.CatmullRomCurve3(pts,true),seg=320,tg=new THREE.TubeGeometry(curve,seg,.05,8,true);
+ const col=new Float32Array(tg.attributes.position.count*3),C=new THREE.Color();for(let i=0;i<=seg;i++){const sl=T.slope[Math.min(T.N,Math.round(i/seg*T.N))];
+  if(sl>.03)C.setRGB(1,.35-Math.min(.3,sl*2),.2);else if(sl<-.03)C.setRGB(.2,.85,.45);else C.setRGB(.95,.97,1);for(let j=0;j<=8;j++){const k=i*9+j;if(k*3<col.length)col.set([C.r,C.g,C.b],k*3)}}
+ tg.setAttribute('color',new THREE.BufferAttribute(col,3));const tube=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,emissive:0x111111}));tube.castShadow=true;g.add(tube);
+ // rideau sous la piste pour lire le relief
+ const n=pts.length,pos=new Float32Array((n+1)*6),idx=[];for(let i=0;i<=n;i++){const p=pts[i%n];pos.set([p.x,p.y,p.z,p.x,.02,p.z],i*6);if(i<n){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.BufferAttribute(pos,3));cg.setIndex(idx);g.add(new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0x3d7cff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})));
+ // stade : pas de tir, anneau, arche
+ const range=new THREE.Mesh(new THREE.BoxGeometry(84*sc,.05,50*sc),new THREE.MeshLambertMaterial({color:0x2f6b3a}));range.position.copy(W(0,0,-40));range.position.y=.04;g.add(range);
+ const pen=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,32),new THREE.MeshLambertMaterial({color:0xffd200}));pen.rotation.x=Math.PI/2;pen.scale.set(PEN.rx*sc,PEN.rz*sc,1);pen.position.copy(W(PEN.cx,0,PEN.cz));pen.position.y=.06;g.add(pen);
+ const arch=new THREE.Mesh(new THREE.BoxGeometry(.04,.32,.3),new THREE.MeshLambertMaterial({color:0xe4002b}));arch.position.copy(W(0,T.P[0].y,0));arch.position.y+=.16;g.add(arch);
+ // quelques sapins
+ const R=rng32(v.seed+5),tr=new THREE.ConeGeometry(.07,.26,6);tr.translate(0,.13,0);const tm=new THREE.MeshLambertMaterial({color:0x1e4a32});for(let i=0;i<70;i++){const a=R()*6.28,r=.6+R()*2.4,x=Math.cos(a)*r,z=Math.sin(a)*r;let ok=true;for(const p of pts)if((p.x-x)**2+(p.z-z)**2<.06){ok=false;break}if(!ok)continue;const t=new THREE.Mesh(tr,tm);t.position.set(x,0,z);t.scale.setScalar(.7+R()*.8);g.add(t)}
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,T,st}}
+function showCircuit(v,dir){initShow();const m=circuitModel(v),holder=new THREE.Group();holder.add(m.g);SHOW.scene.add(holder);
+ if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
+ SHOW.mode='circuit';SHOW.cur={g:holder,t:0,dir:dir||0,kind:'cir',v};SHOW.flag.material.map=showFlagTex(v.cc);SHOW.flag.material.needsUpdate=true;return m}
+const RECK=(f,g)=>`${f}_${g}_${OPT.dist}`;
+function saveRecord(res,cfg){const f=FMT[cfg.fmt];if(!f||f.start==='solo')return false;const me=res.find(x=>x.id===cfg.athId);if(!me)return false;const all=store.get('bia_rec',{}),r=all[cfg.venue]=all[cfg.venue]||{},k=RECK(cfg.fmt,cfg.gender),o=r[k];
+ const nw=!o||me.time<o.time;if(nw)r[k]={time:me.time,ath:me.ath.first+' '+me.ath.last,nat:me.ath.nat,shots:me.shots.join('+'),rank:me.rank,date:new Date().toLocaleDateString('fr-FR')};if(!o||me.rank<(o.best||99))r[k].best=Math.min(me.rank,(o&&o.best)||99);store.set("bia_rec",all);return nw}
+function profileSVG(T){const n=120,ys=[];for(let i=0;i<=n;i++)ys.push(T.P[Math.round(i/n*T.N)].y);const a=Math.min(...ys),b=Math.max(...ys),h=v=>56-(v-a)/Math.max(1,b-a)*46;
+ const d=ys.map((y,i)=>`${i?'L':'M'}${(i/n*300).toFixed(1)},${h(y).toFixed(1)}`).join('');return`<svg viewBox="0 0 300 64" preserveAspectRatio="none" class="prof"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d7cff" stop-opacity=".75"/><stop offset="1" stop-color="#3d7cff" stop-opacity=".05"/></linearGradient></defs><path d="${d}L300,64L0,64Z" fill="url(#pg)"/><path d="${d}" fill="none" stroke="#fff" stroke-width="2"/></svg>`}
+function circuits(){const L=VENUES;let i=L.findIndex(v=>v.id===G.venue);if(i<0)i=2;
+ menu(`<div class="car"><div class="carTop"><div class="bar" style="margin:0">Choisis ton circuit</div><span class="chip on" style="pointer-events:none">${G.mode==='train'?'Entraînement':FMT[G.fmt].name}</span></div>
+  <button class="carArr L" data-act="cirMove" data-v="-1">‹</button><button class="carArr R" data-act="cirMove" data-v="1">›</button><div class="carPanel cir" id="carPanel"></div></div>`);
+ $('#menu').classList.add('car-on');SHOW.on=true;cirPanel(L[i],i,showCircuit(L[i],0))}
+function cirMove(d){const L=VENUES;let i=L.findIndex(v=>v.id===G.venue);if(i<0)i=2;i=(i+d+L.length)%L.length;G.venue=L[i].id;cirPanel(L[i],i,showCircuit(L[i],d));sfx('pole',{k:2})}
+function cirPanel(v,i,m){const T=m.T,st=m.st,fk=G.mode==='train'?'SPR':G.fmt,f=FMT[fk],lapKm=f.km[G.gender]/f.laps;const recs=(store.get('bia_rec',{})[v.id])||{};
+ const recRow=k=>{const o=recs[RECK(k,G.gender)];return`<div class="rr ${k===fk?'cur':''}"><span>${FMT[k].name}</span>${o?`<b>${fmtT(o.time)}</b><em>${o.ath.split(' ').slice(-1)[0]} · ${o.shots} · ${o.best||o.rank}e</em>`:'<em>— à établir</em>'}</div>`};
+ const rel=st.up<12?'Plat et rapide':st.up<28?'Vallonné':'Exigeant, grosses bosses';
+ $('#carPanel').innerHTML=`<div class="cpNat">${flag(v.cc)}<span>${v.cc}</span><em>Étape ${i+1}/10 · ${v.dates}</em>${v.custom?'<strong style="font-size:14px">TRACÉ RÉEL</strong>':''}</div>
+  <div class="cpName"><b>${v.name}</b></div><div class="cpRole"><span>${rel}</span>Programme : ${v.races.map(k=>FMT[k].name).join(', ')}</div>
+  <div class="cgrid"><div><small>Altitude</small><b>${v.alt} m</b></div><div><small>Tour (${f.name.toLowerCase()})</small><b>${lapKm.toFixed(1).replace('.',',')} km</b></div><div><small>Dénivelé / tour</small><b>+${Math.round(st.up)} m</b></div><div><small>Pente maxi</small><b>${Math.round(st.mx*100)} %</b></div></div>
+  ${profileSVG(T)}<div class="leg"><i style="background:#ff6040"></i>montée <i style="background:#33d977"></i>descente <i style="background:#f2f6ff"></i>plat</div>
+  <div class="wxc" id="cirWx">Météo en direct…</div>
+  <div class="recs"><div class="rh">🏆 Tes records ici (${G.gender==='M'?'hommes':'femmes'}, distance ${OPT.dist})</div>${['SPR','PUR','IND','MAS'].map(recRow).join('')}</div>
+  <div class="cpDots">${VENUES.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+  <div class="row2" style="margin-top:8px"><button class="btn ghost" data-act="cirBack"><span>Retour</span></button><button class="btn pri" data-act="cirGo"><span>Choisir ✓</span></button></div>`;
+ const p=$('#carPanel');p.classList.remove('in');void p.offsetWidth;p.classList.add('in');
+ fetchWeather(v).then(w=>{const el=$('#cirWx');if(!el||G.venue!==v.id)return;el.innerHTML=w.ok?`${COND_LBL[codeCond(w.code,w.cloud,w.temp)]} · ${Math.round(w.temp)}°C · 💨 ${(w.wind).toFixed(1)} m/s · ${w.isDay?'🌞 jour':'🌙 nuit'} · ${w.time.slice(11,16)} sur place`:'Météo indisponible (hors ligne)'})}
+
 /* ---------------------------- MENUS ---------------------------- */
 function menu(html){if(SHOW.on)showClear();$('#menuBody').innerHTML=html;$('#menu').classList.remove('hidden');$('#menu').scrollTop=0}
 const statBar=(l,v)=>`<div class="stat"><span>${l}</span><i><u style="width:${(v-70)/30*100}%"></u></i><b>${v}</b></div>`;
@@ -1002,10 +1056,10 @@ function athletes(next){return carousel(next);const g=G.gender;menu(`<div class=
  <div class="row2"><button class="btn ghost" data-act="home"><span>Retour</span></button><button class="btn pri" data-act="${next}"><span>Valider</span></button></div>`)}
 const venueList=(act)=>`<div class="grid g2">${VENUES.map((v,i)=>`<button class="card ${G.venue===v.id?'sel':''}" data-act="${act}" data-v="${v.id}"><div class="venue"><div class="nm">${flag(v.cc)}${v.name}</div>${v.custom?'<span class="badge">Tracé détaillé</span>':''}</div><div class="venue"><span class="d">Étape ${i+1} · ${v.dates}</span></div></button>`).join('')}</div>`;
 function raceSetup(){menu(`<div class="bar">Course</div><div class="tabs">${['SPR','PUR','IND','MAS'].map(k=>`<button class="chip ${G.fmt===k?'on':''}" data-act="fmt" data-v="${k}">${FMT[k].name}</button>`).join('')}</div>
- <div class="panel note">${rulesTxt(G.fmt,G.gender)}</div><div class="bar" style="margin-top:12px">Lieu</div>${venueList('venueR')}
- <div class="row2"><button class="btn ghost" data-act="mode" data-v="race"><span>Biathlète</span></button><button class="btn pri" data-act="brief"><span>Suivant</span></button></div>`)}
+ <div class="panel note">${rulesTxt(G.fmt,G.gender)}</div>
+ <div class="row2"><button class="btn ghost" data-act="mode" data-v="race"><span>Biathlète</span></button><button class="btn pri" data-act="cirOpen"><span>Choisir le circuit ›</span></button></div>`)}
 function trainSetup(){menu(`<div class="bar">Entraînement</div><div class="tabs"><button class="chip ${G.trainType==='TRN'?'on':''}" data-act="ttype" data-v="TRN">Ski + tir (4 tours)</button><button class="chip ${G.trainType==='TRS'?'on':''}" data-act="ttype" data-v="TRS">Tir seulement (6 séries)</button></div>
- <div class="bar">Lieu</div>${venueList('venueT')}<div class="row2"><button class="btn ghost" data-act="home"><span>Retour</span></button><button class="btn pri" data-act="brief"><span>Suivant</span></button></div>`)}
+ <div class="row2"><button class="btn ghost" data-act="home"><span>Retour</span></button><button class="btn pri" data-act="cirOpen"><span>Choisir le circuit ›</span></button></div>`)}
 function rulesTxt(k,g){const f=FMT[k],sc=DIST[OPT.dist],km=f.km[g];const sh=f.shots.map(s=>s==='P'?'couché':'debout').join(', ');
  const pen=f.pen==='time'?`chaque cible manquée = <b>+1 min</b> (×${sc} en format ${OPT.dist})`:`chaque cible manquée = <b>1 tour d'anneau de 150 m</b> (×${sc})`;
  const st={interval:'départs individuels toutes les 30 s',pursuit:'départs décalés selon les écarts du sprint',mass:'départ groupé'}[f.start]||'';
@@ -1041,7 +1095,7 @@ async function brief(){const v=VEN(G.venue),k=G.mode==='train'?G.trainType:G.fmt
  ${k.startsWith('TR')?'':`<p class="note">${rulesTxt(k,G.gender)}</p>`}<div class="wxline" id="wxl"><span>Chargement de la météo…</span></div></div>
  <div class="panel note" style="margin-top:10px"><b>Ski :</b> maintiens POUSSER (↑) pour avancer — sinon le skieur glisse puis s'arrête. Règle l'intensité avec le curseur EFFORT (←/→). En descente, ACCROUPI (↓) fait gagner de la vitesse et un peu d'énergie. La bande <b style="color:#1fd17a">verte</b> est ta zone de récupération : tu y regagnes de l'énergie. Au-dessus (rouge), tu vas plus vite mais tu brûles ton énergie ; à énergie basse, ton effort maximal baisse (zone hachurée). <br>
  <b>Tir :</b> fais glisser le doigt (ou flèches) pour centrer la cible noire dans l'anneau, tiens compte du vent, puis TIR. SOUFFLE (Maj) stabilise quelques secondes. Plus tu arrives essoufflé, plus le guidon bouge.</div>
- <div class="row2"><button class="btn ghost" data-act="${G.mode==='cdm'?'cdm':G.mode==='train'?'trainSetup':'raceSetup'}"><span>Retour</span></button><button class="btn ghost" data-act="opts" data-b="brief"><span>Options</span></button>
+ <div class="row2"><button class="btn ghost" data-act="${G.mode==='cdm'?'cdm':'cirOpen'}"><span>Retour</span></button><button class="btn ghost" data-act="opts" data-b="brief"><span>Options</span></button>
  ${G.mode==='cdm'?'<button class="btn ghost" data-act="simrace"><span>Simuler la course</span></button>':''}<button class="btn pri" data-act="go" id="goBtn" disabled style="opacity:.5"><span>Départ</span></button></div>`);
  G.cond=await resolveConditions(v);if(G.state!=='menu')return;const c=G.cond;const ws=c.wind.spd,dirs=['N','NE','E','SE','S','SO','O','NO'][Math.round(c.wind.dir/45)%8];
  const el=$('#wxl');if(el)el.innerHTML=`<span>${COND_LBL[c.cond]} · ${c.src.meteo}</span><span>${c.night?'🌙 Nuit':'🌞 Jour'}${c.local?' · '+c.local+' sur place':''} · ${c.src.moment}</span><span>🌡️ ${Math.round(c.temp)}°C</span><span>💨 ${ws.toFixed(1)} m/s ${dirs} · ${c.src.vent}</span>`;
@@ -1068,14 +1122,14 @@ const ACT={
  cgender:(v,b)=>{G.gender=v;G.athId=v+'0';SHOW.cur&&(SHOW.cur.r.ath=null);carousel(b.dataset.n)},carMove:(v,b)=>carMove(+v),carGo:(v,b)=>{const n=b.dataset.n;showClear();ACT[n]()},
  mode:v=>{G.mode=v;if(v==='cdm'){cdm();return}athletes(v==='train'?'trainSetup':'raceSetup')},
  gender:(v,b)=>{G.gender=v;G.athId=v+'0';athletes(b.dataset.n)},ath:(v,b)=>{G.athId=v;athletes(b.dataset.n)},
- raceSetup,trainSetup,fmt:v=>{G.fmt=v;raceSetup()},venueR:v=>{G.venue=v;raceSetup()},venueT:v=>{G.venue=v;trainSetup()},ttype:v=>{G.trainType=v;trainSetup()},
+ raceSetup,trainSetup,cirOpen:()=>circuits(),cirMove:v=>cirMove(+v),cirGo:()=>{showClear();brief()},cirBack:()=>{showClear();G.mode==='train'?trainSetup():raceSetup()},fmt:v=>{G.fmt=v;raceSetup()},venueR:v=>{G.venue=v;raceSetup()},venueT:v=>{G.venue=v;trainSetup()},ttype:v=>{G.trainType=v;trainSetup()},
  opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();optsPage(b.dataset.b)},
  brief,go:()=>startRace(),testSon:()=>{ac();audioInit();sfx('shot');setTimeout(()=>sfx('hit'),50);setTimeout(()=>sfx('cheer',{k:.8}),700)},cdm,cdmStart:()=>{newSeason();cdm()},cdmReset:()=>{G.season=null;store.set('bia_season',null);athletes('cdmStart')},
  cdmNext:()=>{const c=G.season.cal[G.season.idx];G.venue=VENUES[c.st].id;G.fmt=c.fmt;G.gender=G.season.gender;G.athId=G.season.athId;brief()},
  simrace:()=>{const cfg=cdmCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
  again:()=>brief(),
 };
-{let sx=null;$('#menu').addEventListener('pointerdown',e=>{if(SHOW.on&&!e.target.closest('button'))sx=e.clientX});$('#menu').addEventListener('pointerup',e=>{if(SHOW.on&&sx!=null){const d=e.clientX-sx;if(Math.abs(d)>45)carMove(d<0?1:-1)}sx=null})}
+{let sx=null;$('#menu').addEventListener('pointerdown',e=>{if(SHOW.on&&!e.target.closest('button'))sx=e.clientX});$('#menu').addEventListener('pointerup',e=>{if(SHOW.on&&sx!=null){const d=e.clientX-sx;if(Math.abs(d)>45)(SHOW.mode==='circuit'?cirMove:carMove)(d<0?1:-1)}sx=null})}
 $('#menu').addEventListener('input',e=>{if(e.target.id==='volR'){OPT.vol=+e.target.value;store.set('bia_opts',OPT);if(SND.out)SND.out.gain.value=OPT.vol/100*1.1}});
 ['pointerdown','touchend','keydown'].forEach(t=>addEventListener(t,()=>{if(OPT.son==='on'){const a=ac();if(a)audioInit()}},{passive:true}));
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ac();const f=ACT[b.dataset.act];if(f)f(b.dataset.v,b)});
@@ -1186,7 +1240,7 @@ function fade(mid){const f=$('#fade');f.style.opacity=1;setTimeout(()=>{mid&&mid
 
 /* ---------------------------- ENTRÉES ---------------------------- */
 const K={};let breathBtn=false,pushBtn=false,tuckBtn=false,stL=false,stR=false;
-addEventListener('keydown',e=>{K[e.code]=true;if(G.state==='menu'&&SHOW.on){if(e.code==='ArrowLeft')carMove(-1);if(e.code==='ArrowRight')carMove(1);if(e.code==='Enter'){const n=SHOW.next;showClear();ACT[n]()}return}if(G.state!=='race')return;
+addEventListener('keydown',e=>{K[e.code]=true;if(G.state==='menu'&&SHOW.on){const mv=SHOW.mode==='circuit'?cirMove:carMove;if(e.code==='ArrowLeft')mv(-1);if(e.code==='ArrowRight')mv(1);if(e.code==='Enter'){if(SHOW.mode==='circuit'){showClear();brief()}else{const n=SHOW.next;showClear();ACT[n]()}}return}if(G.state!=='race')return;
  if(e.code==='KeyC')cycleCam();if(e.code==='KeyP'||e.code==='Escape')togglePause();
  if(e.code==='Space')e.preventDefault();if((e.code==='Space'||e.code==='Enter')&&PS){playerFire()}
  if(/^Digit\d$/.test(e.code)){const n=+e.code.slice(5);inputEff=n===0?1:n/10}
@@ -1321,7 +1375,8 @@ function finishRace(){R.silent=true;let lim=R.clock+7200;while(R.field.some(r=>r
 function showResults(res,cfg,sim){G.state='menu';document.body.classList.remove('playing');$('#hud').classList.add('hidden');const f=FMT[cfg.fmt],v=VEN(cfg.venue),cdmMode=G.mode==='cdm';
  if(f.shootOnly||cfg.fmt==='TRN'){const me=res[0];const tot=me.shots.length*5,miss=me.misses;menu(`<div class="bar">Entraînement · ${v.name}</div><div class="panel" style="font-size:20px;font-weight:700">Tir : ${tot-miss}/${tot} (${Math.round((tot-miss)/tot*100)}%) · détail ${me.shots.join('+')} fautes${cfg.fmt==='TRN'?` · temps ${fmtT(me.time)}`:''}</div><div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Recommencer</span></button></div>`);return}
  if(cdmMode)recordCdm(res);
- menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${f.name} ${f.km[cfg.gender]} km ${cfg.gender==='M'?'hommes':'femmes'} · Résultats${sim?' (simulés)':''}</div>
+ const newRec=sim?false:saveRecord(res,cfg);
+ menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${f.name} ${f.km[cfg.gender]} km ${cfg.gender==='M'?'hommes':'femmes'} · Résultats${sim?' (simulés)':''}</div>${newRec?'<div class="bar" style="background:linear-gradient(90deg,#ffd200,#ff9d00);color:#111">🏆 Nouveau record perso sur ce circuit !</div>':''}
  <table class="res"><tr class="hd"><th></th><th>Nom</th><th></th><th>Tir</th><th style="text-align:right">Temps</th><th style="text-align:right">Écart</th>${cdmMode?'<th style="text-align:right">Pts</th>':''}</tr>
  ${res.map((x,i)=>`<tr class="${x.id===cfg.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.ath.nat)} ${x.ath.last} <small style="font-weight:600;opacity:.6">${x.ath.first}</small></td><td>${x.ath.nat}</td><td class="mis">${x.misses} <small style="opacity:.6;color:#333">(${x.shots.join('+')})</small></td><td class="t">${fmtT(x.time)}</td><td class="t">${i?fmtGap(x.gap):''}</td>${cdmMode?`<td class="t">${PTS[i]||0}</td>`:''}</tr>`).join('')}</table>
  <div class="row2">${cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
