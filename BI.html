@@ -201,6 +201,44 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
 #rot{position:fixed;inset:0;background:#06102e;display:none;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:700;z-index:50;padding:30px}
 @media (orientation:portrait) and (pointer:coarse){body.playing #rot{display:flex}}
 #pause{position:fixed;inset:0;background:rgba(3,8,26,.78);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+
+/* ===== BIATHLON LIVE · habillage TV premium ===== */
+:root{--tv-glass:rgba(5,13,35,.78);--tv-line:rgba(255,255,255,.22);--tv-blue:#1649bd;--tv-cyan:#8ecbff}
+#c{filter:saturate(1.08) contrast(1.025)}
+#hud::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,8,24,.24),transparent 19%,transparent 72%,rgba(0,8,24,.28));box-shadow:inset 0 0 100px rgba(0,10,30,.16)}
+#topbar{filter:drop-shadow(0 3px 8px rgba(0,0,0,.32))}
+#ev .nm{background:linear-gradient(100deg,rgba(5,12,40,.9),rgba(8,24,62,.72));border-right:1px solid var(--tv-line)}
+#ev .lv{letter-spacing:.11em;box-shadow:0 0 16px rgba(228,0,43,.22)}
+#lapbar{background:linear-gradient(100deg,#09267f 0%,#1d55d8 72%,rgba(47,108,240,.72));border-bottom:1px solid rgba(255,255,255,.34);box-shadow:0 4px 14px rgba(0,0,0,.2)}
+#wx{backdrop-filter:blur(8px);border:1px solid var(--tv-line);border-radius:2px}
+#board{filter:drop-shadow(0 5px 12px rgba(0,0,0,.32))}
+#board .bh{background:linear-gradient(90deg,#08277f,#2364e9);border-bottom:1px solid rgba(255,255,255,.4);padding:4px 10px;letter-spacing:.09em}
+.rk-row{box-shadow:0 1px 0 rgba(5,12,40,.15);border-left:2px solid rgba(255,255,255,.75)}
+.rk-row.me{border-left:4px solid #e4002b;background:linear-gradient(90deg,#ffe27a,#fff0b8)}
+#lower{filter:drop-shadow(0 5px 12px rgba(0,0,0,.35))}
+#me{border-top:2px solid rgba(255,255,255,.9);box-shadow:0 3px 12px rgba(0,0,0,.2)}
+#meBar{background:linear-gradient(90deg,#0a2a9a,#2462e8);border-bottom:1px solid rgba(255,255,255,.32)}
+#gauges{backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.17);border-top:0}
+.gbar{border-radius:6px;overflow:hidden}.gbar u{border-radius:6px;box-shadow:0 0 8px currentColor}
+#eff{border-radius:4px;box-shadow:0 5px 18px rgba(0,0,0,.32);backdrop-filter:blur(7px)}
+#push,#tuck,#fire,#breath{box-shadow:0 5px 18px rgba(0,0,0,.42),inset 0 1px 1px rgba(255,255,255,.28);touch-action:none}
+#push{background:radial-gradient(circle at 34% 28%,#70a4ff,#1743a7 72%);border-color:#eaf3ff}
+#ticker{filter:drop-shadow(0 3px 8px rgba(0,0,0,.28))}
+#ticker .l{letter-spacing:.08em}
+#ticker .x{border-right:3px solid #1d55d8}
+#pop{filter:drop-shadow(0 5px 12px rgba(0,0,0,.4))}
+#big{text-shadow:0 4px 22px rgba(0,0,0,.65),0 0 2px rgba(255,255,255,.8);letter-spacing:.015em}
+#dio .ring{border-color:rgba(255,255,255,.86);box-shadow:0 0 0 2px rgba(0,0,0,.55),0 0 24px rgba(130,180,255,.22)}
+#shootHud #tgts{border:1px solid rgba(255,255,255,.3);box-shadow:0 4px 16px rgba(0,0,0,.3);backdrop-filter:blur(8px)}
+#fire{background:radial-gradient(circle at 35% 28%,#ff7b88,#c4001f 72%)}
+#pause{backdrop-filter:blur(12px)}
+@media (pointer:coarse){
+ #hud::before{box-shadow:inset 0 0 55px rgba(0,10,30,.12)}
+ #board{filter:drop-shadow(0 3px 7px rgba(0,0,0,.28))}
+ #push,#tuck,#fire,#breath{box-shadow:0 3px 11px rgba(0,0,0,.35)}
+}
+@media (prefers-reduced-motion:reduce){.carPanel.in{animation:none}}
+
 </style>
 </head>
 <body>
@@ -454,24 +492,27 @@ function silenceLoops(){if(!SND.ok)return;const t=AC.currentTime;for(const k of[
 let renderer,scene,camera,world,sky,sunL,hemiL,pLight,snow,stars,glows,TR=null,boardTex=null,boardCtx=null,flags=[],lightMasts=null,trackMat=null;
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
 function initGL(){
- renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!IS_TOUCH||devicePixelRatio<2,powerPreference:'high-performance'});
+ renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!IS_TOUCH||devicePixelRatio<2,powerPreference:'high-performance',stencil:false,depth:true,preserveDrawingBuffer:false});
+ renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.info.autoReset=true;
+ if(IS_TOUCH){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))}
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(60,1,.05,14000);
- hemiL=new THREE.HemisphereLight(0xe6f0ff,0x8b98ac,.85);scene.add(hemiL);
- sunL=new THREE.DirectionalLight(0xfff6e8,.9);sunL.position.set(500,700,300);scene.add(sunL);scene.add(sunL.target);const sc=sunL.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=260;sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
+ hemiL=new THREE.HemisphereLight(0xeaf3ff,0x71819a,1.05);scene.add(hemiL);
+ sunL=new THREE.DirectionalLight(0xfff5e8,1.35);sunL.position.set(500,700,300);sunL.castShadow=true;sunL.shadow.radius=3;scene.add(sunL);scene.add(sunL.target);const sc=sunL.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=260;sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
  pLight=new THREE.PointLight(0xfff0d8,0,70,1.4);scene.add(pLight);
- scene.fog=new THREE.Fog(0xdde8f5,200,4000);
+ scene.fog=new THREE.Fog(0xdde8f5,260,5200);
  sky=new THREE.Mesh(new THREE.SphereGeometry(11000,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color(0x5b9be0)},bot:{value:new THREE.Color(0xdde8f5)}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 bot;varying float h;void main(){gl_FragColor=vec4(mix(bot,top,smoothstep(-.02,.45,h)),1.);}'}));
  sky.renderOrder=-10;scene.add(sky);
  {const n=900,p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*6.283,e=Math.random()*1.3+.08;p[i*3]=Math.cos(a)*Math.cos(e)*10000;p[i*3+1]=Math.sin(e)*10000;p[i*3+2]=Math.sin(a)*Math.cos(e)*10000}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));stars=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,fog:false}));stars.visible=false;scene.add(stars)}
  {const n=2600,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=(Math.random()-.5)*80;p[i*3+1]=Math.random()*30;p[i*3+2]=(Math.random()-.5)*80}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));snow=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.13,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;snow.visible=false;scene.add(snow)}
  resize();addEventListener('resize',resize);
 }
-const GFXT={basse:{pr:1,shadow:0,lod:0,nHi:1,dof:0,bloom:0,trees:700},moyenne:{pr:1.5,shadow:1024,lod:30,nHi:7,dof:1,bloom:0,trees:1100},haute:{pr:2,shadow:2048,lod:90,nHi:16,dof:2,bloom:1,trees:1500}};
+const GFXT={basse:{pr:1,shadow:0,lod:0,nHi:1,dof:0,bloom:0,trees:650},moyenne:{pr:IS_TOUCH?1.25:1.5,shadow:IS_TOUCH?768:1024,lod:30,nHi:7,dof:1,bloom:0,trees:900},haute:{pr:IS_TOUCH?1.5:2,shadow:IS_TOUCH?1024:2048,lod:90,nHi:16,dof:2,bloom:1,trees:1250}};
 const GFX=()=>GFXT[OPT.gfx]||GFXT.moyenne;
 let composer=null,bokeh=null,bloom=null;
-function applyGfx(){const q=GFX();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));if(q.shadow&&sunL.shadow.mapSize.x!==q.shadow){sunL.shadow.mapSize.set(q.shadow,q.shadow);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}resize()}
+function applyGfx(){const q=GFX();const mobileCap=IS_TOUCH?1.5:2;renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,mobileCap));if(q.shadow&&sunL.shadow.mapSize.x!==q.shadow){sunL.shadow.mapSize.set(q.shadow,q.shadow);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}resize()}
 function initPost(){if(composer||!THREE.EffectComposer||!THREE.BokehPass)return;try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
  bokeh=new THREE.BokehPass(scene,camera,{focus:30,aperture:.0001,maxblur:.012,width:innerWidth,height:innerHeight});composer.addPass(bokeh);
  if(THREE.UnrealBloomPass){bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.45,.82);composer.addPass(bloom)}resize()}catch(e){composer=null}}
@@ -512,14 +553,21 @@ function natural(x,z){const T=TR,v=T.venue,r=Math.hypot(x-T.cx,z-T.cz);let h=T.b
 function groundH(x,z){let[d,by]=nearTrack(x,z);const ds=stadDist(x,z);if(ds<d){d=ds;by=0}return lerp(by-.18,natural(x,z),smooth(5,55,d))}
 function buildTerrain(){
  const T=TR,v=T.venue;
+ // Neige procédurale : micro-grain, stries de vent et relief très léger.
+ const snowTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#f4f7fc';g.fillRect(0,0,w,h);
+  for(let i=0;i<18000;i++){const x=Math.random()*w,y=Math.random()*h,a=.025+Math.random()*.11,r=.3+Math.random()*1.7;g.fillStyle=`rgba(${Math.random()<.5?'115,145,185':'255,255,255'},${a})`;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()}
+  for(let i=0;i<180;i++){const y=Math.random()*h;g.strokeStyle=`rgba(135,160,195,${.025+Math.random()*.035})`;g.lineWidth=.5+Math.random()*1.2;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y-12,w*.7,y+12,w,y+Math.random()*5);g.stroke()}
+ });snowTex.wrapS=snowTex.wrapT=THREE.RepeatWrapping;snowTex.repeat.set(18,18);
+ const snowBump=snowTex.clone();snowBump.needsUpdate=true;
+ const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTex,bumpMap:snowBump,bumpScale:.075,roughness:.94,metalness:0,vertexColors:true});
  const mk=(size,seg,inner)=>{const g=new THREE.PlaneGeometry(size,size,seg,seg);g.rotateX(-Math.PI/2);g.translate(T.cx,0,T.cz);const p=g.attributes.position,col=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);let y;
    if(inner)y=groundH(x,z);else{const ix=Math.abs(x-T.cx),iz=Math.abs(z-T.cz);y=natural(x,z);if(ix<620&&iz<620)y=-300;else if(ix<760&&iz<760)y-=5}
    p.setY(i,y);const n=.8+hash2(i,7,v.seed)*.05;col[i*3]=n;col[i*3+1]=n+.025;col[i*3+2]=n+.07}
   g.computeVertexNormals();const nr=g.attributes.normal;
   for(let i=0;i<p.count;i++){const ny=nr.getY(i);if(ny<.8&&p.getY(i)>T.base+40){const k=smooth(.8,.55,ny);col[i*3]=lerp(col[i*3],.42,k);col[i*3+1]=lerp(col[i*3+1],.44,k);col[i*3+2]=lerp(col[i*3+2],.48,k)}}
-  g.setAttribute('color',new THREE.BufferAttribute(col,3));return new THREE.Mesh(g,lam(0xffffff,{vertexColors:true}))};
- {const im=mk(1600,170,true);im.receiveShadow=true;world.add(im)}world.add(mk(11000,110,false));
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));return new THREE.Mesh(g,snowMat)};
+ {const im=mk(1600,170,true);im.receiveShadow=true;world.add(im)}const farSnow=mk(11000,110,false);farSnow.receiveShadow=false;world.add(farSnow);
  if(v.lake){const lk=new THREE.Mesh(new THREE.PlaneGeometry(9000,5000),new THREE.MeshPhongMaterial({color:0xc6d6e6,shininess:60,specular:0x8899aa}));lk.rotation.x=-Math.PI/2;lk.position.set(T.cx,v.lake.y,v.lake.z+2500);world.add(lk)}
 }
 function ribbon(n,get,w,mat,lift){const _m=ribbon0(n,get,w,mat,lift);_m.receiveShadow=true;return _m}
@@ -530,7 +578,7 @@ function ribbon0(n,get,w,mat,lift){const pos=new Float32Array((n+1)*6),uv=new Fl
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return new THREE.Mesh(g,mat)}
 function buildTrackMesh(){
  const tex=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);for(let x=6;x<w-6;x+=5){g.fillStyle=`rgba(140,165,205,${.22+Math.random()*.14})`;g.fillRect(x,0,1.5,h)}const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(120,150,200,.45)');gr.addColorStop(.06,'rgba(120,150,200,0)');gr.addColorStop(.94,'rgba(120,150,200,0)');gr.addColorStop(1,'rgba(120,150,200,.45)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
- tex.wrapS=tex.wrapT=THREE.RepeatWrapping;trackMat=lam(0xffffff,{map:tex,emissive:0x000000});
+ tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,18);trackMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tex,roughness:.76,metalness:.015,emissive:0x080b12});
  const T=TR;world.add(ribbon(T.N,(i,o)=>{const a=T.P[i],b=T.P[Math.min(T.N,i+1)],c=T.P[Math.max(0,i-1)];o.x=a.x;o.y=a.y;o.z=a.z;o.tx=b.x-c.x;o.tz=b.z-c.z},6.5,trackMat,.1));
  const pm=trackMat.clone();pm.color=new THREE.Color(0xf2f2ff);
  world.add(ribbon(80,(i,o)=>{const a=i/80*6.2832;o.x=PEN.cx+Math.cos(a)*PEN.rx;o.z=PEN.cz+Math.sin(a)*PEN.rz;o.y=0;o.tx=-Math.sin(a)*PEN.rx;o.tz=Math.cos(a)*PEN.rz},4,pm,.1));
@@ -541,7 +589,7 @@ function boardDraw(hits,marks,prone){const g=boardCtx,W=1800,H=600;g.fillStyle='
  boardTex.needsUpdate=true}
 function buildStadium(){
  // tribunes + public
- const st=new THREE.Group();const stMat=lam(0x7f8aa0);
+ const st=new THREE.Group();const stMat=new THREE.MeshStandardMaterial({color:0x7f8aa0,roughness:.86});
  for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(110,.9,2.6),stMat);b.position.set(15,-.18+.45+i*.9,22+i*2.6);st.add(b)}
  const M=new THREE.Matrix4();buildCrowd(st);world.add(st);
  // arche départ/arrivée
@@ -560,7 +608,7 @@ function buildStadium(){
 }
 function buildRange(){
  const g=new THREE.Group();
- const matM=lam(0x3b5a3a),wall=lam(0xe8eef6),dark=lam(0x1c2433);
+ const matM=new THREE.MeshStandardMaterial({color:0x3b5a3a,roughness:.9}),wall=new THREE.MeshStandardMaterial({color:0xe8eef6,roughness:.82}),dark=new THREE.MeshStandardMaterial({color:0x1c2433,roughness:.72});
  for(let i=0;i<30;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(1.7,.06,2.4),matM);m.position.set(laneX(i),-.15,RANGE.z-.4);g.add(m)}
  const bw=new THREE.Mesh(new THREE.BoxGeometry(92,2.6,2),wall);bw.position.set(0,1.1,RANGE.tz-1.3);g.add(bw);
  const band=new THREE.Mesh(new THREE.BoxGeometry(90,.55,.12),dark);band.position.set(0,RANGE.ty,RANGE.tz-.12);g.add(band);
@@ -583,7 +631,7 @@ function buildTrees(){
  const T=TR,v=T.venue,R=rng32(v.seed+101),n=GFX().trees;
  // sapin à 4 étages de branches, chacun coiffé de neige
  const tiers=[[2.7,2.6,1.3],[2.2,2.5,3.0],[1.65,2.3,4.6],[1.05,2.1,6.1]],ms=[];
- const green=lam(0xffffff),snowM=lam(0xf4f7fb);
+ const green=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96}),snowM=new THREE.MeshStandardMaterial({color:0xf7faff,roughness:.9});
  for(const[r,h,y] of tiers){const g=new THREE.ConeGeometry(r,h,9,1,true);g.translate(0,y+h/2,0);const gs=new THREE.ConeGeometry(r*.82,h*.55,9,1,true);gs.translate(0,y+h*.62+.08,0);
   const a=new THREE.InstancedMesh(g,green,n),b=new THREE.InstancedMesh(gs,snowM,n);ms.push(a,b)}
  const trunk=new THREE.CylinderGeometry(.18,.26,1.6,6);trunk.translate(0,.8,0);const m3=new THREE.InstancedMesh(trunk,lam(0x4a3524),n);ms.push(m3);
@@ -591,7 +639,7 @@ function buildTrees(){
  for(let t=0;t<n*4&&k<n;t++){const a=R()*6.283,r=Math.sqrt(R())*760,x=T.cx+Math.cos(a)*r,z=T.cz+Math.sin(a)*r;if(stadDist(x,z)<14)continue;const[d]=nearTrack(x,z);if(d<11)continue;if(fbm(x/120,z/120,v.seed+33,2)<-.15&&d>30)continue;
   const y=groundH(x,z);if(y>T.base+380)continue;const sc=.7+R()*.9;Q.setFromAxisAngle(new THREE.Vector3(0,1,0),R()*6);M.compose(P.set(x,y-.2,z),Q,S.set(sc,sc*(.85+R()*.45),sc));for(const m of ms)m.setMatrixAt(k,M);
   C.setRGB(.09+R()*.05,.2+R()*.08,.13+R()*.05);for(let i=0;i<8;i+=2)ms[i].setColorAt(k,C);k++}
- for(const m of ms){m.count=k;world.add(m)}
+ for(const m of ms){m.count=k;m.castShadow=true;m.receiveShadow=true;world.add(m)}
 }
 function buildLights(){
  const T=TR,o={},pos=[];for(let s=0;s<T.L;s+=48){trkAt(s,o);const nx=-o.tz,nz=o.tx,l=Math.hypot(nx,nz)||1;pos.push(o.x+nx/l*5.5,o.y,o.z+nz/l*5.5)}
@@ -643,8 +691,8 @@ function applyConditions(c){COND=c;const n=c.night,w=c.cond;
  const skyT={soleil:0x4f92e0,nuageux:0x9aa9bb,neige:0xb8c2cd,brouillard:0xd5dbe1}[w],skyB={soleil:0xe3edf8,nuageux:0xcfd7e0,neige:0xd4dbe2,brouillard:0xdde2e6}[w];
  const ct=new THREE.Color(n?0x02040c:skyT),cb=new THREE.Color(n?(w==='soleil'?0x0b1630:0x141b2a):skyB);sky.material.uniforms.top.value=ct;sky.material.uniforms.bot.value=cb;
  scene.fog.color.copy(cb);const ff={soleil:[300,6500],nuageux:[200,4200],neige:[40,650],brouillard:[12,190]}[w];scene.fog.near=ff[0]*(n?.6:1);scene.fog.far=ff[1]*(n?.55:1);
- sunL.intensity=n?.12:{soleil:.55,nuageux:.3,neige:.22,brouillard:.18}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
- hemiL.intensity=n?.42:{soleil:.62,nuageux:.78,neige:.8,brouillard:.85}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x8b98ac);
+ sunL.intensity=n?.18:{soleil:1.05,nuageux:.62,neige:.48,brouillard:.32}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
+ hemiL.intensity=n?.55:{soleil:.92,nuageux:1.02,neige:1.08,brouillard:1.0}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x8b98ac);
  pLight.intensity=n?1.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
  if(lightMasts)lightMasts.visible=n;if(trackMat)trackMat.emissive.setHex(n?0x3a4258:0x000000);
 }
