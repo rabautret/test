@@ -493,14 +493,14 @@ let renderer,scene,camera,world,sky,sunL,hemiL,pLight,snow,stars,glows,TR=null,b
 const IS_TOUCH=matchMedia('(pointer:coarse)').matches;
 function initGL(){
  renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!IS_TOUCH||devicePixelRatio<2,powerPreference:'high-performance',stencil:false,depth:true,preserveDrawingBuffer:false});
- renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.physicallyCorrectLights=true;
+ renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;renderer.physicallyCorrectLights=true;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.info.autoReset=true;
  if(IS_TOUCH){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5))}
  scene=new THREE.Scene();
  camera=new THREE.PerspectiveCamera(60,1,.05,14000);
- hemiL=new THREE.HemisphereLight(0xeaf3ff,0x71819a,1.05);scene.add(hemiL);
- sunL=new THREE.DirectionalLight(0xfff5e8,1.35);sunL.position.set(500,700,300);sunL.castShadow=true;sunL.shadow.radius=IS_TOUCH?2:4;scene.add(sunL);scene.add(sunL.target);const sc=sunL.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=260;sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
+ hemiL=new THREE.HemisphereLight(0xeaf3ff,0x71819a,1.35);scene.add(hemiL);
+ sunL=new THREE.DirectionalLight(0xfff5e8,2.1);sunL.position.set(500,700,300);sunL.castShadow=true;sunL.shadow.radius=IS_TOUCH?2:4;scene.add(sunL);scene.add(sunL.target);const sc=sunL.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=260;sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
  pLight=new THREE.PointLight(0xfff0d8,0,70,1.4);scene.add(pLight);
  scene.fog=new THREE.Fog(0xdde8f5,260,5200);
  sky=new THREE.Mesh(new THREE.SphereGeometry(11000,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color(0x5b9be0)},bot:{value:new THREE.Color(0xdde8f5)}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 bot;varying float h;void main(){gl_FragColor=vec4(mix(bot,top,smoothstep(-.02,.45,h)),1.);}'}));
@@ -777,8 +777,8 @@ function applyConditions(c){COND=c;const n=c.night,w=c.cond;
  const skyT={soleil:0x4f92e0,nuageux:0x9aa9bb,neige:0xb8c2cd,brouillard:0xd5dbe1}[w],skyB={soleil:0xe3edf8,nuageux:0xcfd7e0,neige:0xd4dbe2,brouillard:0xdde2e6}[w];
  const ct=new THREE.Color(n?0x02040c:skyT),cb=new THREE.Color(n?(w==='soleil'?0x0b1630:0x141b2a):skyB);sky.material.uniforms.top.value=ct;sky.material.uniforms.bot.value=cb;
  scene.fog.color.copy(cb);const ff={soleil:[300,6500],nuageux:[200,4200],neige:[40,650],brouillard:[12,190]}[w];scene.fog.near=ff[0]*(n?.6:1);scene.fog.far=ff[1]*(n?.55:1);
- sunL.intensity=n?.18:{soleil:1.05,nuageux:.62,neige:.48,brouillard:.32}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
- hemiL.intensity=n?.55:{soleil:.92,nuageux:1.02,neige:1.08,brouillard:1.0}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x8b98ac);
+ sunL.intensity=n?.22:{soleil:2.25,nuageux:1.05,neige:.82,brouillard:.62}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
+ hemiL.intensity=n?.72:{soleil:1.42,nuageux:1.38,neige:1.48,brouillard:1.32}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x8b98ac);
  pLight.intensity=n?1.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
  if(lightMasts)lightMasts.visible=n;if(trackMat)trackMat.emissive.setHex(n?0x3a4258:0x000000);
 }
@@ -1560,10 +1560,11 @@ function updateCamera(dt){const p=R.player;
  POST.dof=.0001;POST.focus=camera.position.distanceTo(P0);
  if(m==='tv'){tv.t+=dt;const T=tv;
   if(T.shot==='side'&&T.anchor){const d2=(P0.x-T.anchor.x)*(P0.x-T.anchor.x)+(P0.z-T.anchor.z)*(P0.z-T.anchor.z);if(T.t>2&&d2>45*45||T.t>9)T.t=99}
-  if(T.t>(T.shot==='side'?99:T.shot==='tele'?9:6.5)){const shots=['chase','side','drone','front','heli','tele','tele'];T.tp=null;let n;do n=shots[Math.floor(Math.random()*shots.length)];while(n===T.shot);T.shot=n;T.t=0;
+  if(T.t>(T.shot==='side'?99:T.shot==='face'?3.2:T.shot==='tele'?9:6.5)){const shots=['chase','side','face','drone','front','heli','tele','tele'];T.tp=null;let n;do n=shots[Math.floor(Math.random()*shots.length)];while(n===T.shot);T.shot=n;T.t=0;
    if(n==='side'){const o={};trkAt(p.phase==='penalty'?0:p.d*TR.L/R.lapLen+38,o);const nx=-o.tz,nz=o.tx,l=Math.hypot(nx,nz)||1,sd=Math.random()<.5?1:-1;T.anchor=new THREE.Vector3(o.x+nx/l*13*sd,o.y+2.6,o.z+nz/l*13*sd);camP.copy(T.anchor)}
    if(n==='heli')T.ha=Math.random()*6.28}
   if(T.shot==='side'){camP.copy(T.anchor);camL.set(P0.x,P0.y+1,P0.z);camera.position.copy(camP);camera.lookAt(camL);return}
+  if(T.shot==='face'){const J=p.mesh.userData.J;J.headG.getWorldPosition(camP);const faceCam=V1.set(P0.x+fx*1.55+(-fz)*.48,P0.y+1.78,P0.z+fz*1.55+fx*.48);camP.lerp(faceCam,1-Math.exp(-dt*5));camL.lerp(V2.set(camP.x-fx*.85,camP.y-.06,camP.z-fz*.85),1-Math.exp(-dt*7));camera.position.copy(camP);camera.lookAt(camL);camera.fov=38;camera.updateProjectionMatrix();POST.dof=.0002;POST.focus=1.7;return}
   if(T.shot==='drone'){V1.set(P0.x-fx*24,P0.y+16,P0.z-fz*24)}
   else if(T.shot==='front'){V1.set(P0.x+fx*9,P0.y+2,P0.z+fz*9)}
   else if(T.shot==='heli'){T.ha+=dt*.12;V1.set(P0.x+Math.cos(T.ha)*45,P0.y+28,P0.z+Math.sin(T.ha)*45)}
