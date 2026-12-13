@@ -464,7 +464,7 @@ function initGL(){
  camera=new THREE.PerspectiveCamera(60,1,.05,14000);
  hemiL=new THREE.HemisphereLight(0xe6f0ff,0x8b98ac,.85);scene.add(hemiL);
  sunL=new THREE.DirectionalLight(0xfff6e8,.9);sunL.position.set(500,700,300);scene.add(sunL);scene.add(sunL.target);const sc=sunL.shadow.camera;sc.left=-22;sc.right=22;sc.top=22;sc.bottom=-22;sc.near=1;sc.far=260;sunL.shadow.bias=-.0006;sunL.shadow.normalBias=.03;
- pLight=new THREE.PointLight(0xfff0d8,0,70,1.4);scene.add(pLight);
+ pLight=new THREE.PointLight(0xfff0d8,0,120,1);scene.add(pLight);
  scene.fog=new THREE.Fog(0xdde8f5,200,4000);
  sky=new THREE.Mesh(new THREE.SphereGeometry(11000,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color(0x5b9be0)},bot:{value:new THREE.Color(0xdde8f5)}},vertexShader:'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 top;uniform vec3 bot;varying float h;void main(){gl_FragColor=vec4(mix(bot,top,smoothstep(-.02,.45,h)),1.);}'}));
  sky.renderOrder=-10;scene.add(sky);
@@ -478,7 +478,7 @@ let composer=null,bokeh=null,bloom=null;
 function applyGfx(){const q=GFX();renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));if(q.shadow&&sunL.shadow.mapSize.x!==q.shadow){sunL.shadow.mapSize.set(q.shadow,q.shadow);if(sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}}resize()}
 function initPost(){if(composer||!THREE.EffectComposer||!THREE.BokehPass)return;try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
  bokeh=new THREE.BokehPass(scene,camera,{focus:30,aperture:.0001,maxblur:.012,width:innerWidth,height:innerHeight});composer.addPass(bokeh);
- if(THREE.UnrealBloomPass){bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.45,.82);composer.addPass(bloom)}resize()}catch(e){composer=null}}
+ if(THREE.UnrealBloomPass){bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.35,.97);composer.addPass(bloom)}resize()}catch(e){composer=null}}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(PLS&&PLS.length)setTimeout(layoutPL,0);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();setDioVars()}
 function disposeDeep(o){o.traverse(x=>{if(x.userData.keep)return;if(x.geometry&&!x.userData.keepGeo)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
@@ -673,9 +673,9 @@ function applyConditions(c){COND=c;const n=c.night,w=c.cond;
  const ct=new THREE.Color(n?0x02040c:skyT),cb=new THREE.Color(n?(w==='soleil'?0x0b1630:0x141b2a):skyB);sky.material.uniforms.top.value=ct;sky.material.uniforms.bot.value=cb;
  scene.fog.color.copy(cb);const ff={soleil:[300,6500],nuageux:[200,4200],neige:[40,650],brouillard:[12,190]}[w];scene.fog.near=ff[0]*(n?.6:1);scene.fog.far=ff[1]*(n?.55:1);
  sunL.intensity=n?.12:{soleil:.95,nuageux:.45,neige:.32,brouillard:.24}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
- hemiL.intensity=n?.42:{soleil:.5,nuageux:.72,neige:.76,brouillard:.82}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x6f7f99);
- pLight.intensity=n?1.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
- if(lightMasts)lightMasts.visible=n;if(trackMat)trackMat.emissive.setHex(n?0x3a4258:0x000000);
+ hemiL.intensity=n?.5:{soleil:.5,nuageux:.72,neige:.76,brouillard:.82}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x6f7f99);
+ pLight.intensity=n?.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
+ if(lightMasts)lightMasts.visible=n;if(trackMat)trackMat.emissive.setHex(n?0x1e2432:0x000000);if(XB.mat)XB.mat.specular.setHex(n?0x141414:0x2c2c2c);
 }
 
 
@@ -1061,8 +1061,10 @@ function stepRunner(R,r,dt){
  const lastLap=r.lap===R.nLaps-1&&!pen&&!R.fmt.shootOnly;r.sprintOk=lastLap&&r.energy>.04;r.sprint=r.sprintOk&&r.pushing&&(human?!!r.inSprint:(r.d>R.lapLen*.82&&r.energy>.18));
  const vT=speedOf(R,r,sl);if(!r.pushing)r.effEff=0;
  // gravité + frottement neige + air (moins d'air en position accroupie)
- let acc=-9.81*sl-.28-(r.tuck?.002:.005)*r.speed*r.speed;if(r.pushing)acc=Math.max(acc,(vT-r.speed)*.8);
- r.speed=clamp(r.speed+acc*dt,0,pen?15/3.6:18);const v=Math.max(r.speed,.001);energyStep(r,sl,dt);r.effEMA+=(r.effEff-r.effEMA)*Math.min(1,dt/14);
+ let acc=-9.81*sl-.28-(r.tuck?.002:.005)*r.speed*r.speed;if(r.pushing){const aMax=(.75+.65*r.ath.spd/100)*(.55+.45*clamp(r.energy*1.6,0,1));acc=Math.max(acc,Math.min((vT-r.speed)*.8,aMax))}
+ // anneau + chemin de sortie jusqu'au point chrono : limité à 15 km/h, puis relance progressive selon le skieur
+ const penZone=pen||(r.hadPen&&r.exitCp!=null);
+ r.speed=clamp(r.speed+acc*dt,0,penZone?15/3.6:18);const v=Math.max(r.speed,.001);energyStep(r,sl,dt);r.effEMA+=(r.effEff-r.effEMA)*Math.min(1,dt/14);
  if(pen){r.pd+=v*dt;if(r.pd>=r.penLeft*R.penLen){r.phase='ski';r.penLeft=0;r.pd=0;R.ev('penDone',r)}return}
  const L=R.lapLen,d0=r.d;r.d+=v*dt;
  if(r.exitCp!=null){const xd=r.outP&&TR?r.outP.len*L/TR.L:.05*L;if(r.d>=xd){cpHit(R,r,r.exitCp,(r.d-xd)/v);r.exitCp=null}}
@@ -1536,7 +1538,7 @@ function updateCamera(dt){const p=R.player;
  {const q=GFX(),on=!!q.shadow&&!COND.night&&COND.cond!=='brouillard';sunL.castShadow=on;if(on&&p.mesh&&(!PLc||PLc.i===0)){const pp=p.mesh.position;sunL.position.set(pp.x+55,pp.y+95,pp.z+35);sunL.target.position.copy(pp);sunL.target.updateMatrixWorld()}}
  let wantFov=62;
  runnerPose(p,tmpO);const P0=V2.set(tmpO.x,tmpO.y,tmpO.z),tx=tmpO.tx,tz=tmpO.tz,tl=Math.hypot(tx,tz)||1,fx=tx/tl,fz=tz/tl;
- if(!PLc||PLc.i===0)pLight.position.set(P0.x,P0.y+8,P0.z);let m=viewMode;
+ if(!PLc||PLc.i===0)pLight.position.set(P0.x+fx*24,P0.y+20,P0.z+fz*24);let m=viewMode;
  if(m==='tv'&&tv.shot==='tele')m='tele';
  if(m==='tele'){const T=tv;if(viewMode==='tv'){tv.t+=dt;if(tv.t>10){tv.t=99;tv.shot='chase';T.tp=null}}
   // caméra « moto TV » : glisse sur le bord de la piste ~42 m devant le skieur, tout est lissé (aucun saut)
@@ -1605,7 +1607,7 @@ function hudStep(dt){const p=R.player;
  $('#spd').innerHTML=`${Math.round(p.speed*3.6)}<small> KM/H</small>`;const en=Math.round(p.energy*100);$('#enTxt').textContent=en+'%';const eb=$('#enBar');eb.style.width=en+'%';eb.style.background=en>55?'#1fd17a':en>28?'#ffd21f':'#e4002b';
  $('#hrTxt').textContent=Math.round(95+92*p.effEMA+25*(1-p.energy));$('#eff .k').style.bottom=(inputEff*100)+'%';$('#eff .e').style.bottom=((p.effEff||0)*100)+'%';$('#eff .cap').style.height=((1-(p.cap||1))*100)+'%';
  const rec=$('#rec');const st=p.phase==='ski'||p.phase==='penalty';rec.classList.toggle('hidden',!st);if(st){const z=zoneOf(p.ath);let t,c;if(PLc.edge){t='DANS LES PLOTS !';c='#c4001f'}else if(PLc.blocked){t='BLOQUÉ · DÉCALE-TOI';c='#c47a00'}else if(p.sprint){t='SPRINT ! ÉNERGIE '+Math.round(p.energy*100)+'%';c='#e4002b'}else if(p.tuck){t='ACCROUPI';c='#1d55d8'}else if(!p.pushing){t=p.speed<.3?'À L\'ARRÊT · POUSSE !':'ROUE LIBRE';c='#555'}else if(p.effEff>z.hi){t='ZONE ROUGE';c='#c4001f'}else if(p.inZone){t='ZONE VERTE · RÉCUP';c='#0f9a55'}else{t='EFFORT FAIBLE';c='#555'}rec.textContent=t;rec.style.background=c}
- if(p.phase==='penalty')$('#rec').textContent=`ANNEAU ${penLoopNo(p)}/${p.penLeft} · MAX 15 KM/H`;
+ if(p.phase==='penalty')$('#rec').textContent=`ANNEAU ${penLoopNo(p)}/${p.penLeft} · MAX 15 KM/H`;else if(p.phase==='ski'&&p.hadPen&&p.exitCp!=null)$('#rec').textContent='SORTIE D\'ANNEAU · MAX 15 KM/H';
  PLc.boardT=(PLc.boardT||0)-dt;if(PLc.boardT<=0){PLc.boardT=.5;updateBoard()}PLc.mapT=(PLc.mapT||0)-dt;if(PLc.mapT<=0&&PLS.length===1){PLc.mapT=.15;drawMap()}
  popT-=dt;if(popT<=0||(PS&&PS.stage!=='leave'))$('#pop').classList.add('off');bigT-=dt;if(bigT<=0)$('#big').innerHTML='';if(PLc.i===0)updateTicker(dt)}
 function update(dt){pollPads();if(paused)return;
