@@ -718,7 +718,7 @@ function buildTVSet(){
 
  // Additional spectators: instanced bodies, heads and winter hats in varied team colours.
  const rng=rng32(TR.venue.seed+907),count=520;
- const bodyGeo=new THREE.CapsuleGeometry(.16,.42,3,6),headGeo=new THREE.SphereGeometry(.115,8,6),hatGeo=new THREE.SphereGeometry(.12,8,6,0,Math.PI*2,0,Math.PI/2);
+ const bodyGeo=new THREE.CylinderGeometry(.16,.19,.42,8,1),headGeo=new THREE.SphereGeometry(.115,8,6),hatGeo=new THREE.SphereGeometry(.12,8,6,0,Math.PI*2,0,Math.PI/2);
  const bodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),skinMat=new THREE.MeshStandardMaterial({color:0xe2b99b,roughness:.85}),hatMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8});
  const bodies=new THREE.InstancedMesh(bodyGeo,bodyMat,count),heads=new THREE.InstancedMesh(headGeo,skinMat,count),hats=new THREE.InstancedMesh(hatGeo,hatMat,count);
  const jacket=[0x183e80,0xe1263e,0xf2f2ed,0x18202d,0x26724b,0xd18a18,0x6a4b8c],hat=[0xe1263e,0x183e80,0xf2f2ed,0xf0c51a,0x17202b];
