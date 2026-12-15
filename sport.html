@@ -20,7 +20,7 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 .events{display:grid;gap:7px;margin-top:10px}.event{background:#0d1726;padding:9px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.cameras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><h1>SPORT VISION AI <span style="color:var(--accent)">V6</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
+<header><h1>SPORT VISION AI <span style="color:var(--accent)">V7</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
 <div class="grid">
 <section class="panel">
 <strong>1 · Discipline</strong><div class="tabs"><button id="fb" class="active">⚽ Football</button><button id="hb">🤾 Handball</button></div>
@@ -43,9 +43,23 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 </section>
 <section class="panel">
 <strong>4 · Détection automatique des personnes (expérimentale)</strong>
-<p class="small">Détecte les personnes et leur attribue un identifiant temporaire (J1, J2…). Le suivi est renforcé : analyse plus fréquente, association par déplacement estimé et chevauchement des cadres. Des erreurs restent possibles lors des croisements ou occultations. Ce n’est pas encore une reconnaissance des numéros de maillot.</p>
+<p class="small">Détecte les personnes et leur attribue un identifiant temporaire (J1, J2…). Le suivi est réglable directement : sensibilité, fréquence d’analyse, mémoire et tolérance au déplacement. Des erreurs restent possibles lors des croisements ou occultations. Ce n’est pas encore une reconnaissance des numéros de maillot.</p>
 <label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="filterCrowd" type="checkbox" checked style="width:auto"> Ignorer les détections dans les 22 % du bas de l’image (pour limiter les spectateurs)</label>
 <div id="trackStats" class="status">Aucun joueur suivi pour le moment.</div>
+<div class="panel" style="margin-top:10px;padding:12px;background:rgba(255,255,255,.035)">
+<strong>Réglages de détection</strong>
+<p class="small">Tu peux modifier ces réglages pendant la lecture. Commence avec les valeurs conseillées.</p>
+<label class="small" for="sensitivity">Sensibilité : <b id="sensitivityValue">30 %</b></label>
+<input id="sensitivity" type="range" min="10" max="70" value="30" step="5" style="width:100%">
+<p class="small">Plus bas = détecte davantage de personnes, mais risque aussi de détecter des objets ou des spectateurs.</p>
+<label class="small" for="frequency">Fréquence d’analyse : <b id="frequencyValue">180 ms</b></label>
+<input id="frequency" type="range" min="100" max="500" value="180" step="20" style="width:100%">
+<label class="small" for="persistence">Mémoire du suivi : <b id="persistenceValue">12 images</b></label>
+<input id="persistence" type="range" min="4" max="24" value="12" step="1" style="width:100%">
+<label class="small" for="trackDistance">Tolérance au déplacement : <b id="trackDistanceValue">190 px</b></label>
+<input id="trackDistance" type="range" min="80" max="320" value="190" step="10" style="width:100%">
+</div>
+
 <div class="controls"><button id="detectBtn" class="primary" type="button">◎ Démarrer la détection</button><button id="stopDetectBtn" type="button">Arrêter</button></div>
 <div id="aiStatus" class="status">En attente. Connexion Internet et hébergement HTTPS nécessaires pour charger le moteur IA.</div>
 </section>
@@ -117,6 +131,18 @@ const stopBtn=document.getElementById('stopDetectBtn');
 let detector=null, timer=null, detectorBusy=false, frameCount=0;
 let tracks=[],nextTrackId=1,lastVideoTime=-1;
 const TRACK_MAX_MISS=12,TRACK_DISTANCE=190;
+const sensitivityInput=document.getElementById('sensitivity'),frequencyInput=document.getElementById('frequency'),persistenceInput=document.getElementById('persistence'),distanceInput=document.getElementById('trackDistance');
+function refreshTuningLabels(){
+ document.getElementById('sensitivityValue').textContent=sensitivityInput.value+'%';
+ document.getElementById('frequencyValue').textContent=frequencyInput.value+' ms';
+ document.getElementById('persistenceValue').textContent=persistenceInput.value+' images';
+ document.getElementById('trackDistanceValue').textContent=distanceInput.value+' px';
+}
+[sensitivityInput,frequencyInput,persistenceInput,distanceInput].forEach(el=>el.addEventListener('input',()=>{
+ refreshTuningLabels();
+ if(el===frequencyInput&&timer){clearInterval(timer);timer=setInterval(tick,Number(frequencyInput.value))}
+}));
+refreshTuningLabels();
 function activeVideo(){return document.querySelectorAll('.camera video')[window.__sportVisionActiveCam||0]||document.querySelector('.camera video')}
 function activeOverlay(){return document.querySelectorAll('.camera .overlay')[window.__sportVisionActiveCam||0]||document.querySelector('.camera .overlay')}
 async function loadDetector(){
@@ -126,9 +152,9 @@ async function loadDetector(){
  const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
  const model='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
  try{
-  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.30,maxResults:50});
+  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.10,maxResults:80});
  }catch(gpuError){
-  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'CPU'},runningMode:'VIDEO',scoreThreshold:0.30,maxResults:50});
+  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'CPU'},runningMode:'VIDEO',scoreThreshold:0.10,maxResults:80});
  }
  return detector;
 }
@@ -140,7 +166,7 @@ function draw(result,video,canvas){
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
  const detections=[];
  for(const d of result.detections||[]){
-  const cat=d.categories?.[0];if(!cat||cat.categoryName!=='person')continue;
+  const cat=d.categories?.[0];if(!cat||cat.categoryName!=='person'||cat.score<(Number(sensitivityInput.value)/100))continue;
   const b=d.boundingBox,x=b.originX/scaleX,y=b.originY/scaleY,w=b.width/scaleX,h=b.height/scaleY;
   if(document.getElementById('filterCrowd')?.checked && (y+h/2)>rect.height*.78)continue;
   detections.push({x,y,w,h,cx:x+w/2,cy:y+h/2,score:cat.score});
@@ -154,7 +180,7 @@ function draw(result,video,canvas){
    const vx=(t.cx-(t.lastCx??t.cx)),vy=(t.cy-(t.lastCy??t.cy));
    const predictedX=t.cx+vx*0.65,predictedY=t.cy+vy*0.65;
    const dist=Math.hypot(d.cx-predictedX,d.cy-predictedY);
-   const maxDist=TRACK_DISTANCE+Math.min(t.missed,8)*22;
+   const maxDist=Number(distanceInput.value)+Math.min(t.missed,8)*22;
    if(dist>maxDist)return;
    const ix=Math.max(0,Math.min(t.x+t.w,d.x+d.w)-Math.max(t.x,d.x));
    const iy=Math.max(0,Math.min(t.y+t.h,d.y+d.h)-Math.max(t.y,d.y));
@@ -172,7 +198,7 @@ function draw(result,video,canvas){
    tracks.push(t);used.add(t.id);
   }
  });
- tracks=tracks.filter(t=>t.missed<=TRACK_MAX_MISS);
+ tracks=tracks.filter(t=>t.missed<=Number(persistenceInput.value));
  tracks.filter(t=>t.missed===0).forEach(t=>{
   ctx.strokeStyle='#56d6a0';ctx.lineWidth=2;ctx.strokeRect(t.x,t.y,t.w,t.h);
   const label=`J${t.id} · ${Math.round(t.score*100)}%`;
@@ -197,7 +223,7 @@ detectBtn?.addEventListener('click',async()=>{
  if(location.protocol!=='https:'&&location.hostname!=='localhost'){aiStatus.textContent='Pour des raisons de sécurité du navigateur, la détection IA nécessite une adresse HTTPS. Les autres fonctions restent disponibles.';return}
  try{detectBtn.disabled=true;await loadDetector();const v=activeVideo();if(!v){aiStatus.textContent='Importe une vidéo puis sélectionne sa caméra.';detectBtn.disabled=false;return}
  aiStatus.textContent='Moteur prêt. Lance la lecture de la vidéo pour détecter les personnes.';
- if(timer)clearInterval(timer);tracks=[];nextTrackId=1;lastVideoTime=-1;document.getElementById('trackStats').textContent='Initialisation du suivi…';timer=setInterval(tick,180);detectBtn.disabled=false;
+ if(timer)clearInterval(timer);tracks=[];nextTrackId=1;lastVideoTime=-1;document.getElementById('trackStats').textContent='Initialisation du suivi…';timer=setInterval(tick,Number(frequencyInput.value));detectBtn.disabled=false;
  }catch(e){detectBtn.disabled=false;aiStatus.textContent='Impossible de charger le moteur IA : '+e.message+'. Vérifie la connexion Internet et l’accès au modèle.'}
 });
 stopBtn?.addEventListener('click',stopDetection);
