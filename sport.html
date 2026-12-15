@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101827"><title>SPORT VISION AI V2</title>
+<meta name="theme-color" content="#101827"><title>SPORT VISION AI V4</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--line:#2b3a50;--muted:#9aabc0;--accent:#56d6a0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 13px env(safe-area-inset-bottom);max-width:1180px;margin:auto}
@@ -13,14 +13,14 @@ button.active{background:#145b49;border-color:var(--accent)}button.primary,.uplo
 .upload{display:block;text-align:center;margin-top:10px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .status{background:#0d1726;border-radius:9px;padding:10px;margin-top:10px;color:#c5d5e7;font-size:14px;overflow-wrap:anywhere}.ok{border:1px solid #287b5d;color:#a8f0ce}
-.cameras{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}.camera{background:#0d1726;border:1px solid var(--line);border-radius:11px;padding:9px;min-width:0}.camera-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}.camera video{width:100%;max-height:34vh;background:#000;border-radius:8px}.camera button{min-height:36px;padding:7px 10px;font-size:13px}
+.cameras{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}.camera{background:#0d1726;border:1px solid var(--line);border-radius:11px;padding:9px;min-width:0}.camera-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:6px}.video-wrap{position:relative;width:100%}.camera video{width:100%;max-height:34vh;background:#000;border-radius:8px;display:block}.overlay{position:absolute;inset:8px 0 0;width:100%;height:calc(100% - 8px);pointer-events:none}.camera button{min-height:36px;padding:7px 10px;font-size:13px}
 .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.controls button{flex:1}
 .pitch-wrap{background:#183f35;border-radius:10px;overflow:hidden}.pitch{display:block;width:100%;touch-action:manipulation}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 input,select{background:#0d1726;color:white;border:1px solid var(--line);border-radius:9px;padding:11px;min-width:0;width:100%;font-size:16px}
 .events{display:grid;gap:7px;margin-top:10px}.event{background:#0d1726;padding:9px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.cameras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><h1>SPORT VISION AI <span style="color:var(--accent)">V2</span></h1><p class="sub">Multi-caméras · lecture synchronisée · repérage tactique manuel</p></header>
+<header><h1>SPORT VISION AI <span style="color:var(--accent)">V4</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection expérimentale des personnes</p></header>
 <div class="grid">
 <section class="panel">
 <strong>1 · Discipline</strong><div class="tabs"><button id="fb" class="active">⚽ Football</button><button id="hb">🤾 Handball</button></div>
@@ -42,21 +42,27 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 <div id="pointMsg" class="status">Aucun point enregistré.</div>
 </section>
 <section class="panel">
-<strong>4 · Statistiques de déplacement</strong><p class="small">Distances et vitesses estimées à partir des positions saisies manuellement.</p>
+<strong>4 · Détection automatique des personnes (expérimentale)</strong>
+<p class="small">Teste la détection des personnes sur la caméra active. Cette fonction repère des silhouettes, mais ne reconnaît pas encore les numéros ni l'identité des joueurs.</p>
+<div class="controls"><button id="detectBtn" class="primary" type="button">◎ Démarrer la détection</button><button id="stopDetectBtn" type="button">Arrêter</button></div>
+<div id="aiStatus" class="status">En attente. Connexion Internet et hébergement HTTPS nécessaires pour charger le moteur IA.</div>
+</section>
+<section class="panel">
+<strong>5 · Statistiques de déplacement</strong><p class="small">Distances et vitesses estimées à partir des positions saisies manuellement.</p>
 <div class="controls"><button id="export" class="primary">↓ Exporter CSV</button></div>
 <div id="events" class="events"><div class="status">Aucune annotation pour le moment.</div></div><div id="stats" class="status">Les statistiques apparaîtront après plusieurs positions pour un même joueur.</div>
 </section>
 </div>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);let sport='football',cams=[],points=[],activeCam=0;
+const $=id=>document.getElementById(id);let sport='football',cams=[],points=[],activeCam=0;window.__sportVisionActiveCam=0;
 const fb=$('fb'),hb=$('hb'),svg=$('pitch');
 function football(){svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="white" stroke-width="2"/><line x1="200" y1="8" x2="200" y2="232" stroke="white" stroke-width="2"/><circle cx="200" cy="120" r="34" fill="none" stroke="white" stroke-width="2"/><circle cx="200" cy="120" r="2" fill="white"/><rect x="8" y="55" width="55" height="130" fill="none" stroke="white" stroke-width="2"/><rect x="8" y="82" width="22" height="76" fill="none" stroke="white" stroke-width="2"/><rect x="337" y="55" width="55" height="130" fill="none" stroke="white" stroke-width="2"/><rect x="370" y="82" width="22" height="76" fill="none" stroke="white" stroke-width="2"/>`}
 function handball(){svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="white" stroke-width="2"/><line x1="200" y1="8" x2="200" y2="232" stroke="white" stroke-width="2"/><path d="M8 54 A66 66 0 0 1 8 186 M392 54 A66 66 0 0 0 392 186" fill="none" stroke="white" stroke-width="2"/><path d="M8 39 A81 81 0 0 1 8 201 M392 39 A81 81 0 0 0 392 201" fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 5"/><path d="M8 102 H18 V138 H8 M392 102 H382 V138 H392" fill="none" stroke="white" stroke-width="3"/><path d="M8 111 H3 V129 H8 M392 111 H397 V129 H392" fill="none" stroke="white" stroke-width="3"/><path d="M8 105 A15 15 0 0 1 8 135 M392 105 A15 15 0 0 0 392 135" fill="none" stroke="#f4d36a" stroke-width="2"/><path d="M8 80 H18 M8 160 H18 M392 80 H382 M392 160 H382" stroke="white" stroke-width="2"/>`}
 function setSport(s){sport=s;$('fieldLength').value=s==='handball'?40:105;$('fieldWidth').value=s==='handball'?20:68;fb.classList.toggle('active',s==='football');hb.classList.toggle('active',s==='handball');s==='football'?football():handball();$('sportMsg').textContent=s==='football'?'Football · terrain 2D sélectionné.':'Handball · terrain 40 × 20 m, zones 6 m, lignes 9 m, repères 7 m et 4 m.';renderPoints()}
 fb.onclick=()=>setSport('football');hb.onclick=()=>setSport('handball');
 $('files').addEventListener('change',e=>{const files=[...e.target.files||[]];if(!files.length)return;files.forEach(f=>cams.push({file:f,url:URL.createObjectURL(f),offset:0}));$('importMsg').className='status ok';$('importMsg').textContent=`${files.length} vidéo(s) ajoutée(s) · ${cams.length} caméra(s) au total.`;renderCams();e.target.value=''});
-function renderCams(){const root=$('cameras');root.innerHTML='';cams.forEach((c,i)=>{const card=document.createElement('div');card.className='camera';const head=document.createElement('div');head.className='camera-head';const name=document.createElement('strong');name.textContent=`Caméra ${i+1} · ${c.file.name}`;const choose=document.createElement('button');choose.textContent=i===activeCam?'Active':'Activer';choose.onclick=()=>{activeCam=i;renderCams()};head.append(name,choose);const v=document.createElement('video');v.src=c.url;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.addEventListener('play',()=>{activeCam=i});const lab=document.createElement('label');lab.className='small';lab.textContent='Décalage (secondes)';const off=document.createElement('input');off.type='number';off.step='.1';off.value=c.offset;off.addEventListener('change',()=>c.offset=Number(off.value)||0);card.append(head,v,lab,off);c.video=v;root.append(card)})}
+function renderCams(){const root=$('cameras');root.innerHTML='';cams.forEach((c,i)=>{const card=document.createElement('div');card.className='camera';const head=document.createElement('div');head.className='camera-head';const name=document.createElement('strong');name.textContent=`Caméra ${i+1} · ${c.file.name}`;const choose=document.createElement('button');choose.textContent=i===activeCam?'Active':'Activer';choose.onclick=()=>{activeCam=i;window.__sportVisionActiveCam=i;renderCams()};head.append(name,choose);const wrap=document.createElement('div');wrap.className='video-wrap';const v=document.createElement('video');v.src=c.url;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.addEventListener('play',()=>{activeCam=i;window.__sportVisionActiveCam=i});const overlay=document.createElement('canvas');overlay.className='overlay';wrap.append(v,overlay);c.overlay=overlay;const lab=document.createElement('label');lab.className='small';lab.textContent='Décalage (secondes)';const off=document.createElement('input');off.type='number';off.step='.1';off.value=c.offset;off.addEventListener('change',()=>c.offset=Number(off.value)||0);card.append(head,v,lab,off);c.video=v;root.append(card)})}
 function syncTime(master){const t=Math.max(0,master.currentTime);cams.forEach(c=>{if(c.video&&c.video!==master){const target=Math.max(0,t+c.offset);if(Math.abs(c.video.currentTime-target)>.35){try{c.video.currentTime=target}catch(e){}}}})}
 $('playAll').onclick=async()=>{if(!cams.length){$('importMsg').textContent='Importe au moins une vidéo avant la lecture.';return}const master=cams[activeCam]?.video||cams[0].video;syncTime(master);for(const c of cams){try{await c.video.play()}catch(e){$('importMsg').textContent='Safari a bloqué la lecture simultanée. Appuie sur Lecture dans chaque vidéo, puis réessaie.'}}};
 $('pauseAll').onclick=()=>cams.forEach(c=>c.video?.pause());
@@ -101,4 +107,59 @@ $('undo').onclick=()=>{points.pop();renderPoints()};$('clear').onclick=()=>{poin
 $('export').onclick=()=>{if(!points.length){$('pointMsg').textContent='Aucun point à exporter.';return}const L=Math.max(1,Number($('fieldLength').value)||105),W=Math.max(1,Number($('fieldWidth').value)||68);const rows=[['sport','equipe','numero','temps_secondes','x_svg','y_svg','x_metres_approx','y_metres_approx','camera'],...points.map(p=>[p.sport,p.team,p.no,p.time.toFixed(2),p.x.toFixed(1),p.y.toFixed(1),(p.x/384*L).toFixed(2),(p.y/224*W).toFixed(2),p.camera])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sport-vision-annotations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 setSport('football');
 })();
-</script></body></html>
+</script>
+<script type="module">
+const aiStatus=document.getElementById('aiStatus');
+const detectBtn=document.getElementById('detectBtn');
+const stopBtn=document.getElementById('stopDetectBtn');
+let detector=null, timer=null, detectorBusy=false, frameCount=0;
+function activeVideo(){return document.querySelectorAll('.camera video')[window.__sportVisionActiveCam||0]||document.querySelector('.camera video')}
+function activeOverlay(){return document.querySelectorAll('.camera .overlay')[window.__sportVisionActiveCam||0]||document.querySelector('.camera .overlay')}
+async function loadDetector(){
+ if(detector)return detector;
+ aiStatus.textContent='Chargement du moteur MediaPipe et du modèle de détection…';
+ const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+ const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+ const model='https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite';
+ try{
+  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'GPU'},runningMode:'VIDEO',scoreThreshold:0.45,maxResults:30});
+ }catch(gpuError){
+  detector=await vision.ObjectDetector.createFromOptions(fileset,{baseOptions:{modelAssetPath:model,delegate:'CPU'},runningMode:'VIDEO',scoreThreshold:0.45,maxResults:30});
+ }
+ return detector;
+}
+function draw(result,video,canvas){
+ if(!canvas||!video.videoWidth||!video.videoHeight)return;
+ const rect=video.getBoundingClientRect(), parent=canvas.parentElement.getBoundingClientRect();
+ const scaleX=video.videoWidth/rect.width,scaleY=video.videoHeight/rect.height;
+ canvas.width=Math.round(rect.width*devicePixelRatio);canvas.height=Math.round(rect.height*devicePixelRatio);
+ const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.scale(devicePixelRatio,devicePixelRatio);
+ let persons=0;
+ for(const d of result.detections||[]){
+  const cat=d.categories?.[0];if(!cat||cat.categoryName!=='person')continue;persons++;
+  const b=d.boundingBox,x=b.originX/scaleX,y=b.originY/scaleY,w=b.width/scaleX,h=b.height/scaleY;
+  ctx.strokeStyle='#56d6a0';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+  ctx.fillStyle='rgba(10,20,32,.82)';ctx.fillRect(x,y-21,Math.max(82,ctx.measureText('Personne').width+34),20);
+  ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText(`Personne ${Math.round(cat.score*100)}%`,x+4,y-7);
+ }
+ aiStatus.textContent=`Détection active · ${persons} personne(s) repérée(s) dans cette image · analyse image par image.`;
+}
+async function tick(){
+ if(detectorBusy)return;const video=activeVideo(),canvas=activeOverlay();
+ if(!video||video.readyState<2||video.paused){return}
+ detectorBusy=true;
+ try{const result=detector.detectForVideo(video,performance.now());draw(result,video,canvas);frameCount++}
+ catch(e){aiStatus.textContent='Erreur pendant la détection : '+e.message;stopDetection()}
+ finally{detectorBusy=false}
+}
+function stopDetection(){if(timer)clearInterval(timer);timer=null;detectBtn.disabled=false;aiStatus.textContent='Détection arrêtée.'}
+detectBtn?.addEventListener('click',async()=>{
+ if(location.protocol!=='https:'&&location.hostname!=='localhost'){aiStatus.textContent='Pour des raisons de sécurité du navigateur, la détection IA nécessite une adresse HTTPS. Les autres fonctions restent disponibles.';return}
+ try{detectBtn.disabled=true;await loadDetector();const v=activeVideo();if(!v){aiStatus.textContent='Importe une vidéo puis sélectionne sa caméra.';detectBtn.disabled=false;return}
+ aiStatus.textContent='Moteur prêt. Lance la lecture de la vidéo pour détecter les personnes.';
+ if(timer)clearInterval(timer);timer=setInterval(tick,450);detectBtn.disabled=false;
+ }catch(e){detectBtn.disabled=false;aiStatus.textContent='Impossible de charger le moteur IA : '+e.message+'. Vérifie la connexion Internet et l’accès au modèle.'}
+});
+stopBtn?.addEventListener('click',stopDetection);
+</script>
+</body></html>
