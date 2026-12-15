@@ -1,87 +1,111 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SPORT VISION AI — Analyse sportive dans le navigateur</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>SPORT VISION AI</title>
 <style>
-:root{--bg:#07111f;--panel:#101d30;--panel2:#14243a;--line:#263a55;--text:#e8f0fb;--muted:#91a5bf;--blue:#61b8ff;--orange:#ff914d;--green:#4bd6a0;--red:#ff7777}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,Arial,sans-serif}.top{min-height:64px;display:flex;align-items:center;justify-content:space-between;padding:12px 22px;border-bottom:1px solid var(--line);background:#091525;position:sticky;top:0;z-index:5}.brand{font-size:20px;font-weight:850;letter-spacing:.8px}.brand span{color:var(--blue)}.status{color:var(--green);font-size:12px}.wrap{padding:18px;max-width:1700px;margin:auto}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:16px}.control,.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:9px}.btn{cursor:pointer;font-weight:650}.fileButton{display:inline-flex;align-items:center;margin:0;color:var(--text);font-size:13px;line-height:1.2;cursor:pointer}.fileInput{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}.btn.primary{background:#1768a6;border-color:#318dd1}.btn:disabled{opacity:.45;cursor:not-allowed}.btn:hover:not(:disabled){filter:brightness(1.15)}select,input{accent-color:var(--blue)}label{color:var(--muted);font-size:12px;display:block;margin-bottom:5px}.field{min-width:145px}.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}.panelhead{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.sub{color:var(--muted);font-size:11px;font-weight:500}.videos{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.videoCard{background:#050b13;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-width:0}.videoStage{position:relative;background:#02060b}.videoStage video{width:100%;height:auto;aspect-ratio:16/9;display:block;object-fit:contain;background:#02060b}.videoStage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.videoStage.calibrating video{cursor:crosshair}.videoMeta{padding:8px 10px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;gap:8px}.empty{aspect-ratio:16/9;display:grid;place-items:center;color:#7187a2;text-align:center;padding:20px}.right{display:grid;gap:14px;align-content:start}.pitchWrap{padding:12px}.pitch{width:100%;aspect-ratio:1.75;background:repeating-linear-gradient(90deg,#164a42 0,#164a42 12.5%,#195348 12.5%,#195348 25%);border:1px solid #47796e;position:relative;overflow:hidden}.pitch.hand{aspect-ratio:2;background:repeating-linear-gradient(90deg,#713c32 0,#713c32 12.5%,#80473b 12.5%,#80473b 25%);border:2px solid #d5a28d;box-shadow:inset 0 0 0 3px rgba(255,255,255,.08)}.pitch svg{width:100%;height:100%;position:absolute;inset:0}.legend{display:flex;gap:14px;color:var(--muted);font-size:11px;margin-top:8px;flex-wrap:wrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}.metric{background:var(--panel2);padding:10px;border-radius:8px}.metric b{font-size:19px;display:block;margin-top:4px}.metric span{font-size:11px;color:var(--muted)}.timeline{margin-top:14px}.timelineBody{padding:14px}.range{width:100%}.timeRow{display:flex;justify-content:space-between;color:var(--muted);font-variant-numeric:tabular-nums;margin:7px 0}.notice{padding:12px 14px;color:#c2d2e6;background:#10263b;border:1px solid #234a6b;border-radius:9px;line-height:1.5;margin-top:14px}.notice strong{color:#fff}.small{font-size:11px;color:var(--muted)}.cameraList{display:flex;gap:8px;flex-wrap:wrap}.cameraTag{background:#172a42;border:1px solid #2b4667;border-radius:7px;padding:6px 9px;color:#b9d8f6;font-size:12px}.footer{color:#71849d;font-size:11px;text-align:center;padding:22px}.progress{height:7px;background:#1a2c43;border-radius:8px;overflow:hidden;margin-top:9px}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}.pill{font-size:10px;border:1px solid #31516f;border-radius:99px;padding:3px 7px;color:#b8d5f2}.warn{color:#ffd18a}.error{color:#ffaaaa}.calHint{font-size:11px;color:#ffd18a;padding:7px 10px}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.settings{display:flex;gap:10px;flex-wrap:wrap;padding:0 12px 12px}.settings .field{min-width:120px}.playerDot{filter:drop-shadow(0 1px 2px #000)}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.videos{grid-template-columns:1fr}}@media(max-width:560px){.wrap{padding:10px}.top{padding:10px 12px}.videos{grid-template-columns:1fr}.toolbar>*{flex:1}.field{min-width:125px}.metrics{grid-template-columns:repeat(2,1fr)}}
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--line:#2b3a50;--muted:#9aabc0;--accent:#56d6a0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);max-width:1100px;margin:auto}
+header{padding:18px 4px 14px}h1{font-size:23px;margin:0 0 5px}p{color:var(--muted);margin:0;line-height:1.45}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs button,.upload{border:1px solid var(--line);background:#202d40;color:#fff;border-radius:12px;padding:14px 10px;font-size:16px;font-weight:650;min-height:50px}.tabs button.active{background:#145b49;border-color:var(--accent)}
+.upload{display:block;text-align:center;background:#145b49;border:0;width:100%;margin-top:12px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.status{margin-top:12px;padding:12px;border-radius:10px;background:#0d1726;color:#c5d5e7;overflow-wrap:anywhere}.status.ok{border:1px solid #287b5d;color:#a8f0ce}
+video{width:100%;max-height:48vh;background:#05080d;border-radius:10px;margin-top:12px}
+.pitch-wrap{width:100%;overflow:hidden;border-radius:12px;background:#183f35}.pitch{width:100%;display:block}
+.small{font-size:13px;color:var(--muted)}.note{font-size:13px;line-height:1.5;color:var(--muted)}
+.camlist{display:grid;gap:8px;margin-top:10px}.cam{padding:10px;background:#0d1726;border-radius:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.cam button{background:#3a2630;border:0;color:#fff;padding:8px 10px;border-radius:8px}
+@media(min-width:760px){.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{margin:0 0 12px}}
 </style>
-<!-- TensorFlow.js et COCO-SSD : le modèle est téléchargé au premier lancement de l'analyse. -->
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 </head>
 <body>
-<header class="top"><div><div class="brand">SPORT <span>VISION</span> AI</div><div class="sub">ANALYSE VIDÉO SPORTIVE · VERSION NAVIGATEUR</div></div><div class="status" id="topStatus">● PRÊT · TRAITEMENT LOCAL</div></header>
-<main class="wrap">
-<div class="toolbar">
- <div class="field"><label>DISCIPLINE</label><select class="control" id="sport"><option value="football">Football</option><option value="handball">Handball</option></select></div>
- <div class="field"><label>MODE</label><select class="control" id="mode"><option>Après match</option><option>Direct (caméra)</option></select></div>
- <div class="field"><label>CONFIGURATION CAMÉRAS</label><select class="control" id="cameraType"><option>Fixe</option><option>Mobile</option><option selected>Mixte / multi-caméras</option></select></div>
- <div class="field"><label>NOM DU MATCH</label><input class="control" id="matchName" value="Nouveau match" placeholder="Ex. Match U18"></div>
- <div style="margin-left:auto;display:flex;gap:8px;align-items:end;flex-wrap:wrap"><button type="button" class="btn fileButton" id="importVideo">＋ Importer vidéo</button><input class="fileInput" id="filePicker" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple><button type="button" class="btn" id="liveCam">◎ Caméra en direct</button><button type="button" class="btn" id="calibrate">⌖ Calibrer terrain</button><button type="button" class="btn primary" id="analyze">▶ Détecter les joueurs</button></div>
-</div>
-<div id="importNotice" class="notice" role="status" aria-live="polite" style="display:none;margin:0 0 14px"></div>
+<header><h1>SPORT VISION AI</h1><p>Football & handball · application multi-écrans</p></header>
 <div class="layout">
-<section class="panel"><div class="panelhead"><span>Vidéos du match <span class="sub" id="camCount">· 0 caméra</span></span><span class="pill">ANALYSE DANS LE NAVIGATEUR</span></div><div class="videos" id="videos"><div class="videoCard"><div class="empty">Ajoute une vidéo pour commencer.<br><br>Tu peux importer plusieurs angles (fixe et mobile).</div></div></div><div class="settings"><div class="field"><label>FRÉQUENCE D'ANALYSE</label><select class="control" id="sampleRate"><option value="1">1 image / seconde (rapide)</option><option value="2" selected>2 images / seconde</option><option value="4">4 images / seconde (plus lent)</option></select></div><div class="field"><label>SEUIL DE DÉTECTION</label><select class="control" id="threshold"><option value="0.35">35 % (plus sensible)</option><option value="0.5" selected>50 % (équilibré)</option><option value="0.65">65 % (plus strict)</option></select></div></div></section>
-<aside class="right">
- <section class="panel"><div class="panelhead"><span>Terrain 2D</span><span class="sub" id="pitchLabel">FOOTBALL</span></div><div class="pitchWrap"><div class="pitch" id="pitch"><svg id="pitchSvg" viewBox="0 0 700 400" preserveAspectRatio="none"></svg></div><div class="legend"><span><i class="dot" style="background:#ff914d"></i>Joueurs A (provisoire)</span><span><i class="dot" style="background:#61b8ff"></i>Joueurs B (provisoire)</span><span class="sub" id="pitchNote">Calibrage requis pour la projection terrain</span></div></div></section>
- <section class="panel"><div class="panelhead"><span>Indicateurs</span><span class="sub" id="metricState">EN ATTENTE</span></div><div class="metrics"><div class="metric"><span>Personnes détectées</span><b id="mPlayers">—</b><small>maximum sur une image</small></div><div class="metric"><span>Identifiants suivis</span><b id="mTracks">—</b><small>suivi visuel estimé</small></div><div class="metric"><span>Images analysées</span><b id="mFrames">—</b><small>échantillons traités</small></div><div class="metric"><span>Distance</span><b>—</b><small>après calibration métrique</small></div><div class="metric"><span>Vitesse</span><b>—</b><small>à développer</small></div><div class="metric"><span>Événements</span><b>—</b><small>passes / tirs à développer</small></div></div></section>
-</aside></div>
-<section class="panel timeline"><div class="panelhead"><span>Chronologie</span><span class="sub" id="globalTime">00:00 / 00:00</span></div><div class="timelineBody"><input class="range" id="seek" type="range" min="0" max="1000" value="0"><div class="timeRow"><span>Début</span><span id="timelineStatus">Importe une ou plusieurs vidéos</span><span>Fin</span></div><div class="cameraList" id="cameraList"></div><div class="progress"><i id="progressBar"></i></div><div class="small" id="progressText">Le moteur IA se charge uniquement lorsque tu lances l'analyse.</div></div></section>
-<div class="notice" id="aiStatus"><strong>Mode navigateur :</strong> les vidéos restent sur ton ordinateur. Le modèle de détection est téléchargé depuis Internet au premier lancement, puis l'inférence est effectuée localement dans Chrome ou Edge. La détection reconnaît les personnes ; elle ne sait pas encore distinguer automatiquement les joueurs, arbitres, équipes ou actions.</div>
-<div class="footer">SPORT VISION AI · PROTOTYPE NAVIGATEUR · Aucune vidéo n'est envoyée à un serveur.</div>
-</main>
+<section class="panel">
+  <strong>1. Choisir le sport</strong>
+  <div class="tabs" style="margin-top:10px">
+    <button id="footballBtn" class="active" type="button">⚽ Football</button>
+    <button id="handballBtn" type="button">🤾 Handball</button>
+  </div>
+  <div id="sportStatus" class="status" aria-live="polite">Terrain de football sélectionné.</div>
+</section>
+<section class="panel">
+  <strong>2. Importer les vidéos des caméras</strong>
+  <p class="small" style="margin-top:5px">Ajoute une caméra fixe, mobile ou plusieurs angles. Sur iPhone, choisis dans Photos ou Fichiers.</p>
+  <label class="upload" for="videoInput">＋ Ajouter une ou plusieurs vidéos</label>
+  <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.m4v" multiple>
+  <div id="fileStatus" class="status" role="status" aria-live="polite">Aucune vidéo importée.</div>
+  <div id="camList" class="camlist"></div>
+  <video id="preview" controls playsinline webkit-playsinline hidden></video>
+</section>
+<section class="panel">
+  <strong>3. Terrain tactique</strong>
+  <p class="small" style="margin:5px 0 12px">Le dessin change immédiatement avec le sport sélectionné.</p>
+  <div class="pitch-wrap"><svg id="pitch" class="pitch" viewBox="0 0 400 240" role="img" aria-label="Terrain de football"></svg></div>
+  <div id="pitchLegend" class="status">Terrain de football · schéma tactique.</div>
+</section>
+<section class="panel">
+  <strong>4. État de l'analyse</strong>
+  <div class="status">Importation et lecture vidéo disponibles. L'analyse IA automatique, la fusion des angles et les statistiques avancées ne sont pas encore activées dans cette édition mobile.</div>
+  <p class="note" style="margin-top:10px">Pour une expérience identique sur iPhone, iPad et ordinateur, cette page devra être publiée sur une adresse HTTPS. L'ouverture locale d'un fichier HTML fonctionne pour un premier test, mais ne permet pas à elle seule une installation web-app complète.</p>
+</section>
+</div>
 <script>
-const $=id=>document.getElementById(id);const videosEl=$('videos');let cams=[],model=null,analysisFrames=[],tracks=[],nextTrack=1,calibration=false,calPts=[],H=null,raf=null,liveStream=null,analysisBusy=false;
-const fmt=s=>{if(!Number.isFinite(s))return '00:00';return String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0')};
-function say(html){$('aiStatus').innerHTML=html}function top(text){$('topStatus').textContent='● '+text}
-function vids(){return cams.map(c=>c.video).filter(Boolean)}
-function updateTime(){const v=vids()[0];if(!v)return;const d=Number.isFinite(v.duration)?v.duration:0;$('globalTime').textContent=fmt(v.currentTime)+' / '+fmt(d);$('seek').value=d?Math.round(v.currentTime/d*1000):0;renderAt(v.currentTime)}
-function errorMessage(video){const code=video.error?.code;return code===4?'Codec ou format non pris en charge (ex. H.265/HEVC). Essaie MP4 H.264.':code===3?'Erreur de décodage : fichier endommagé ou codec incompatible.':code===2?'Erreur de lecture du fichier.':'Le navigateur ne peut pas lire ce média.'}
-function addCard(file,stream=null){const idx=cams.length,card=document.createElement('div');card.className='videoCard';const stage=document.createElement('div');stage.className='videoStage';const video=document.createElement('video');video.controls=true;video.playsInline=true;video.muted=idx>0;video.preload='metadata';video.dataset.cam=idx;const canvas=document.createElement('canvas');canvas.dataset.overlay=idx;stage.append(video,canvas);const meta=document.createElement('div');meta.className='videoMeta';const n=document.createElement('span');n.textContent=(stream?'Caméra live ':'Caméra ')+(idx+1)+' · '+(file?.name||'Flux caméra');const size=document.createElement('span');size.className='sub';size.textContent=file?(file.size/1048576).toFixed(1)+' Mo':'EN DIRECT';meta.append(n,size);card.append(stage,meta);videosEl.querySelector('.empty')?.remove();videosEl.append(card);if(stream){video.srcObject=stream;video.play().catch(()=>{});}else{video.src=URL.createObjectURL(file);}const cam={file,stream,video,canvas,card,name:file?.name||'Caméra live'};cams.push(cam);video.addEventListener('loadedmetadata',()=>{canvas.width=video.videoWidth||1280;canvas.height=video.videoHeight||720;updateTime();});video.addEventListener('error',()=>{const e=document.createElement('div');e.className='calHint error';e.textContent=errorMessage(video);card.append(e)});video.addEventListener('timeupdate',()=>{if(idx===0){syncOthers(video);updateTime()}});video.addEventListener('play',()=>{if(idx===0)vids().slice(1).forEach(v=>{if(v.src&&!v.srcObject)v.play().catch(()=>{})})});video.addEventListener('pause',()=>{if(idx===0)vids().slice(1).forEach(v=>v.pause())});stage.addEventListener('click',e=>{if(!calibration||idx!==0)return;const r=video.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*video.videoWidth,y=(e.clientY-r.top)/r.height*video.videoHeight;calPts.push([x,y]);drawCal(cam);if(calPts.length===4){H=homography(calPts);calibration=false;stage.classList.remove('calibrating');$('calibrate').textContent='⌖ Recalibrer';say('<strong>Calibration enregistrée.</strong> Les détections de la caméra principale peuvent être projetées sur le terrain schématique.');}});$('camCount').textContent='· '+cams.length+' caméra(s)';$('cameraList').innerHTML=cams.map((c,i)=>`<span class="cameraTag">● Caméra ${i+1} · ${c.name}</span>`).join('');$('timelineStatus').textContent=cams.length+' source(s) importée(s)';}
-function syncOthers(master){cams.slice(1).forEach(c=>{const v=c.video;if(!v.srcObject&&Number.isFinite(v.duration)&&Math.abs(v.currentTime-master.currentTime)>.35){try{v.currentTime=Math.min(master.currentTime,v.duration)}catch(e){}}});}
-function picker(){const i=$('filePicker');if(!i){say('<strong>Erreur :</strong> sélecteur de fichiers introuvable.');return;}i.click()}
-$('importVideo').addEventListener('click',picker);
-$('filePicker').addEventListener('change',e=>{const files=Array.from(e.target.files||[]);if(!files.length){return;}files.forEach(f=>addCard(f));const box=$('importNotice');box.style.display='block';box.innerHTML=`<strong>Importation réussie : ${files.length} vidéo(s).</strong> ${files.map(f=>f.name).join(' · ')}. Les vidéos sont chargées localement dans le navigateur.`;say(`<strong>${files.length} vidéo(s) importée(s).</strong> Tu peux maintenant lire la vidéo ou lancer l'analyse.`);top(`${files.length} VIDÉO(S) IMPORTÉE(S)`);e.target.value='';});
-$('liveCam').addEventListener('click',async()=>{try{const s=await navigator.mediaDevices.getUserMedia({video:true,audio:false});liveStream=s;addCard(null,s);say('<strong>Caméra active.</strong> Flux vidéo local ajouté. Pour une analyse continue, lance la détection pendant que le flux est actif.');}catch(e){say(`<strong>Accès caméra impossible :</strong> ${e.message}. Autorise l'accès caméra dans ton navigateur et utilise localhost ou HTTPS.`);}});
-$('seek').oninput=e=>{const v=vids()[0];if(!v||!Number.isFinite(v.duration))return;const t=v.duration*e.target.value/1000;vids().forEach(x=>{if(Number.isFinite(x.duration))x.currentTime=Math.min(t,x.duration)})};
-function drawPitch(){const hand=$('sport').value==='handball',svg=$('pitchSvg'),pitch=$('pitch');pitch.classList.toggle('hand',hand);svg.setAttribute('viewBox',hand?'0 0 600 300':'0 0 700 400');$('pitchLabel').textContent=hand?'HANDBALL':'FOOTBALL';$('pitchNote').textContent=H?'Positions projetées depuis la caméra 1':'Calibrage requis pour la projection terrain';if(hand){svg.innerHTML=`
-<g fill="none" stroke="#f7ead7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Terrain réglementaire : 40 x 20 m (proportions 2:1) -->
-  <rect x="10" y="10" width="580" height="280" stroke-width="2.8"/>
-  <!-- Ligne médiane et cercle central de 3 m -->
-  <path d="M300 10V290"/><circle cx="300" cy="150" r="43.5"/><circle cx="300" cy="150" r="3" fill="#f7ead7" stroke="none"/>
-  <!-- Surfaces de but : ligne des 6 m -->
-  <path d="M10 41 A87 87 0 0 1 97 128.25 L97 171.75 A87 87 0 0 1 10 259" stroke-width="3"/>
-  <path d="M590 41 A87 87 0 0 0 503 128.25 L503 171.75 A87 87 0 0 0 590 259" stroke-width="3"/>
-  <!-- Ligne de jet franc des 9 m, en pointillés -->
-  <path d="M10 20 A130 130 0 0 1 10 280" stroke-dasharray="7 6" stroke-width="2"/>
-  <path d="M590 20 A130 130 0 0 0 590 280" stroke-dasharray="7 6" stroke-width="2"/>
-  <!-- Lignes des 7 m et limites du gardien à 4 m -->
-  <path d="M111.5 142.75V157.25 M488.5 142.75V157.25" stroke-width="3.2"/>
-  <path d="M68 148.9V151.1 M532 148.9V151.1" stroke-width="3.2"/>
-  <!-- Buts et poteaux -->
-  <path d="M10 128.25H1V171.75H10 M590 128.25H599V171.75H590" stroke-width="3.2"/>
-  <path d="M1 128.25V171.75 M599 128.25V171.75" stroke-width="3.2"/>
-</g><g id="players"></g>`;}else{svg.innerHTML=`<g fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2"><rect x="12" y="12" width="676" height="376"/><path d="M350 12V388"/><circle cx="350" cy="200" r="90"/><circle cx="350" cy="200" r="4" fill="white"/><rect x="12" y="100" width="103" height="200"/><rect x="12" y="155" width="43" height="90"/><path d="M115 145a55 55 0 0 1 0 110"/><rect x="585" y="100" width="103" height="200"/><rect x="645" y="155" width="43" height="90"/><path d="M585 145a55 55 0 0 0 0 110"/></g><g id="players"></g>`;}renderAt(vids()[0]?.currentTime||0)}
-function drawCal(cam){const c=cam.canvas,ctx=c.getContext('2d');c.width=cam.video.videoWidth||1280;c.height=cam.video.videoHeight||720;ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#ffe06a';ctx.strokeStyle='#ffe06a';ctx.lineWidth=Math.max(3,c.width/400);ctx.font=`${Math.max(18,c.width/60)}px sans-serif`;calPts.forEach((p,i)=>{ctx.beginPath();ctx.arc(...p,9,0,Math.PI*2);ctx.fill();ctx.fillText(String(i+1),p[0]+12,p[1]-12)});if(calPts.length>1){ctx.beginPath();ctx.moveTo(...calPts[0]);calPts.slice(1).forEach(p=>ctx.lineTo(...p));ctx.stroke()}}
-$('calibrate').onclick=()=>{if(!cams.length){say('<strong>Ajoute une vidéo</strong> avant de calibrer.');return}calibration=true;calPts=[];H=null;cams[0].card.querySelector('.videoStage').classList.add('calibrating');$('calibrate').textContent='Clique 4 coins…';say('<strong>Calibration :</strong> clique les quatre coins du terrain sur la vidéo 1 dans cet ordre : haut-gauche, haut-droite, bas-droite, bas-gauche. Fais-le sur une image où les lignes du terrain sont visibles.');};
-function solve(A,b){for(let i=0;i<8;i++){let p=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];let d=A[i][i];if(Math.abs(d)<1e-10)return null;for(let k=i;k<8;k++)A[i][k]/=d;b[i]/=d;for(let j=0;j<8;j++)if(j!==i){let f=A[j][i];for(let k=i;k<8;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}return b}
-function homography(src){const hand=$('sport').value==='handball',dst=hand?[[10,10],[590,10],[590,290],[10,290]]:[[12,12],[688,12],[688,388],[12,388]],A=[],b=[];src.forEach((p,i)=>{const [x,y]=p,[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)});return solve(A,b)}function project(x,y){if(!H)return null;const d=H[6]*x+H[7]*y+1;if(Math.abs(d)<1e-9)return null;return[(H[0]*x+H[1]*y+H[2])/d,(H[3]*x+H[4]*y+H[5])/d]}
-function matchTracks(dets,t){const active=tracks.filter(x=>t-x.t<2.5);const used=new Set();dets.forEach(d=>{const cx=(d.box[0]+d.box[2])/2,cy=d.box[3];let best=null,bd=Infinity;active.forEach(tr=>{if(used.has(tr.id))return;const dist=Math.hypot(cx-tr.x,cy-tr.y);if(dist<bd){bd=dist;best=tr}});if(best&&bd<Math.max(65,d.box[2]-d.box[0])){d.id=best.id;best.x=cx;best.y=cy;best.t=t;used.add(best.id)}else{d.id=nextTrack++;tracks.push({id:d.id,x:cx,y:cy,t})}});}
-function renderFrame(frame){const cam=cams[0];if(!cam||!frame)return;const v=cam.video,c=cam.canvas,ctx=c.getContext('2d');if(c.width!==v.videoWidth)c.width=v.videoWidth||1280;if(c.height!==v.videoHeight)c.height=v.videoHeight||720;ctx.clearRect(0,0,c.width,c.height);ctx.lineWidth=Math.max(2,c.width/500);ctx.font=`${Math.max(15,c.width/65)}px sans-serif`;const svg=$('players');if(svg)svg.innerHTML='';frame.dets.forEach(d=>{const color=d.id%2?'#ff914d':'#61b8ff';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.strokeRect(...[d.box[0],d.box[1],d.box[2]-d.box[0],d.box[3]-d.box[1]]);ctx.fillText('J'+d.id,d.box[0],Math.max(18,d.box[1]-6));if(H){const p=project((d.box[0]+d.box[2])/2,d.box[3]);if(p&&svg)svg.insertAdjacentHTML('beforeend',`<circle class="playerDot" cx="${p[0]}" cy="${p[1]}" r="7" fill="${color}" stroke="#fff" stroke-width="1.5"><title>Identifiant ${d.id}</title></circle>`)}})}
-function renderAt(t){if(!analysisFrames.length)return;let best=analysisFrames[0];for(const f of analysisFrames)if(Math.abs(f.t-t)<Math.abs(best.t-t))best=f;renderFrame(best)}
-async function loadModel(){if(model)return model;if(!window.tf||!window.cocoSsd)throw new Error('Les bibliothèques IA ne sont pas chargées. Vérifie ta connexion Internet et recharge la page.');top('CHARGEMENT DU MODÈLE IA');$('progressText').textContent='Chargement du modèle COCO-SSD…';await tf.ready();try{await tf.setBackend('webgl')}catch(e){}model=await cocoSsd.load({base:'lite_mobilenet_v2'});return model}
-async function analyze(){if(analysisBusy)return;if(!cams.length){picker();return}const v=cams[0].video;if(!v.videoWidth){say('<strong>Vidéo non prête :</strong> attends la fin du chargement ou vérifie le codec (MP4 H.264 recommandé).');return}analysisBusy=true;$('analyze').disabled=true;analysisFrames=[];tracks=[];nextTrack=1;$('metricState').textContent='ANALYSE';try{await loadModel();const duration=Number.isFinite(v.duration)?v.duration:Math.max(0,v.currentTime+10);const rate=Number($('sampleRate').value),step=1/rate,wasPaused=v.paused,oldTime=v.currentTime;const total=Number.isFinite(v.duration)?Math.max(1,Math.ceil(duration*rate)):40;const off=document.createElement('canvas');off.width=v.videoWidth;off.height=v.videoHeight;const ctx=off.getContext('2d',{willReadFrequently:true});let maxPeople=0;for(let i=0;i<total;i++){if(v.srcObject&&v.paused)break;const t=Number.isFinite(v.duration)?Math.min(i*step,Math.max(0,v.duration-.05)):v.currentTime;if(!v.srcObject){await new Promise(resolve=>{let settled=false;const done=()=>{if(settled)return;settled=true;v.removeEventListener('seeked',done);resolve()};v.addEventListener('seeked',done,{once:true});v.currentTime=t;setTimeout(done,1200)})}if(v.readyState<2)await new Promise(r=>v.addEventListener('loadeddata',r,{once:true}));ctx.drawImage(v,0,0,off.width,off.height);const preds=await model.detect(off,30,Number($('threshold').value));const dets=preds.filter(p=>p.class==='person').map(p=>({box:p.bbox.map(Number),score:p.score}));matchTracks(dets,t);maxPeople=Math.max(maxPeople,dets.length);analysisFrames.push({t,dets});const pct=Math.round((i+1)/total*100);$('progressBar').style.width=pct+'%';$('progressText').textContent=`Analyse ${i+1}/${total} · ${pct}% · ${dets.length} personne(s) détectée(s)`;if(i%3===0){renderFrame(analysisFrames[analysisFrames.length-1]);await new Promise(r=>setTimeout(r,0))}}if(!v.srcObject){v.currentTime=oldTime;if(!wasPaused)v.play().catch(()=>{})}const ids=new Set(analysisFrames.flatMap(f=>f.dets.map(d=>d.id)));$('mPlayers').textContent=maxPeople;$('mTracks').textContent=ids.size;$('mFrames').textContent=analysisFrames.length;$('metricState').textContent='TERMINÉ';$('timelineStatus').textContent=`${analysisFrames.length} échantillons analysés`;top('ANALYSE TERMINÉE');say(`<strong>Analyse terminée dans le navigateur.</strong> ${analysisFrames.length} images échantillonnées, jusqu'à ${maxPeople} personnes visibles sur une image, ${ids.size} identifiants de suivi estimés. ${H?'Projection terrain activée.':'Calibre les quatre coins du terrain pour afficher les points sur le terrain 2D.'}<br><span class="small">Limites actuelles : la détection COCO-SSD repère des personnes, pas spécifiquement les joueurs. Les identifiants sont un suivi par proximité et peuvent changer lors des croisements ou occultations. Pour l'instant, l'analyse IA porte sur la première caméra ; les autres vidéos sont synchronisées pour comparaison.</span>`);renderAt(v.currentTime||0)}catch(e){top('ERREUR IA');say('<strong>Analyse impossible :</strong> '+String(e.message||e)+'<br><span class="small">Essaie Chrome ou Edge à jour, vérifie Internet pour le premier chargement du modèle et utilise une vidéo H.264.</span>')}finally{analysisBusy=false;$('analyze').disabled=false}}
-$('analyze').onclick=analyze;
-function onSportChange(){H=null;calibration=false;calPts=[];document.querySelectorAll('.videoStage.calibrating').forEach(x=>x.classList.remove('calibrating'));drawPitch();$('pitchLabel').textContent=$('sport').value==='handball'?'HANDBALL · 40 × 20 M':'FOOTBALL';$('pitch').setAttribute('data-sport',$('sport').value);if(analysisFrames.length)renderAt(vids()[0]?.currentTime||0);}
-$('sport').addEventListener('change',onSportChange);$('sport').addEventListener('input',onSportChange);
-// Importation également possible par glisser-déposer dans la zone des vidéos.
-const videoDrop=$('videos');
-['dragenter','dragover'].forEach(evt=>videoDrop.addEventListener(evt,e=>{e.preventDefault();videoDrop.style.outline='2px dashed #61b8ff';}));
-['dragleave','drop'].forEach(evt=>videoDrop.addEventListener(evt,e=>{e.preventDefault();videoDrop.style.outline='';}));
-videoDrop.addEventListener('drop',e=>{const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('video/')||/\.(mp4|mov|m4v|webm)$/i.test(f.name));if(!files.length){say('<strong>Aucune vidéo reconnue.</strong> Dépose un fichier MP4, MOV, M4V ou WebM.');return;}files.forEach(f=>addCard(f));say(`<strong>${files.length} vidéo(s) ajoutée(s) par glisser-déposer.</strong>`);});
-drawPitch();
+(() => {
+ const $=id=>document.getElementById(id);
+ const fb=$('footballBtn'),hb=$('handballBtn'),svg=$('pitch');
+ let sport='football',items=[],activeUrl=null;
+ function drawFootball(){
+  svg.setAttribute('viewBox','0 0 400 240');svg.setAttribute('aria-label','Terrain de football');
+  svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="#fff" stroke-width="2"/><line x1="200" y1="8" x2="200" y2="232" stroke="#fff" stroke-width="2"/><circle cx="200" cy="120" r="34" fill="none" stroke="#fff" stroke-width="2"/><circle cx="200" cy="120" r="2" fill="#fff"/><rect x="8" y="55" width="55" height="130" fill="none" stroke="#fff" stroke-width="2"/><rect x="8" y="82" width="22" height="76" fill="none" stroke="#fff" stroke-width="2"/><rect x="337" y="55" width="55" height="130" fill="none" stroke="#fff" stroke-width="2"/><rect x="370" y="82" width="22" height="76" fill="none" stroke="#fff" stroke-width="2"/>`;
+ }
+ function drawHandball(){
+  svg.setAttribute('viewBox','0 0 400 240');svg.setAttribute('aria-label','Terrain de handball');
+  // Court 40 x 20 m: 6 m goal-area arcs, 9 m dashed free-throw arcs, 7 m penalty marks, 4 m goalkeeper marks.
+  svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="#fff" stroke-width="2"/>
+  <line x1="200" y1="8" x2="200" y2="232" stroke="#fff" stroke-width="2"/>
+  <circle cx="200" cy="120" r="2.5" fill="#fff"/>
+  <path d="M8 54 A66 66 0 0 1 8 186" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M392 54 A66 66 0 0 0 392 186" fill="none" stroke="#fff" stroke-width="2"/>
+  <path d="M8 39 A81 81 0 0 1 8 201 M392 39 A81 81 0 0 0 392 201" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M8 102 H18 V138 H8 M392 102 H382 V138 H392" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="M8 111 H3 V129 H8 M392 111 H397 V129 H392" fill="none" stroke="#fff" stroke-width="3"/>
+  <path d="M8 105 A15 15 0 0 1 8 135 M392 105 A15 15 0 0 0 392 135" fill="none" stroke="#f4d36a" stroke-width="2"/>
+  <path d="M8 80 H18 M8 160 H18 M392 80 H382 M392 160 H382" stroke="#fff" stroke-width="2"/>
+  <circle cx="8" cy="120" r="2" fill="#fff"/><circle cx="392" cy="120" r="2" fill="#fff"/>`;
+ }
+ function setSport(next){
+  sport=next;fb.classList.toggle('active',sport==='football');hb.classList.toggle('active',sport==='handball');
+  if(sport==='handball'){drawHandball();$('sportStatus').textContent='Handball sélectionné : terrain 40 × 20 m avec zones de 6 m, lignes de 9 m et repères de 7 m et 4 m.';$('pitchLegend').textContent='Terrain de handball · tracé réglementaire schématique.'}
+  else{drawFootball();$('sportStatus').textContent='Football sélectionné.';$('pitchLegend').textContent='Terrain de football · schéma tactique.'}
+ }
+ fb.addEventListener('click',()=>setSport('football'));hb.addEventListener('click',()=>setSport('handball'));
+ $('videoInput').addEventListener('change',e=>{
+  const files=Array.from(e.target.files||[]);
+  if(!files.length)return;
+  files.forEach(f=>items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),file:f,url:URL.createObjectURL(f)}));
+  $('fileStatus').className='status ok';
+  $('fileStatus').textContent=`Importation réussie : ${files.length} vidéo(s) ajoutée(s). Total : ${items.length} caméra(s).`;
+  renderList();showVideo(items[items.length-files.length]);
+  e.target.value='';
+ });
+ function renderList(){
+  const list=$('camList');list.innerHTML='';
+  items.forEach((item,i)=>{
+   const row=document.createElement('div');row.className='cam';
+   const label=document.createElement('span');label.textContent=`Caméra ${i+1} · ${item.file.name}`;
+   const play=document.createElement('button');play.type='button';play.textContent='Lire';play.addEventListener('click',()=>showVideo(item));
+   row.append(label,play);list.append(row);
+  });
+ }
+ function showVideo(item){
+  const v=$('preview');if(activeUrl){}activeUrl=item.url;v.src=item.url;v.hidden=false;v.load();
+ }
+ window.addEventListener('pagehide',()=>items.forEach(x=>URL.revokeObjectURL(x.url)));
+ setSport('football');
+})();
 </script>
 </body></html>
