@@ -20,7 +20,7 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 .events{display:grid;gap:7px;margin-top:10px}.event{background:#0d1726;padding:9px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.cameras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><h1>SPORT VISION AI <span style="color:var(--accent)">V8</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
+<header><h1>SPORT VISION AI <span style="color:var(--accent)">V9</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
 <div class="grid">
 <section class="panel">
 <strong>1 · Discipline</strong><div class="tabs"><button id="fb" class="active">⚽ Football</button><button id="hb">🤾 Handball</button></div>
@@ -51,7 +51,7 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 </section>
 <section class="panel">
 <strong>4 · Détection automatique des personnes (expérimentale)</strong>
-<p class="small">Détecte les personnes et leur attribue un identifiant temporaire (J1, J2…). Le suivi est réglable directement : sensibilité, fréquence d’analyse, mémoire et tolérance au déplacement. Des erreurs restent possibles lors des croisements ou occultations. Ce n’est pas encore une reconnaissance des numéros de maillot.</p>
+<p class="small">Détecte toutes les personnes et tente de conserver un identifiant temporaire (J1, J2…) avec suivi collectif. Le suivi est réglable directement : sensibilité, fréquence d’analyse, mémoire et tolérance au déplacement. Des erreurs restent possibles lors des croisements ou occultations. Ce n’est pas encore une reconnaissance des numéros de maillot.</p>
 <label class="small" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="filterCrowd" type="checkbox" checked style="width:auto"> Ignorer les détections dans les 22 % du bas de l’image (pour limiter les spectateurs)</label>
 <div id="trackStats" class="status">Aucun joueur suivi pour le moment.</div>
 <div class="panel" style="margin-top:10px;padding:12px;background:rgba(255,255,255,.035)">
@@ -180,6 +180,36 @@ async function loadDetector(){
  }
  return detector;
 }
+function appearanceSignature(video,d){
+ const c=document.createElement('canvas');c.width=8;c.height=12;
+ const cx=c.getContext('2d',{willReadFrequently:true});
+ const sx=Math.max(0,Math.floor((d.x+d.w*.25)*(video.videoWidth/video.clientWidth)));
+ const sy=Math.max(0,Math.floor((d.y+d.h*.12)*(video.videoHeight/video.clientHeight)));
+ const sw=Math.max(1,Math.floor(d.w*.5*(video.videoWidth/video.clientWidth)));
+ const sh=Math.max(1,Math.floor(d.h*.68*(video.videoHeight/video.clientHeight)));
+ try{
+  cx.drawImage(video,sx,sy,sw,sh,0,0,8,12);
+  const px=cx.getImageData(0,0,8,12).data, hist=new Float32Array(48);
+  for(let i=0;i<px.length;i+=4){
+   const r=px[i]>>6,g=px[i+1]>>6,b=px[i+2]>>6;
+   hist[r*16+g*4+b]++;
+  }
+  let sum=0;for(const v of hist)sum+=v;
+  for(let i=0;i<hist.length;i++)hist[i]/=sum||1;
+  return Array.from(hist);
+ }catch(e){return null}
+}
+function appearanceDistance(a,b){
+ if(!a||!b)return .5;
+ let bc=0;for(let i=0;i<a.length;i++)bc+=Math.sqrt(a[i]*b[i]);
+ return 1-Math.min(1,bc);
+}
+function boxIoU(a,b){
+ const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));
+ const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ const inter=ix*iy,union=a.w*a.h+b.w*b.h-inter;
+ return union>0?inter/union:0;
+}
 function draw(result,video,canvas){
  if(!canvas||!video.videoWidth||!video.videoHeight)return;
  const rect=video.getBoundingClientRect();
@@ -191,34 +221,40 @@ function draw(result,video,canvas){
   const cat=d.categories?.[0];if(!cat||cat.categoryName!=='person'||cat.score<(Number(sensitivityInput.value)/100))continue;
   const b=d.boundingBox,x=b.originX/scaleX,y=b.originY/scaleY,w=b.width/scaleX,h=b.height/scaleY;
   if(document.getElementById('filterCrowd')?.checked && (y+h/2)>rect.height*.78)continue;
-  detections.push({x,y,w,h,cx:x+w/2,cy:y+h/2,score:cat.score});
+  const item={x,y,w,h,cx:x+w/2,cy:y+h/2,score:cat.score};
+  item.appearance=appearanceSignature(video,item);detections.push(item);
  }
- tracks.forEach(t=>{t.missed++;t.prevCx=t.cx;t.prevCy=t.cy});
- const used=new Set();
- detections.forEach(d=>{
-  let best=null,bestCost=Infinity;
-  tracks.forEach(t=>{
-   if(used.has(t.id))return;
-   const vx=(t.cx-(t.lastCx??t.cx)),vy=(t.cy-(t.lastCy??t.cy));
-   const predictedX=t.cx+vx*0.65,predictedY=t.cy+vy*0.65;
-   const dist=Math.hypot(d.cx-predictedX,d.cy-predictedY);
-   const maxDist=Number(distanceInput.value)+Math.min(t.missed,8)*22;
+ // Prédiction simple du mouvement et comparaison de l'apparence (couleurs du haut du corps).
+ tracks.forEach(t=>{t.missed++;t.age++;t.vx=(t.cx-(t.prevCx??t.cx))*.7;t.vy=(t.cy-(t.prevCy??t.cy))*.7;t.prevCx=t.cx;t.prevCy=t.cy});
+ const pairs=[];
+ tracks.forEach(t=>{
+  const px=t.cx+(t.vx||0),py=t.cy+(t.vy||0);
+  detections.forEach((d,j)=>{
+   const dist=Math.hypot(d.cx-px,d.cy-py);
+   const maxDist=Number(distanceInput.value)+Math.min(t.missed,10)*18;
    if(dist>maxDist)return;
-   const ix=Math.max(0,Math.min(t.x+t.w,d.x+d.w)-Math.max(t.x,d.x));
-   const iy=Math.max(0,Math.min(t.y+t.h,d.y+d.h)-Math.max(t.y,d.y));
-   const inter=ix*iy,union=t.w*t.h+d.w*d.h-inter;
-   const iou=union>0?inter/union:0;
-   const cost=dist/maxDist+(1-iou)*0.45;
-   if(cost<bestCost){best=t;bestCost=cost}
+   const iou=boxIoU(t,d),app=appearanceDistance(t.appearance,d.appearance);
+   if(iou<.01&&app>.48&&dist>maxDist*.55)return;
+   const cost=.48*(dist/maxDist)+.22*(1-iou)+.30*app;
+   pairs.push({t,d,j,cost});
   });
-  if(best){
-   best.lastCx=best.cx;best.lastCy=best.cy;
-   Object.assign(best,d,{missed:0});
-   used.add(best.id);
-  }else{
-   const t={id:nextTrackId++,...d,missed:0,lastCx:d.cx,lastCy:d.cy};
-   tracks.push(t);used.add(t.id);
+ });
+ pairs.sort((a,b)=>a.cost-b.cost);
+ const usedTracks=new Set(),usedDetections=new Set();
+ for(const p of pairs){
+  if(usedTracks.has(p.t.id)||usedDetections.has(p.j))continue;
+  const t=p.t,d=p.d;
+  t.vx=(d.cx-t.cx)*.55+(t.vx||0)*.45;t.vy=(d.cy-t.cy)*.55+(t.vy||0)*.45;
+  Object.assign(t,{x:d.x,y:d.y,w:d.w,h:d.h,cx:d.cx,cy:d.cy,score:d.score,missed:0});
+  if(d.appearance){
+   if(!t.appearance)t.appearance=d.appearance;
+   else t.appearance=t.appearance.map((v,i)=>v*.8+d.appearance[i]*.2);
   }
+  usedTracks.add(t.id);usedDetections.add(p.j);
+ }
+ detections.forEach((d,j)=>{
+  if(usedDetections.has(j))return;
+  tracks.push({id:nextTrackId++,...d,missed:0,age:1,vx:0,vy:0,prevCx:d.cx,prevCy:d.cy});
  });
  tracks=tracks.filter(t=>t.missed<=Number(persistenceInput.value));
  tracks.filter(t=>t.missed===0).forEach(t=>{
@@ -229,8 +265,8 @@ function draw(result,video,canvas){
   ctx.fillStyle='#fff';ctx.fillText(label,t.x+5,Math.max(14,t.y-8));
  });
  const visible=tracks.filter(t=>t.missed===0).length;
- aiStatus.textContent=`Suivi actif · ${visible} personne(s) visible(s) · ${tracks.length} identifiant(s) temporaire(s) attribué(s).`;
- document.getElementById('trackStats').textContent=tracks.length?`Identifiants attribués : ${tracks.map(t=>'J'+t.id).join(', ')}. Le suivi est plus tolérant aux mouvements rapides, mais les identifiants peuvent encore changer lors de croisements ou d’occultations.`:'Aucun joueur suivi pour le moment.';
+ aiStatus.textContent=`Suivi collectif actif · ${visible} personne(s) visible(s) · ${tracks.length} identifiant(s) temporaire(s).`;
+ document.getElementById('trackStats').textContent=tracks.length?`Suivi collectif : ${visible} visible(s), ${tracks.length} identifiants actifs. Association par mouvement + apparence colorimétrique. Les numéros restent temporaires et peuvent encore changer.`:'Aucun joueur suivi pour le moment.';
 }
 async function tick(){
  if(detectorBusy)return;const video=activeVideo(),canvas=activeOverlay();
