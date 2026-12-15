@@ -20,7 +20,7 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 .events{display:grid;gap:7px;margin-top:10px}.event{background:#0d1726;padding:9px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.cameras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><h1>SPORT VISION AI <span style="color:var(--accent)">V7</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
+<header><h1>SPORT VISION AI <span style="color:var(--accent)">V8</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
 <div class="grid">
 <section class="panel">
 <strong>1 · Discipline</strong><div class="tabs"><button id="fb" class="active">⚽ Football</button><button id="hb">🤾 Handball</button></div>
@@ -31,6 +31,14 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 <label class="upload" for="files">＋ Ajouter des vidéos</label><input id="files" type="file" accept="video/*,.mp4,.mov,.m4v" multiple>
 <div id="importMsg" class="status">Aucune vidéo importée.</div><div id="cameras" class="cameras"></div>
 <div class="controls"><button id="playAll" class="primary">▶ Lire ensemble</button><button id="pauseAll">Ⅱ Pause ensemble</button></div>
+<div class="controls" style="align-items:center;margin-top:10px">
+<label class="small" for="playSpeed">Vitesse de lecture</label>
+<select id="playSpeed" style="min-width:110px">
+<option value="1">1× normale</option><option value="0.75">0,75×</option><option value="0.5" selected>0,50× ralenti</option><option value="0.25">0,25× très lent</option>
+</select>
+<button id="stepBack" type="button">◀ Image</button><button id="stepForward" type="button">Image ▶</button>
+</div>
+<p class="small">Le ralenti donne plus de temps à l’analyse. Les boutons image par image fonctionnent lorsque la vidéo est en pause (pas de son en lecture ralentie selon le navigateur).</p>
 <p class="note">La synchronisation aligne les lectures sur une même position temporelle. Pour des fichiers dont les débuts ne sont pas identiques, règle le décalage de chaque caméra dans sa carte.</p>
 </section>
 <section class="panel">
@@ -78,10 +86,24 @@ function handball(){svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fi
 function setSport(s){sport=s;$('fieldLength').value=s==='handball'?40:105;$('fieldWidth').value=s==='handball'?20:68;fb.classList.toggle('active',s==='football');hb.classList.toggle('active',s==='handball');s==='football'?football():handball();$('sportMsg').textContent=s==='football'?'Football · terrain 2D sélectionné.':'Handball · terrain 40 × 20 m, zones 6 m, lignes 9 m, repères 7 m et 4 m.';renderPoints()}
 fb.onclick=()=>setSport('football');hb.onclick=()=>setSport('handball');
 $('files').addEventListener('change',e=>{const files=[...e.target.files||[]];if(!files.length)return;files.forEach(f=>cams.push({file:f,url:URL.createObjectURL(f),offset:0}));$('importMsg').className='status ok';$('importMsg').textContent=`${files.length} vidéo(s) ajoutée(s) · ${cams.length} caméra(s) au total.`;renderCams();e.target.value=''});
-function renderCams(){const root=$('cameras');root.innerHTML='';cams.forEach((c,i)=>{const card=document.createElement('div');card.className='camera';const head=document.createElement('div');head.className='camera-head';const name=document.createElement('strong');name.textContent=`Caméra ${i+1} · ${c.file.name}`;const choose=document.createElement('button');choose.textContent=i===activeCam?'Active':'Activer';choose.onclick=()=>{activeCam=i;window.__sportVisionActiveCam=i;renderCams()};head.append(name,choose);const wrap=document.createElement('div');wrap.className='video-wrap';const v=document.createElement('video');v.src=c.url;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.addEventListener('play',()=>{activeCam=i;window.__sportVisionActiveCam=i});const overlay=document.createElement('canvas');overlay.className='overlay';wrap.append(v,overlay);c.overlay=overlay;const lab=document.createElement('label');lab.className='small';lab.textContent='Décalage (secondes)';const off=document.createElement('input');off.type='number';off.step='.1';off.value=c.offset;off.addEventListener('change',()=>c.offset=Number(off.value)||0);card.append(head,wrap,lab,off);c.video=v;root.append(card)})}
+function renderCams(){const root=$('cameras');root.innerHTML='';cams.forEach((c,i)=>{const card=document.createElement('div');card.className='camera';const head=document.createElement('div');head.className='camera-head';const name=document.createElement('strong');name.textContent=`Caméra ${i+1} · ${c.file.name}`;const choose=document.createElement('button');choose.textContent=i===activeCam?'Active':'Activer';choose.onclick=()=>{activeCam=i;window.__sportVisionActiveCam=i;renderCams()};head.append(name,choose);const wrap=document.createElement('div');wrap.className='video-wrap';const v=document.createElement('video');v.src=c.url;v.controls=true;v.playbackRate=Number($('playSpeed')?.value||0.5);v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.addEventListener('play',()=>{activeCam=i;window.__sportVisionActiveCam=i});const overlay=document.createElement('canvas');overlay.className='overlay';wrap.append(v,overlay);c.overlay=overlay;const lab=document.createElement('label');lab.className='small';lab.textContent='Décalage (secondes)';const off=document.createElement('input');off.type='number';off.step='.1';off.value=c.offset;off.addEventListener('change',()=>c.offset=Number(off.value)||0);card.append(head,wrap,lab,off);c.video=v;root.append(card)})}
 function syncTime(master){const t=Math.max(0,master.currentTime);cams.forEach(c=>{if(c.video&&c.video!==master){const target=Math.max(0,t+c.offset);if(Math.abs(c.video.currentTime-target)>.35){try{c.video.currentTime=target}catch(e){}}}})}
 $('playAll').onclick=async()=>{if(!cams.length){$('importMsg').textContent='Importe au moins une vidéo avant la lecture.';return}const master=cams[activeCam]?.video||cams[0].video;syncTime(master);for(const c of cams){try{await c.video.play()}catch(e){$('importMsg').textContent='Safari a bloqué la lecture simultanée. Appuie sur Lecture dans chaque vidéo, puis réessaie.'}}};
 $('pauseAll').onclick=()=>cams.forEach(c=>c.video?.pause());
+$('playSpeed').addEventListener('change',()=>{
+ const rate=Number($('playSpeed').value);
+ cams.forEach(c=>{if(c.video)c.video.playbackRate=rate});
+});
+function stepActiveVideo(delta){
+ const v=cams[activeCam]?.video||cams[0]?.video;if(!v)return;
+ v.pause();
+ const frame=1/25;
+ const target=Math.max(0,Math.min(v.duration||Infinity,v.currentTime+delta*frame));
+ v.currentTime=target;
+}
+$('stepBack').onclick=()=>stepActiveVideo(-1);
+$('stepForward').onclick=()=>stepActiveVideo(1);
+
 cams;setInterval(()=>{if(cams.length&&cams.some(c=>c.video&&!c.video.paused))syncTime(cams[activeCam]?.video||cams[0].video)},250);
 svg.addEventListener('click',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,y=(e.clientY-r.top)/r.height*240;const v=cams[activeCam]?.video;points.push({sport,team:$('team').value,no:$('playerNo').value||'?',time:v? v.currentTime:0,x,y,camera:activeCam+1});renderPoints()});
 function renderPoints(){
