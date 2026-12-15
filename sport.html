@@ -34,16 +34,17 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 <p class="note">La synchronisation aligne les lectures sur une même position temporelle. Pour des fichiers dont les débuts ne sont pas identiques, règle le décalage de chaque caméra dans sa carte.</p>
 </section>
 <section class="panel">
-<strong>3 · Terrain tactique</strong><p class="small">Touche le terrain pour enregistrer une position à l'instant courant de la vidéo active.</p>
+<strong>3 · Suivi des joueurs</strong><p class="small">Choisis un joueur puis touche le terrain à chaque instant clé pour enregistrer sa position.</p>
 <div class="pitch-wrap"><svg id="pitch" class="pitch" viewBox="0 0 400 240" aria-label="Terrain tactique"></svg></div>
 <div class="tools"><select id="team"><option value="A">Équipe A</option><option value="B">Équipe B</option></select><input id="playerNo" type="number" min="1" max="99" value="7" aria-label="Numéro du joueur"></div>
+<div class="tools"><label class="small">Longueur terrain (m)<input id="fieldLength" type="number" min="1" step="1" value="105"></label><label class="small">Largeur terrain (m)<input id="fieldWidth" type="number" min="1" step="1" value="68"></label></div>
 <div class="controls"><button id="undo">↶ Annuler dernier point</button><button id="clear">Effacer les points</button></div>
 <div id="pointMsg" class="status">Aucun point enregistré.</div>
 </section>
 <section class="panel">
-<strong>4 · Données de repérage</strong><p class="small">Les positions enregistrées sont des annotations manuelles, pas une détection IA automatique.</p>
+<strong>4 · Statistiques de déplacement</strong><p class="small">Distances et vitesses estimées à partir des positions saisies manuellement.</p>
 <div class="controls"><button id="export" class="primary">↓ Exporter CSV</button></div>
-<div id="events" class="events"><div class="status">Aucune annotation pour le moment.</div></div>
+<div id="events" class="events"><div class="status">Aucune annotation pour le moment.</div></div><div id="stats" class="status">Les statistiques apparaîtront après plusieurs positions pour un même joueur.</div>
 </section>
 </div>
 <script>
@@ -52,7 +53,7 @@ const $=id=>document.getElementById(id);let sport='football',cams=[],points=[],a
 const fb=$('fb'),hb=$('hb'),svg=$('pitch');
 function football(){svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="white" stroke-width="2"/><line x1="200" y1="8" x2="200" y2="232" stroke="white" stroke-width="2"/><circle cx="200" cy="120" r="34" fill="none" stroke="white" stroke-width="2"/><circle cx="200" cy="120" r="2" fill="white"/><rect x="8" y="55" width="55" height="130" fill="none" stroke="white" stroke-width="2"/><rect x="8" y="82" width="22" height="76" fill="none" stroke="white" stroke-width="2"/><rect x="337" y="55" width="55" height="130" fill="none" stroke="white" stroke-width="2"/><rect x="370" y="82" width="22" height="76" fill="none" stroke="white" stroke-width="2"/>`}
 function handball(){svg.innerHTML=`<rect x="8" y="8" width="384" height="224" fill="#28734d" stroke="white" stroke-width="2"/><line x1="200" y1="8" x2="200" y2="232" stroke="white" stroke-width="2"/><path d="M8 54 A66 66 0 0 1 8 186 M392 54 A66 66 0 0 0 392 186" fill="none" stroke="white" stroke-width="2"/><path d="M8 39 A81 81 0 0 1 8 201 M392 39 A81 81 0 0 0 392 201" fill="none" stroke="white" stroke-width="2" stroke-dasharray="5 5"/><path d="M8 102 H18 V138 H8 M392 102 H382 V138 H392" fill="none" stroke="white" stroke-width="3"/><path d="M8 111 H3 V129 H8 M392 111 H397 V129 H392" fill="none" stroke="white" stroke-width="3"/><path d="M8 105 A15 15 0 0 1 8 135 M392 105 A15 15 0 0 0 392 135" fill="none" stroke="#f4d36a" stroke-width="2"/><path d="M8 80 H18 M8 160 H18 M392 80 H382 M392 160 H382" stroke="white" stroke-width="2"/>`}
-function setSport(s){sport=s;fb.classList.toggle('active',s==='football');hb.classList.toggle('active',s==='handball');s==='football'?football():handball();$('sportMsg').textContent=s==='football'?'Football · terrain 2D sélectionné.':'Handball · terrain 40 × 20 m, zones 6 m, lignes 9 m, repères 7 m et 4 m.';renderPoints()}
+function setSport(s){sport=s;$('fieldLength').value=s==='handball'?40:105;$('fieldWidth').value=s==='handball'?20:68;fb.classList.toggle('active',s==='football');hb.classList.toggle('active',s==='handball');s==='football'?football():handball();$('sportMsg').textContent=s==='football'?'Football · terrain 2D sélectionné.':'Handball · terrain 40 × 20 m, zones 6 m, lignes 9 m, repères 7 m et 4 m.';renderPoints()}
 fb.onclick=()=>setSport('football');hb.onclick=()=>setSport('handball');
 $('files').addEventListener('change',e=>{const files=[...e.target.files||[]];if(!files.length)return;files.forEach(f=>cams.push({file:f,url:URL.createObjectURL(f),offset:0}));$('importMsg').className='status ok';$('importMsg').textContent=`${files.length} vidéo(s) ajoutée(s) · ${cams.length} caméra(s) au total.`;renderCams();e.target.value=''});
 function renderCams(){const root=$('cameras');root.innerHTML='';cams.forEach((c,i)=>{const card=document.createElement('div');card.className='camera';const head=document.createElement('div');head.className='camera-head';const name=document.createElement('strong');name.textContent=`Caméra ${i+1} · ${c.file.name}`;const choose=document.createElement('button');choose.textContent=i===activeCam?'Active':'Activer';choose.onclick=()=>{activeCam=i;renderCams()};head.append(name,choose);const v=document.createElement('video');v.src=c.url;v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='metadata';v.addEventListener('play',()=>{activeCam=i});const lab=document.createElement('label');lab.className='small';lab.textContent='Décalage (secondes)';const off=document.createElement('input');off.type='number';off.step='.1';off.value=c.offset;off.addEventListener('change',()=>c.offset=Number(off.value)||0);card.append(head,v,lab,off);c.video=v;root.append(card)})}
@@ -61,9 +62,43 @@ $('playAll').onclick=async()=>{if(!cams.length){$('importMsg').textContent='Impo
 $('pauseAll').onclick=()=>cams.forEach(c=>c.video?.pause());
 cams;setInterval(()=>{if(cams.length&&cams.some(c=>c.video&&!c.video.paused))syncTime(cams[activeCam]?.video||cams[0].video)},250);
 svg.addEventListener('click',e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,y=(e.clientY-r.top)/r.height*240;const v=cams[activeCam]?.video;points.push({sport,team:$('team').value,no:$('playerNo').value||'?',time:v? v.currentTime:0,x,y,camera:activeCam+1});renderPoints()});
-function renderPoints(){svg.querySelectorAll('.mark').forEach(n=>n.remove());points.forEach((p,i)=>{const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.setAttribute('class','mark');const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r','7');c.setAttribute('fill',p.team==='A'?'#ffcf55':'#61b8ff');c.setAttribute('stroke','#101827');c.setAttribute('stroke-width','2');const t=document.createElementNS(ns,'text');t.setAttribute('x',p.x);t.setAttribute('y',p.y+3);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','8');t.setAttribute('font-weight','bold');t.setAttribute('fill','#101827');t.textContent=p.no;g.append(c,t);svg.append(g)});$('pointMsg').textContent=`${points.length} position(s) enregistrée(s).`;const list=$('events');list.innerHTML='';points.slice().reverse().slice(0,20).forEach(p=>{const d=document.createElement('div');d.className='event';d.textContent=`${p.time.toFixed(1)} s · Caméra ${p.camera} · Équipe ${p.team} · N° ${p.no}`;list.append(d)});if(!points.length)list.innerHTML='<div class="status">Aucune annotation pour le moment.</div>'}
+function renderPoints(){
+ svg.querySelectorAll('.mark,.trail').forEach(n=>n.remove());
+ const ns='http://www.w3.org/2000/svg',groups={};
+ points.forEach(p=>{const key=p.team+'-'+p.no;(groups[key] ||= []).push(p)});
+ Object.entries(groups).forEach(([key,arr])=>{
+  arr.sort((a,b)=>a.time-b.time);
+  if(arr.length>1){
+   const poly=document.createElementNS(ns,'polyline');poly.setAttribute('class','trail');
+   poly.setAttribute('points',arr.map(p=>`${p.x},${p.y}`).join(' '));
+   poly.setAttribute('fill','none');poly.setAttribute('stroke',arr[0].team==='A'?'#ffcf55':'#61b8ff');
+   poly.setAttribute('stroke-width','2.5');poly.setAttribute('stroke-linecap','round');poly.setAttribute('stroke-linejoin','round');poly.setAttribute('opacity','.8');svg.append(poly);
+  }
+  arr.forEach((p,i)=>{
+   const g=document.createElementNS(ns,'g');g.setAttribute('class','mark');
+   const c=document.createElementNS(ns,'circle');c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',i===arr.length-1?'8':'5');
+   c.setAttribute('fill',p.team==='A'?'#ffcf55':'#61b8ff');c.setAttribute('stroke','#101827');c.setAttribute('stroke-width','2');
+   const t=document.createElementNS(ns,'text');t.setAttribute('x',p.x);t.setAttribute('y',p.y+3);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','8');t.setAttribute('font-weight','bold');t.setAttribute('fill','#101827');t.textContent=p.no;g.append(c,t);svg.append(g);
+  });
+ });
+ $('pointMsg').textContent=`${points.length} position(s) enregistrée(s) · ${Object.keys(groups).length} joueur(s) suivi(s).`;
+ const list=$('events');list.innerHTML='';
+ points.slice().reverse().slice(0,20).forEach(p=>{const d=document.createElement('div');d.className='event';d.textContent=`${p.time.toFixed(1)} s · Caméra ${p.camera} · Équipe ${p.team} · N° ${p.no}`;list.append(d)});
+ if(!points.length)list.innerHTML='<div class="status">Aucune annotation pour le moment.</div>';
+ const L=Math.max(1,Number($('fieldLength').value)||105),W=Math.max(1,Number($('fieldWidth').value)||(sport==='handball'?20:68));
+ const summaries=[];
+ Object.entries(groups).forEach(([key,arr])=>{
+  arr.sort((a,b)=>a.time-b.time);let dist=0,maxSpeed=0;
+  for(let i=1;i<arr.length;i++){
+   const dx=(arr[i].x-arr[i-1].x)/384*L,dy=(arr[i].y-arr[i-1].y)/224*W,dt=arr[i].time-arr[i-1].time;
+   if(dt>0){const d=Math.hypot(dx,dy);dist+=d;maxSpeed=Math.max(maxSpeed,d/dt*3.6)}
+  }
+  summaries.push(`${key.replace('-', ' · N° ')} : ${dist.toFixed(1)} m · ${maxSpeed.toFixed(1)} km/h max estimés · ${arr.length} points`);
+ });
+ $('stats').textContent=summaries.length?summaries.join(' | '):'Les statistiques apparaîtront après plusieurs positions pour un même joueur.';
+}
 $('undo').onclick=()=>{points.pop();renderPoints()};$('clear').onclick=()=>{points=[];renderPoints()};
-$('export').onclick=()=>{if(!points.length){$('pointMsg').textContent='Aucun point à exporter.';return}const rows=[['sport','equipe','numero','temps_secondes','x_svg','y_svg','camera'],...points.map(p=>[p.sport,p.team,p.no,p.time.toFixed(2),p.x.toFixed(1),p.y.toFixed(1),p.camera])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sport-vision-annotations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=()=>{if(!points.length){$('pointMsg').textContent='Aucun point à exporter.';return}const L=Math.max(1,Number($('fieldLength').value)||105),W=Math.max(1,Number($('fieldWidth').value)||68);const rows=[['sport','equipe','numero','temps_secondes','x_svg','y_svg','x_metres_approx','y_metres_approx','camera'],...points.map(p=>[p.sport,p.team,p.no,p.time.toFixed(2),p.x.toFixed(1),p.y.toFixed(1),(p.x/384*L).toFixed(2),(p.y/224*W).toFixed(2),p.camera])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sport-vision-annotations.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 setSport('football');
 })();
 </script></body></html>
