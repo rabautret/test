@@ -20,7 +20,7 @@ input,select{background:#0d1726;color:white;border:1px solid var(--line);border-
 .events{display:grid;gap:7px;margin-top:10px}.event{background:#0d1726;padding:9px;border-radius:9px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
 @media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.cameras{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
-<header><h1>SPORT VISION AI <span style="color:var(--accent)">V9</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
+<header><h1>SPORT VISION AI <span style="color:var(--accent)">V10</span></h1><p class="sub">Multi-caméras · analyse vidéo · détection et suivi temporaire des joueurs</p></header>
 <div class="grid">
 <section class="panel">
 <strong>1 · Discipline</strong><div class="tabs"><button id="fb" class="active">⚽ Football</button><button id="hb">🤾 Handball</button></div>
@@ -210,63 +210,111 @@ function boxIoU(a,b){
  const inter=ix*iy,union=a.w*a.h+b.w*b.h-inter;
  return union>0?inter/union:0;
 }
+function hungarian(cost){
+ const n=cost.length;if(!n)return [];
+ const m=cost[0].length;if(!m)return Array(n).fill(-1);
+ const transposed=n>m, a=transposed?Array.from({length:m},(_,j)=>Array.from({length:n},(_,i)=>cost[i][j])):cost;
+ const N=a.length,M=a[0].length,u=Array(N+1).fill(0),v=Array(M+1).fill(0),p=Array(M+1).fill(0),way=Array(M+1).fill(0);
+ for(let i=1;i<=N;i++){
+  p[0]=i;let j0=0,minv=Array(M+1).fill(Infinity),used=Array(M+1).fill(false);
+  do{
+   used[j0]=true;const i0=p[j0];let delta=Infinity,j1=0;
+   for(let j=1;j<=M;j++)if(!used[j]){
+    const cur=a[i0-1][j-1]-u[i0]-v[j];
+    if(cur<minv[j]){minv[j]=cur;way[j]=j0}
+    if(minv[j]<delta){delta=minv[j];j1=j}
+   }
+   for(let j=0;j<=M;j++){if(used[j]){u[p[j]]+=delta;v[j]-=delta}else minv[j]-=delta}
+   j0=j1;
+  }while(p[j0]!==0);
+  do{const j1=way[j0];p[j0]=p[j1];j0=j1}while(j0);
+ }
+ const ans=Array(n).fill(-1);
+ for(let j=1;j<=M;j++)if(p[j]){
+  if(!transposed)ans[p[j]-1]=j-1;
+  else ans[j-1]=p[j]-1;
+ }
+ return ans;
+}
+function appearanceSignature(video,d){
+ const c=document.createElement('canvas');c.width=12;c.height=16;
+ const cx=c.getContext('2d',{willReadFrequently:true});
+ const sx=Math.max(0,Math.floor((d.x+d.w*.2)*(video.videoWidth/video.clientWidth)));
+ const sy=Math.max(0,Math.floor((d.y+d.h*.08)*(video.videoHeight/video.clientHeight)));
+ const sw=Math.max(1,Math.floor(d.w*.6*(video.videoWidth/video.clientWidth)));
+ const sh=Math.max(1,Math.floor(d.h*.62*(video.videoHeight/video.clientHeight)));
+ try{
+  cx.drawImage(video,sx,sy,sw,sh,0,0,12,16);
+  const px=cx.getImageData(0,0,12,16).data,hist=new Float32Array(48);
+  for(let i=0;i<px.length;i+=4){
+   const r=px[i]>>6,g=px[i+1]>>6,b=px[i+2]>>6;
+   hist[r*16+g*4+b]++;
+  }
+  let sum=0;for(const v of hist)sum+=v;
+  for(let i=0;i<hist.length;i++)hist[i]/=sum||1;
+  return Array.from(hist);
+ }catch(e){return null}
+}
+function appearanceDistance(a,b){
+ if(!a||!b)return .35;
+ let bc=0;for(let i=0;i<a.length;i++)bc+=Math.sqrt(a[i]*b[i]);
+ return 1-Math.min(1,bc);
+}
+function boxIoU(a,b){
+ const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));
+ const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ const inter=ix*iy,union=a.w*a.h+b.w*b.h-inter;
+ return union>0?inter/union:0;
+}
 function draw(result,video,canvas){
  if(!canvas||!video.videoWidth||!video.videoHeight)return;
- const rect=video.getBoundingClientRect();
- const scaleX=video.videoWidth/rect.width,scaleY=video.videoHeight/rect.height;
+ const rect=video.getBoundingClientRect(),scaleX=video.videoWidth/rect.width,scaleY=video.videoHeight/rect.height;
  canvas.width=Math.round(rect.width*devicePixelRatio);canvas.height=Math.round(rect.height*devicePixelRatio);
  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
  const detections=[];
  for(const d of result.detections||[]){
   const cat=d.categories?.[0];if(!cat||cat.categoryName!=='person'||cat.score<(Number(sensitivityInput.value)/100))continue;
   const b=d.boundingBox,x=b.originX/scaleX,y=b.originY/scaleY,w=b.width/scaleX,h=b.height/scaleY;
-  if(document.getElementById('filterCrowd')?.checked && (y+h/2)>rect.height*.78)continue;
-  const item={x,y,w,h,cx:x+w/2,cy:y+h/2,score:cat.score};
-  item.appearance=appearanceSignature(video,item);detections.push(item);
+  if(document.getElementById('filterCrowd')?.checked&&(y+h/2)>rect.height*.78)continue;
+  const item={x,y,w,h,cx:x+w/2,cy:y+h/2,score:cat.score};item.appearance=appearanceSignature(video,item);detections.push(item);
  }
- // Prédiction simple du mouvement et comparaison de l'apparence (couleurs du haut du corps).
- tracks.forEach(t=>{t.missed++;t.age++;t.vx=(t.cx-(t.prevCx??t.cx))*.7;t.vy=(t.cy-(t.prevCy??t.cy))*.7;t.prevCx=t.cx;t.prevCy=t.cy});
- const pairs=[];
- tracks.forEach(t=>{
-  const px=t.cx+(t.vx||0),py=t.cy+(t.vy||0);
-  detections.forEach((d,j)=>{
-   const dist=Math.hypot(d.cx-px,d.cy-py);
-   const maxDist=Number(distanceInput.value)+Math.min(t.missed,10)*18;
-   if(dist>maxDist)return;
-   const iou=boxIoU(t,d),app=appearanceDistance(t.appearance,d.appearance);
-   if(iou<.01&&app>.48&&dist>maxDist*.55)return;
-   const cost=.48*(dist/maxDist)+.22*(1-iou)+.30*app;
-   pairs.push({t,d,j,cost});
-  });
- });
- pairs.sort((a,b)=>a.cost-b.cost);
- const usedTracks=new Set(),usedDetections=new Set();
- for(const p of pairs){
-  if(usedTracks.has(p.t.id)||usedDetections.has(p.j))continue;
-  const t=p.t,d=p.d;
-  t.vx=(d.cx-t.cx)*.55+(t.vx||0)*.45;t.vy=(d.cy-t.cy)*.55+(t.vy||0)*.45;
+ // Prédire la position selon la vitesse observée, puis affecter globalement les détections (Hungarian).
+ tracks.forEach(t=>t.missed++);\n const candidates=tracks.filter(t=>t.missed<=Number(persistenceInput.value));
+ const dt=Number(frequencyInput.value)/180;
+ const cost=candidates.map(t=>detections.map(d=>{
+  const px=t.cx+(t.vx||0)*dt,py=t.cy+(t.vy||0)*dt;
+  const dist=Math.hypot(d.cx-px,d.cy-py),maxDist=Number(distanceInput.value)+Math.min(t.missed,8)*24;
+  if(dist>maxDist)return 1e4;
+  const iou=boxIoU(t,d),app=appearanceDistance(t.appearance,d.appearance);
+  const size=Math.abs(Math.log((d.w*d.h+1)/(t.w*t.h+1)));
+  return .42*(dist/maxDist)+.25*(1-iou)+.25*app+.08*Math.min(1,size);
+ }));
+ const assignment=hungarian(cost),usedDet=new Set(),usedTrack=new Set();
+ assignment.forEach((j,i)=>{
+  if(j<0||!detections[j]||cost[i][j]>1.05)return;
+  const t=candidates[i],d=detections[j],oldX=t.cx,oldY=t.cy;
+  const dx=d.cx-oldX,dy=d.cy-oldY;
+  t.vx=(t.vx||0)*.35+dx*.65;t.vy=(t.vy||0)*.35+dy*.65;
   Object.assign(t,{x:d.x,y:d.y,w:d.w,h:d.h,cx:d.cx,cy:d.cy,score:d.score,missed:0});
-  if(d.appearance){
-   if(!t.appearance)t.appearance=d.appearance;
-   else t.appearance=t.appearance.map((v,i)=>v*.8+d.appearance[i]*.2);
-  }
-  usedTracks.add(t.id);usedDetections.add(p.j);
- }
- detections.forEach((d,j)=>{
-  if(usedDetections.has(j))return;
-  tracks.push({id:nextTrackId++,...d,missed:0,age:1,vx:0,vy:0,prevCx:d.cx,prevCy:d.cy});
+  if(d.appearance)t.appearance=t.appearance?t.appearance.map((v,k)=>v*.88+d.appearance[k]*.12):d.appearance;
+  usedDet.add(j);usedTrack.add(t.id);
  });
+ // Détections non associées créent une nouvelle piste; une piste perdue n'est pas réutilisée immédiatement.
+ detections.forEach((d,j)=>{if(!usedDet.has(j)&&d.score>=.25){
+  tracks.push({id:nextTrackId++,...d,missed:0,age:1,vx:0,vy:0});
+ }});
+ 
  tracks=tracks.filter(t=>t.missed<=Number(persistenceInput.value));
  tracks.filter(t=>t.missed===0).forEach(t=>{
   ctx.strokeStyle='#56d6a0';ctx.lineWidth=2;ctx.strokeRect(t.x,t.y,t.w,t.h);
   const label=`J${t.id} · ${Math.round(t.score*100)}%`;
   ctx.font='bold 12px sans-serif';const tw=ctx.measureText(label).width+10;
-  ctx.fillStyle='rgba(10,20,32,.88)';ctx.fillRect(t.x,Math.max(0,t.y-22),tw,20);
+  ctx.fillStyle='rgba(10,20,32,.9)';ctx.fillRect(t.x,Math.max(0,t.y-22),tw,20);
   ctx.fillStyle='#fff';ctx.fillText(label,t.x+5,Math.max(14,t.y-8));
  });
  const visible=tracks.filter(t=>t.missed===0).length;
- aiStatus.textContent=`Suivi collectif actif · ${visible} personne(s) visible(s) · ${tracks.length} identifiant(s) temporaire(s).`;
- document.getElementById('trackStats').textContent=tracks.length?`Suivi collectif : ${visible} visible(s), ${tracks.length} identifiants actifs. Association par mouvement + apparence colorimétrique. Les numéros restent temporaires et peuvent encore changer.`:'Aucun joueur suivi pour le moment.';
+ aiStatus.textContent=`Suivi collectif V10 · ${visible} personne(s) visible(s) · ${tracks.length} piste(s) mémorisée(s).`;
+ document.getElementById('trackStats').textContent=tracks.length?`Suivi collectif : ${visible} visible(s), ${tracks.length} pistes mémorisées. Attribution globale des détections + mouvement + apparence colorimétrique.`:'Aucun joueur suivi pour le moment.';
 }
 async function tick(){
  if(detectorBusy)return;const video=activeVideo(),canvas=activeOverlay();
