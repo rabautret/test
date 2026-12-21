@@ -203,6 +203,9 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
 #rot{position:fixed;inset:0;background:#06102e;display:none;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:700;z-index:50;padding:30px}
 @media (orientation:portrait) and (pointer:coarse){body.playing #rot{display:flex}}
 #pause{position:fixed;inset:0;background:rgba(3,8,26,.78);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+/* calque Rive (habillage 2D) */
+#riveHud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+body.rive-shoot #tgts,body.rive-shoot #windBox,body.rive-shoot #hr,body.rive-shoot #shootInfo{display:none!important}
 </style>
 </head>
 <body>
@@ -246,6 +249,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
   </div>
   <div class="pfade"></div>
 </div></div>
+<canvas id="riveHud"></canvas>
 <div id="pause"><div class="bar">PAUSE</div>
   <button class="btn" data-p="resume"><span>Reprendre</span></button>
   <button class="btn ghost" data-p="cam"><span>Changer de vue</span></button>
@@ -270,7 +274,7 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
 <script>
 'use strict';
 /* =====================================================================
-   BIATHLON LIVE — jeu de biathlon 3D (three.js r128), un seul fichier.
+   BIATHLON LIVE — jeu de biathlon 3D (three.js r128), un seul fichier. v7.5 : pas de tir en Rive (biathlon-hud.riv, facultatif).
    ===================================================================== */
 let CURHUD=null;const $=s=>{if(CURHUD&&s.charCodeAt(0)===35){const e=CURHUD.querySelector(s);if(e)return e}return document.querySelector(s)};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -398,7 +402,7 @@ const FMT={
 };
 const PTS=[90,75,60,50,45,40,36,34,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const DIST={court:.33,moyen:.6,reel:1};
-const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'glb'};
+const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'glb',rive:'auto'};
 let OPT=Object.assign({},OPT_DEF,store.get('bia_opts',{}));
 
 /* ---------------------------- AUDIO ---------------------------- */
@@ -479,7 +483,7 @@ function applyGfx(){const q=GFX();renderer.setPixelRatio(Math.min(devicePixelRat
 function initPost(){if(composer||!THREE.EffectComposer||!THREE.BokehPass)return;try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
  bokeh=new THREE.BokehPass(scene,camera,{focus:30,aperture:.0001,maxblur:.012,width:innerWidth,height:innerHeight});composer.addPass(bokeh);
  if(THREE.UnrealBloomPass){bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.35,.97);composer.addPass(bloom)}resize()}catch(e){composer=null}}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(PLS&&PLS.length)setTimeout(layoutPL,0);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();setDioVars()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(PLS&&PLS.length)setTimeout(layoutPL,0);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();setDioVars();if(typeof RHUD!=='undefined'&&RHUD.r&&RHUD.state==='ok'){RHUD.r.layout=rhudLayout();RHUD.r.resizeDrawingSurfaceToCanvas()}}
 function disposeDeep(o){o.traverse(x=>{if(x.userData.keep)return;if(x.geometry&&!x.userData.keepGeo)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
 const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
@@ -1283,6 +1287,7 @@ function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">$
  <div class="optrow"><label>Jour / nuit</label>${sel('moment',[['auto','Auto (heure sur place)'],['jour','Jour'],['nuit','Nuit']])}</div>
  <div class="optrow"><label>Vent au tir</label>${sel('vent',[['auto','Auto (réel)'],['alea','Aléatoire'],['aucun','Aucun']])}</div>
  <div class="optrow"><label>Biathlète 3D</label>${sel('model',[['glb','Modèle GLB'+(XB.state==='fail'?' (fichier absent)':'')],['classic','Classique']])}</div>
+ <div class="optrow"><label>Habillage tir</label>${sel('rive',[['auto','Rive'+(RHUD.state==='absent'?' (fichier absent)':RHUD.state==='fail'?' (erreur de chargement)':RHUD.state==='ok'?' ✓':'')],['off','HTML']])}</div>
  <div class="optrow"><label>Trajectoire</label>${sel('dir',[['off','Automatique'],['on','Libre (je dirige)']])}</div>
  <div class="optrow"><label>Vue</label>${sel('vue',[['chase','Derrière'],['fp','1re personne'],['tele','Téléobjectif TV'],['tv','Réalisation TV']])}</div>
  <div class="optrow"><label>Graphismes</label>${sel('gfx',[['basse','Basse'],['moyenne','Moyenne'],['haute','Haute']])}</div>
@@ -1327,7 +1332,7 @@ const ACT={
  duoP2:()=>{G.selFor=2;const L=ROSTER[G.gender];if(!G.athId2||G.athId2[0]!==G.gender||G.athId2===G.athId){const k=L.findIndex(a=>a.id===G.athId);G.athId2=L[(k+1)%L.length].id}carousel('raceSetup')},
  gender:(v,b)=>{G.gender=v;G.athId=v+'0';athletes(b.dataset.n)},ath:(v,b)=>{G.athId=v;athletes(b.dataset.n)},
  raceSetup,trainSetup,cirOpen:()=>circuits(),cirMove:v=>cirMove(+v),cirGo:()=>{showClear();brief()},cirBack:()=>{showClear();G.mode==='train'?trainSetup():raceSetup()},fmt:v=>{G.fmt=v;raceSetup()},venueR:v=>{G.venue=v;raceSetup()},venueT:v=>{G.venue=v;trainSetup()},ttype:v=>{G.trainType=v;trainSetup()},
- opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();if(b.dataset.k==='model'){if(v==='glb'&&XB.state==='fail')XB.state='idle';loadXB()}optsPage(b.dataset.b)},
+ opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();if(b.dataset.k==='model'){if(v==='glb'&&XB.state==='fail')XB.state='idle';loadXB()}if(b.dataset.k==='rive'&&v==='auto'&&RHUD.state!=='ok'&&RHUD.state!=='loading'){RHUD.state='idle';rhudInit()}optsPage(b.dataset.b)},
  brief,go:()=>startRace(),testSon:()=>{ac();audioInit();sfx('shot');setTimeout(()=>sfx('hit'),50);setTimeout(()=>sfx('cheer',{k:.8}),700)},cdm,cdmStart:()=>{newSeason();cdm()},cdmReset:()=>{G.season=null;store.set('bia_season',null);athletes('cdmStart')},
  cdmNext:()=>{const c=G.season.cal[G.season.idx];G.venue=VENUES[c.st].id;G.fmt=c.fmt;G.gender=G.season.gender;G.athId=G.season.athId;brief()},
  simrace:()=>{const cfg=cdmCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
@@ -1409,6 +1414,29 @@ function updateBoard(force){const o=liveOrder(),L=o.list;L.forEach((r,i)=>r.live
  $('#mePos').textContent=R.fmt.start==='solo'?'':pi>=0?(pi+1)+(pi?'E':'ER'):'';$('#meGap').textContent=pi>0?fmtGap(gapOf(p)):pi===0?'EN TÊTE':'';
  $('#meShots').textContent=p.shots.length?'FAUTES '+p.shots.map(s=>5-s.hits).join('+'):'DOSSARD '+p.bib}
 
+/* ---------------------------- HABILLAGE RIVE (calque 2D par-dessus three.js) ----------------------------
+   Si « biathlon-hud.riv » est posé à côté d'index.html, le pas de tir est dessiné par Rive.
+   Sinon (fichier absent, écran partagé, ou Options › Habillage = HTML), l'habillage HTML reste affiché.
+   Contrat avec le fichier Rive : artboard « PasDeTir », state machine « PasDeTir », view model lié par défaut. */
+const RHUD={src:'biathlon-hud.riv',lib:'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js',art:'PasDeTir',sm:'PasDeTir',state:'idle',r:null,vm:null,P:{},last:{},shown:false};
+function loadScript(u){return new Promise((ok,ko)=>{if(window.rive)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+const rhudScale=()=>clamp(Math.min(innerHeight,innerWidth)/400,.75,2.4);   // maquette dessinée pour un écran de 400 px de haut
+function rhudLayout(){return new rive.Layout({fit:rive.Fit.Layout,layoutScaleFactor:rhudScale()})}
+function rhudInit(){if(RHUD.state!=='idle'||OPT.rive==='off')return;RHUD.state='loading';if(RHUD.r){try{RHUD.r.cleanup()}catch(e){}RHUD.r=null}
+ fetch(RHUD.src,{method:'HEAD',cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('absent');return loadScript(RHUD.lib)}).then(()=>{
+  const r=new rive.Rive({src:RHUD.src,canvas:document.getElementById('riveHud'),artboard:RHUD.art,stateMachine:RHUD.sm,autoplay:true,autoBind:true,layout:rhudLayout(),
+   onLoad:()=>{RHUD.vm=r.viewModelInstance;if(!RHUD.vm){console.warn('Rive : aucun view model lié à l\'artboard '+RHUD.art);RHUD.state='fail';return}RHUD.P={};RHUD.last={};RHUD.state='ok';r.resizeDrawingSurfaceToCanvas();if(!RHUD.shown)r.pause()},
+   onLoadError:e=>{console.warn('Rive',e);RHUD.state='fail'}});RHUD.r=r}).catch(e=>{RHUD.state=e&&e.message==='absent'?'absent':'fail'})}
+const rhudOn=()=>RHUD.state==='ok'&&OPT.rive!=='off'&&PLS.length===1;
+function rhP(kind,name){const k=kind+':'+name;if(!(k in RHUD.P)){let p=null;try{p=RHUD.vm[kind](name)}catch(e){}if(!p)console.warn('Rive : propriété absente « '+name+' » ('+kind+')');RHUD.P[k]=p}return RHUD.P[k]}
+function rhSet(kind,name,v){const k=kind+':'+name;if(RHUD.last[k]===v)return;RHUD.last[k]=v;const p=rhP(kind,name);if(p)p.value=v}
+function rhFire(name){const p=rhP('trigger',name);if(p)p.trigger()}
+function rhudTargets(){if(!RHUD.shown||!PS)return;for(let i=0;i<5;i++)rhSet('number','c'+(i+1),PS.hits[i]?1:0);rhSet('number','tirs',PS.n);rhSet('number','touches',PS.hits.reduce((a,b)=>a+b,0))}
+function rhudShow(on){const want=!!on&&rhudOn();document.body.classList.toggle('rive-shoot',want);document.getElementById('riveHud').style.display=want?'block':'none';
+ if(RHUD.state!=='ok'){RHUD.shown=false;return}const was=RHUD.shown;RHUD.shown=want;
+ if(want){RHUD.r.resizeDrawingSurfaceToCanvas();RHUD.r.play();if(!was&&PS){rhSet('boolean','debout',PS.type==='S');rhSet('string','position',PS.type==='P'?'COUCHÉ':'DEBOUT');rhudTargets();rhFire('entree')}}
+ else if(was)RHUD.r.pause()}
+
 /* ---------------------------- TIR (vue œil du biathlète) ---------------------------- */
 function setDioVars(){const W=PLc?PLc.vw:innerWidth,H=innerHeight,D=Math.min(W,H)*.72,el=CURHUD||document.documentElement;el.style.setProperty('--ap',(D/2)+'px');el.style.setProperty('--ring',(D*.295)+'px')}
 function aimPPM(){return Math.min(PLc?PLc.vw:innerWidth,innerHeight)*.72*.21/.0575}
@@ -1418,16 +1446,17 @@ function startPlayerShoot(r){const type=r.type;PS={type,stage:'approach',t:0,ta:
  RANGE['t'+r.lane].material.map=boardTex;RANGE['t'+r.lane].material.needsUpdate=true;
  fade(()=>{showShootUI(true)});$('#shType').textContent=type==='P'?'COUCHÉ':'DEBOUT';renderTgts();
  $('#aid').style.display=(OPT.aide==='tous'||(OPT.aide==='train'&&R.fmt.start==='solo'))?'block':'none'}
-function showShootUI(on){$('#ski').style.display=on?'none':'';$('#shootHud').style.display=on?'block':'none';$('#aimpad').style.display=on?'block':'none';$('#dio').style.display='none'}
-function renderTgts(){$('#tgts').innerHTML=[0,1,2,3,4].map(i=>`<span class="dot ${PS.res[i]===true?'h':PS.res[i]===false?'m':''}"></span>`).join('')}
+function showShootUI(on){$('#ski').style.display=on?'none':'';$('#shootHud').style.display=on?'block':'none';$('#aimpad').style.display=on?'block':'none';$('#dio').style.display='none';rhudShow(on)}
+function renderTgts(){$('#tgts').innerHTML=[0,1,2,3,4].map(i=>`<span class="dot ${PS.res[i]===true?'h':PS.res[i]===false?'m':''}"></span>`).join('');rhudTargets()}
 function swayAt(t){const r=R.player,a=r.ath,heat=PS.heat0*Math.exp(-PS.ta/9)+.18;let amp=(PS.type==='P'?.0125:.031)*(.5+1.1*heat)*(1.4-.65*a.prec/100);
  if(PS.breath>0)amp*=PS.breath<5?.42:1.7;if(PS.bOver>0)amp*=1.5;const[p1,p2,p3]=PS.ph;
  return{x:amp*(.55*Math.sin(1.6*t+p1)+.3*Math.sin(3.3*t+p2)+.15*Math.sin(7.9*t+p3)),y:amp*(.45*Math.sin(1.25*t+p2)+.25*Math.sin(2.9*t+p3)+.5*Math.sin(1.38*t+p1)*.6),amp,heat}}
 function playerFire(){if(!PS||PS.stage!=='aim'||PS.n>=5||PS.ta-PS.last<.85)return;PS.last=PS.ta;const s=swayAt(R.clock),j=.0045*(1.45-a100(R.player.ath.prec));
  const wx=windCross(R.clock)*.0075;const ix=PS.ax+s.x+wx+gauss()*j,iy=PS.ay+s.y+gauss()*j;sfx('shot');
- let hit=false;const rad=PS.type==='P'?.0225:.0575;for(let i=0;i<5;i++){const cx=(i-2)*.16;if(Math.hypot(ix-cx,iy)<rad&&!PS.hits[i]){PS.hits[i]=1;hit=true;break}}
+ let hit=false,hi=-1;const rad=PS.type==='P'?.0225:.0575;for(let i=0;i<5;i++){const cx=(i-2)*.16;if(Math.hypot(ix-cx,iy)<rad&&!PS.hits[i]){PS.hits[i]=1;hit=true;hi=i;break}}
  PS.res.push(hit);PS.n++;if(hit){sfx('hit');setTimeout(()=>{sfx('cheer',{k:.3});crowdCheer(.35)},300)}else{sfx('miss');setTimeout(()=>sfx('ohh',{k:.45}),350);if(Math.abs(iy)<.15&&Math.abs(ix)<.45)PS.marks.push({x:ix,y:iy})}
  boardDraw(PS.hits,PS.marks,PS.type==='P');renderTgts();const p=R.player;p.curHits=PS.res.slice();
+ if(RHUD.shown){rhSet('number','derniere',hi+1);rhFire(hit?'touche':'rate');if(PS.n>=5&&PS.hits.every(Boolean))rhFire('sansFaute')}
  if(PS.n>=5){PS.stage='done';PS.t=0}}
 const a100=v=>v/100;
 function updateShooting(dt){const p=R.player;PS.t+=dt;p.rangeT+=dt;if(PLc&&PLc.pad.fireE)playerFire();
@@ -1444,7 +1473,8 @@ function updateShooting(dt){const p=R.player;PS.t+=dt;p.rangeT+=dt;if(PLc&&PLc.p
  const cr=windCross(R.clock);$('#wArw').style.transform=`rotate(${cr>=0?90:-90}deg)`;$('#wTxt').textContent=`${Math.abs(cr).toFixed(1)} m/s ${cr>=0?'→':'←'}`;
  if(PS){const s=swayAt(R.clock);const hr=Math.round(95+70*(PS.heat0*Math.exp(-PS.ta/9))+10*(1-p.energy));$('#hr').textContent='♥ '+hr;
   $('#shootInfo').textContent=PS.stage==='approach'?'Mise en position…':`Balle ${Math.min(5,PS.n+1)}/5 · ${fmtT(raceTime(R,p))}`;
-  if($('#aid').style.display!=='none'){const ppm=aimPPM();$('#aid').style.transform=`translate(${cr*.0075*ppm}px,0)`}}
+  if($('#aid').style.display!=='none'){const ppm=aimPPM();$('#aid').style.transform=`translate(${cr*.0075*ppm}px,0)`}
+  if(RHUD.shown){rhSet('number','vent',Math.round(cr*10)/10);rhSet('string','ventTexte',$('#wTxt').textContent);rhSet('number','coeur',hr);rhSet('string','info',$('#shootInfo').textContent);rhSet('number','balle',Math.min(5,PS.n+1));rhSet('boolean','visee',PS.stage==='aim');rhSet('boolean','souffle',PS.breath>0&&PS.breath<5);rhSet('boolean','essouffle',PS.bOver>0);rhSet('number','tremblement',Math.round(clamp(s.amp/.05,0,1)*100)/100)}}
  updateSboard()}
 function updateSboard(){const p=R.player;const on=R.field.filter(r=>r.phase==='range'||r===p).sort((a,b)=>(a.liveRank||99)-(b.liveRank||99)).slice(0,6);if(!on.includes(p))on.push(p);
  $('#sboard').innerHTML=`<div class="bh tvbar" style="padding:2px 10px;margin-bottom:2px">AU PAS DE TIR</div>`+on.map(r=>{const res=r===p&&PS?PS.res:r.curHits||[];return`<div class="sb-row ${r===p?'me':''}"><span class="nm">${r.ath.last}</span><span class="c">${r.ath.nat}</span>${flag(r.ath.nat)}<span class="ds">${[0,1,2,3,4].map(i=>`<span class="dot ${res[i]===true?'h':res[i]===false?'m':''}"></span>`).join('')}</span></div>`}).join('')}
@@ -1648,7 +1678,7 @@ function showResults(res,cfg,sim){G.state='menu';document.body.classList.remove(
  <div class="row2">${cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
 
 /* ---------------------------- INIT ---------------------------- */
-initGL();loadXB();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});home();requestAnimationFrame(frame);
+initGL();loadXB();rhudInit();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});home();requestAnimationFrame(frame);
 // fix : texture IA partagée après chaque reconstruction du monde
 const _bw=buildWorld;buildWorld=function(v){_bw(v);RANGE.aiTex=RANGE.t1.material.map};
 </script>
