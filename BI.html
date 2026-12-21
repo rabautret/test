@@ -1287,7 +1287,7 @@ function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">$
  <div class="optrow"><label>Jour / nuit</label>${sel('moment',[['auto','Auto (heure sur place)'],['jour','Jour'],['nuit','Nuit']])}</div>
  <div class="optrow"><label>Vent au tir</label>${sel('vent',[['auto','Auto (réel)'],['alea','Aléatoire'],['aucun','Aucun']])}</div>
  <div class="optrow"><label>Biathlète 3D</label>${sel('model',[['glb','Modèle GLB'+(XB.state==='fail'?' (fichier absent)':'')],['classic','Classique']])}</div>
- <div class="optrow"><label>Habillage tir</label>${sel('rive',[['auto','Rive'+(RHUD.state==='absent'?' (fichier absent)':RHUD.state==='fail'?' (erreur de chargement)':RHUD.state==='ok'?' ✓':'')],['off','HTML']])}</div>
+ <div class="optrow"><label>Habillage tir</label>${sel('rive',[['auto','Rive'+(RHUD.state==='absent'?' (fichier absent)':RHUD.state==='fail'?' (erreur : '+(RHUD.err||'chargement')+')':RHUD.state==='ok'?' ✓':'')],['off','HTML']])}</div>
  <div class="optrow"><label>Trajectoire</label>${sel('dir',[['off','Automatique'],['on','Libre (je dirige)']])}</div>
  <div class="optrow"><label>Vue</label>${sel('vue',[['chase','Derrière'],['fp','1re personne'],['tele','Téléobjectif TV'],['tv','Réalisation TV']])}</div>
  <div class="optrow"><label>Graphismes</label>${sel('gfx',[['basse','Basse'],['moyenne','Moyenne'],['haute','Haute']])}</div>
@@ -1418,15 +1418,18 @@ function updateBoard(force){const o=liveOrder(),L=o.list;L.forEach((r,i)=>r.live
    Si « biathlon-hud.riv » est posé à côté d'index.html, le pas de tir est dessiné par Rive.
    Sinon (fichier absent, écran partagé, ou Options › Habillage = HTML), l'habillage HTML reste affiché.
    Contrat avec le fichier Rive : artboard « PasDeTir », state machine « PasDeTir », view model lié par défaut. */
-const RHUD={src:'biathlon-hud.riv',lib:'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js',art:'PasDeTir',sm:'PasDeTir',state:'idle',r:null,vm:null,P:{},last:{},shown:false};
+const RHUD={src:'biathlon-hud.riv',lib:'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js',art:'PasDeTir',sm:'PasDeTir',state:'idle',err:'',r:null,vm:null,P:{},last:{},shown:false};
 function loadScript(u){return new Promise((ok,ko)=>{if(window.rive)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 const rhudScale=()=>clamp(Math.min(innerHeight,innerWidth)/400,.75,2.4);   // maquette dessinée pour un écran de 400 px de haut
 function rhudLayout(){return new rive.Layout({fit:rive.Fit.Layout,layoutScaleFactor:rhudScale()})}
-function rhudInit(){if(RHUD.state!=='idle'||OPT.rive==='off')return;RHUD.state='loading';if(RHUD.r){try{RHUD.r.cleanup()}catch(e){}RHUD.r=null}
- fetch(RHUD.src,{method:'HEAD',cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('absent');return loadScript(RHUD.lib)}).then(()=>{
+function rhudInit(){if(RHUD.state!=='idle'||OPT.rive==='off')return;RHUD.state='loading';RHUD.err='';if(RHUD.r){try{RHUD.r.cleanup()}catch(e){}RHUD.r=null}
+ fetch(RHUD.src,{method:'HEAD',cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('absent');return loadScript(RHUD.lib).catch(()=>{throw new Error('lecteur Rive non téléchargé (connexion ?)')})}).then(()=>{
   const r=new rive.Rive({src:RHUD.src,canvas:document.getElementById('riveHud'),artboard:RHUD.art,stateMachine:RHUD.sm,autoplay:true,autoBind:true,layout:rhudLayout(),
-   onLoad:()=>{RHUD.vm=r.viewModelInstance;if(!RHUD.vm){console.warn('Rive : aucun view model lié à l\'artboard '+RHUD.art);RHUD.state='fail';return}RHUD.P={};RHUD.last={};RHUD.state='ok';r.resizeDrawingSurfaceToCanvas();if(!RHUD.shown)r.pause()},
-   onLoadError:e=>{console.warn('Rive',e);RHUD.state='fail'}});RHUD.r=r}).catch(e=>{RHUD.state=e&&e.message==='absent'?'absent':'fail'})}
+   onLoad:()=>{const arts=(r.contents&&r.contents.artboards||[]).map(a=>a.name),sms=((r.contents&&r.contents.artboards||[]).find(a=>a.name===RHUD.art)||{stateMachines:[]}).stateMachines.map(m=>m.name);
+    if(arts.length&&!arts.includes(RHUD.art)){RHUD.err='artboard « '+RHUD.art+' » introuvable (trouvé : '+arts.join(', ')+')';RHUD.state='fail';return}
+    if(arts.length&&!sms.includes(RHUD.sm))console.warn('Rive : state machine « '+RHUD.sm+' » introuvable ('+sms.join(', ')+')');
+    RHUD.vm=r.viewModelInstance;if(!RHUD.vm){RHUD.err='aucun view model choisi pour l\'artboard '+RHUD.art;console.warn('Rive : '+RHUD.err);RHUD.state='fail';return}RHUD.P={};RHUD.last={};RHUD.state='ok';r.resizeDrawingSurfaceToCanvas();if(!RHUD.shown)r.pause()},
+   onLoadError:e=>{console.warn('Rive',e);RHUD.err='fichier illisible ou artboard « '+RHUD.art+' » absent'+(e&&e.data?' — '+e.data:'');RHUD.state='fail'}});RHUD.r=r}).catch(e=>{const m=e&&e.message||String(e);RHUD.state=m==='absent'?'absent':'fail';if(m!=='absent')RHUD.err=m})}
 const rhudOn=()=>RHUD.state==='ok'&&OPT.rive!=='off'&&PLS.length===1;
 function rhP(kind,name){const k=kind+':'+name;if(!(k in RHUD.P)){let p=null;try{p=RHUD.vm[kind](name)}catch(e){}if(!p)console.warn('Rive : propriété absente « '+name+' » ('+kind+')');RHUD.P[k]=p}return RHUD.P[k]}
 function rhSet(kind,name,v){const k=kind+':'+name;if(RHUD.last[k]===v)return;RHUD.last[k]=v;const p=rhP(kind,name);if(p)p.value=v}
