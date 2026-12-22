@@ -141,6 +141,10 @@ body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
 #mgrBar .mrow{display:flex;gap:5px;align-items:center;justify-content:flex-end}#mgrBar .mrow>span{font-size:11px;opacity:.8;text-transform:uppercase;margin-right:2px}
 #mgrBar button{background:rgba(5,12,40,.82);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:8px;padding:6px 9px;min-width:clamp(44px,7vw,64px);font:inherit;font-size:clamp(10px,1.45vw,13px);display:flex;flex-direction:column;align-items:center;line-height:1}
 #mgrBar button small{font-size:9px;opacity:.6;margin-top:2px}#mgrBar button.on{background:#1d55d8;border-color:#fff}#mgrBar button[data-mo="order:attaque"].on{background:#e4002b}#mgrBar button[data-mo="sprint:1"].on{background:#ffd200;color:#111}#mgrBar button.lock{opacity:.35}
+#mgrTech{margin-top:8px;background:linear-gradient(90deg,#ffd200,#ffb000);color:#111;padding:8px 12px;border-left:6px solid #e4002b;font-size:clamp(13px,1.8vw,15px);box-shadow:0 3px 12px rgba(0,0,0,.35)}
+#mgrTech .tchd{font-weight:800;font-style:italic;text-transform:uppercase;font-size:.85em;margin-bottom:2px}
+#mgrTech .tcok{margin-top:4px;font-weight:800;font-size:.9em}#mgrTech .tcok.ok{color:#0a6b2e}#mgrTech .tcok.ko{color:#b00020}
+.chip .st{background:#ffd200;color:#111;padding:0 5px;border-radius:4px;font-size:.8em;font-style:normal;margin-left:4px}
 #mgrTgt{position:fixed;left:50%;top:clamp(96px,24vh,140px);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;z-index:25;pointer-events:none}
 body:not(.mgr) #mgrTgt{display:none!important}
 #mgrTgt .mt{background:linear-gradient(90deg,#0a2a9a,#1f56d6);color:#fff;font-weight:800;font-style:italic;padding:3px 14px;font-size:clamp(12px,1.8vw,16px);margin-bottom:4px}
@@ -1540,6 +1544,7 @@ async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');retu
  <div class="panel"><div style="font-weight:800">Prochaine course : ${flag(v.cc)} ${v.name} · ${FMT[c.fmt].name}</div><div class="note" id="mgrWx">Prévision météo…</div>
   <div class="note" style="margin-top:8px"><b>Entraînement de la semaine</b><div class="tabs" style="margin:4px 0">${Object.keys(TRAIN).map(k=>`<button class="chip ${M.train===k?'on':''}" data-act="mgrSet" data-k="train" data-v="${k}">${TRAIN[k]}</button>`).join('')}</div>
   <small>Léger : +fraîcheur · Normal : petits progrès · Intense : progrès, mais fatigue</small></div>
+  <div id="mgrTech" style="display:none"></div>
   <div class="note" style="margin-top:8px"><b>Fartage</b><div class="tabs" style="margin:4px 0">${Object.keys(WAX).map(k=>`<button class="chip ${M.wax===k?'on':''}" data-act="mgrSet" data-k="wax" data-v="${k}">${WAX[k]}</button>`).join('')}</div></div>
   <div class="note" style="margin-top:8px"><b>Engagement</b><div class="tabs" style="margin:4px 0"><button class="chip ${!M.skip?'on':''}" data-act="mgrSet" data-k="skip" data-v="0" ${canRun?'':'disabled style="opacity:.4"'}>Il court</button><button class="chip ${M.skip||!canRun?'on':''}" data-act="mgrSet" data-k="skip" data-v="1">Repos (0 point)</button></div>${canRun?'':'<small>Non qualifié pour cette poursuite (absent du sprint).</small>'}</div></div>
  <div class="panel note"><b>Rivaux</b> (fraîcheur)<br>${rivals.map(x=>`${flag(x.a.nat)} ${x.a.last} ${bar(M.form[x.a.id])} ${Math.round(M.form[x.a.id])} %${M.rest.includes(x.a.id)?' <b style="color:#ffd200">repos</b>':''}`).join('<br>')}
@@ -1552,8 +1557,10 @@ async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');retu
  <button class="btn ghost" data-act="mgrSim" id="mgrSimB" disabled style="opacity:.5"><span>${M.skip||!canRun?'Course sans lui (simuler)':'Simuler la course'}</span></button>
  ${M.skip||!canRun?'':`<button class="btn pri" data-act="mgrGo" id="mgrGoB" disabled style="opacity:.5"><span>Course en direct</span></button>`}</div>`);
  if(!canRun&&!M.skip){M.skip=true;mgrSave()}
- G.venue=v.id;G.fmt=c.fmt;G.cond=await resolveConditions(v);if(G.state!=='menu'||G.mode!=='mgr')return;const cc=G.cond,best=waxBest(cc);
- const el=$('#mgrWx');if(el)el.innerHTML=`${COND_LBL[cc.cond]} · ${Math.round(cc.temp)} °C · vent ${cc.wind.spd.toFixed(1)} m/s · ${cc.night?'nuit':'jour'}<br><small>Le technicien conseille : <b>${WAX[best]}</b></small>`;
+ G.venue=v.id;G.fmt=c.fmt;if(!(M.wx&&M.wx.idx===M.idx&&M.wx.year===M.year)){const cnd=await resolveConditions(v);if(G.state!=='menu'||G.mode!=='mgr')return;M.wx={idx:M.idx,year:M.year,c:cnd};mgrSave()}G.cond=M.wx.c;const cc=G.cond,best=waxBest(cc);
+ const el=$('#mgrWx');if(el)el.innerHTML=`${COND_LBL[cc.cond]} · ${Math.round(cc.temp)} °C · vent ${cc.wind.spd.toFixed(1)} m/s · ${cc.night?'nuit':'jour'}`;
+ const tc=$('#mgrTech');if(tc){const ok=M.wax===best;tc.innerHTML=`<div class="tchd">🔧 Le technicien</div><div>« Pour ${Math.round(cc.temp)} °C${cc.cond==='neige'?' et de la neige fraîche':''}, je te conseille le <b>${WAX[best].toLowerCase()}</b>. »</div><div class="tcok ${ok?'ok':'ko'}">${ok?'✔ Ton choix est le bon : +1,5 % de vitesse':'⚠ Ton fart actuel n\'est pas le meilleur pour ces conditions'}</div>`;tc.style.display='block'}
+ document.querySelectorAll('[data-k="wax"]').forEach(b=>{if(b.dataset.v===best&&!b.querySelector('.st'))b.insertAdjacentHTML('beforeend',' <span class="st">★ conseillé</span>')});
  for(const id of['mgrSimB','mgrGoB']){const b=$('#'+id);if(b){b.disabled=false;b.style.opacity=1}}}
 function mgrEnd(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.id===M.athId)+1,globes=[];if(g[0].a.id===M.athId)globes.push('Gros globe');
  for(const k in SPEC){const s=mgrStand(M,k);if(s[0].p>0&&s[0].a.id===M.athId)globes.push('Petit globe '+SPEC[k])}
