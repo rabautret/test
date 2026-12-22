@@ -88,7 +88,7 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
 .cs{display:grid;grid-template-columns:110px 1fr 34px;gap:8px;align-items:center;margin:7px 0;font-weight:700;text-transform:uppercase;font-size:14px}
 .cs i{height:12px;background:rgba(255,255,255,.12);position:relative;overflow:hidden;transform:skewX(-12deg)}.cs u{position:absolute;left:0;top:0;bottom:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}.cs b{font-size:20px;font-style:italic;text-align:right}
 .cpDots{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.cpDots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}.cpDots i.on{background:#ffd200;transform:scale(1.4)}
-.carPanel.cir{width:min(44vw,430px);max-height:94vh;overflow-y:auto;touch-action:pan-y;padding-top:10px}.carPanel.cir .cpName b{font-size:clamp(26px,4vw,40px)}
+.carPanel.cir{width:min(44vw,430px);max-height:94vh;overflow-y:auto;touch-action:pan-y;padding-top:10px;display:flex;flex-direction:column}.carPanel.cir .row2{position:sticky;bottom:-16px;margin:8px -18px -16px;padding:8px 18px 10px;background:linear-gradient(180deg,rgba(4,10,30,0),rgba(4,10,30,.96) 35%);z-index:2}.carPanel.cir .cpName b{font-size:clamp(26px,4vw,40px)}
 .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:6px 0}.cgrid small{display:block;font-size:11px;opacity:.7;text-transform:uppercase;font-weight:700}.cgrid b{font-size:20px;font-style:italic}
 .prof{width:100%;height:54px;display:block;margin-top:4px}.leg{font-size:12px;opacity:.85;display:flex;gap:6px;align-items:center}.leg i{display:inline-block;width:14px;height:5px;margin-left:6px}
 .wxc{font-size:13px;font-weight:700;margin:6px 0;background:rgba(255,255,255,.08);padding:4px 8px}
@@ -212,6 +212,7 @@ body.themed .big:not(.ic){border-radius:16px}
 @media (max-height:520px),(pointer:coarse) and (max-height:640px){.scr{height:calc(100dvh - 14px - var(--sb))}#menu:has(.scr){padding-top:6px}.shd .bar{font-size:14px;padding:3px 26px 3px 10px}.stabs{margin:5px 0}.stab{padding:5px 10px;font-size:11px}
  .sft{padding-top:5px}.sft .btn{font-size:12px;padding:6px 12px}body.themed .chip{padding:4px 9px;font-size:11px}.panel{padding:7px 10px}.panel .note,.note{font-size:11.5px}table.res{font-size:11.5px}table.res td,table.res th{padding:1px 6px}.optrow{grid-template-columns:110px 1fr;padding:3px 0}.optrow label{font-size:12px}
  .calg{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:4px}.calg span{font-size:11px;padding:3px 6px}.shr{font-size:10.5px;padding:2px 8px}#mgrTech{font-size:11px}
+ .carPanel.cir{padding:6px 12px 10px;max-height:calc(100dvh - 16px)}.carPanel.cir .cpName{margin:2px 0}.carPanel.cir .cpName b{font-size:22px}.cgrid{gap:0 10px;margin:2px 0}.cgrid b{font-size:15px}.cgrid small{font-size:9px}.prof{height:30px}.leg{font-size:10px}.wxc{font-size:10.5px;margin:3px 0;padding:2px 6px}.recs .rh{font-size:10.5px;margin-bottom:1px}.rr{font-size:11px;line-height:1.25}.cpDots{margin-top:4px}.carPanel.cir .row2{margin:4px -12px -10px;padding:5px 12px 6px}.carPanel.cir .row2 .btn{font-size:13px;padding:6px 14px}
  body.home .title{margin:0 0 6px}body.home .title h1{font-size:30px;display:flex;gap:10px}body.home .title h1 br{display:none}body.home .title .sub{font-size:10px;padding:2px 8px}body.home .grid{gap:7px}body.home .big{padding:8px 10px;gap:9px}body.home .big b{font-size:14px}body.home .big span{font-size:11px}.ic{width:36px;height:36px;font-size:19px}body.home .row2{margin-top:7px}body.home .row2 .note{display:none}body.home .row2 .btn{font-size:12px;padding:6px 12px}table.keys{font-size:11px}table.keys td{padding:2px 5px}
  .troph .glb.g1 .sph{width:80px;height:80px}.troph .glb.g1 .ped{width:52px;height:24px}.troph .glb.g2 .sph{width:56px;height:56px}.troph .glb.g2 .ped{width:36px;height:18px}.troph .thn{font-size:20px;margin:2px}.troph .th1{font-size:14px}.troph .medals span{padding:3px 9px;font-size:12px}.troph .grade{padding:3px 16px}.troph .grade b{font-size:28px}}
 #mgrTech{margin-top:8px;background:linear-gradient(90deg,#ffd200,#ffb000);color:#111;padding:8px 12px;border-left:6px solid #e4002b;font-size:clamp(13px,1.8vw,15px);box-shadow:0 3px 12px rgba(0,0,0,.35)}
@@ -295,8 +296,8 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
 #hr{position:absolute;left:calc(10px + var(--sl));bottom:calc(12px + var(--sb));font-weight:800;font-style:italic;font-size:clamp(16px,2.6vw,22px);background:rgba(5,12,40,.75);padding:3px 12px}
 .pv{position:absolute;inset:0;overflow:hidden}
 #hud.split #pv0{right:50%}#hud.split #pv1{left:50%}#hud.split #pv1{border-left:3px solid #fff}
-#hud.split #pv1 #map,#hud.split #pv1 #ticker,#hud.split #wx{display:none}#hud.split #pv0 #map{top:42%}
-#hud.split #board{width:min(46%,230px);font-size:12px}#hud.split #lower{width:min(50%,250px)}#hud.split #me{font-size:13px}#hud.split #gauges{font-size:10px}#hud.split #spd{font-size:18px}#hud.split #rec{left:10px;transform:none;bottom:calc(118px + var(--sb));font-size:12px}#hud.split #big{font-size:44px}#hud.split #lapbar{font-size:15px}#hud.split #ev{font-size:11px}
+#hud.split #pv1 #map,#hud.split #pv1 #ticker,#hud.split #wx{display:none}#hud.split #pv0 #map{top:78px;transform:none;width:clamp(80px,12vw,130px);height:clamp(58px,9vw,96px)}
+#hud.split #board{width:min(46%,230px);font-size:12px;top:calc(76px + var(--st,0px))}#hud.split #board .rk-row:nth-child(n+5){display:none}#hud.split #lower{width:min(50%,250px)}#hud.split #me{font-size:13px}#hud.split #gauges{font-size:10px}#hud.split #spd{font-size:18px}#hud.split #rec{left:10px;transform:none;bottom:calc(118px + var(--sb));font-size:12px}#hud.split #big{font-size:44px}#hud.split #lapbar{font-size:15px}#hud.split #ev{font-size:11px}
 #hud.split #push{width:72px;height:72px;font-size:12px}#hud.split #tuck{width:56px;height:56px;font-size:10px;right:calc(clamp(52px,8vw,64px) + 30px + 72px + 10px)}
 #hud.split #fire{width:78px;height:78px}#hud.split #breath{width:56px;height:56px;right:110px}#hud.split #eff{height:min(36vh,200px)}#hud.split #sboard{width:min(62%,240px)}
 .ptag{position:absolute;right:calc(10px + var(--sr));bottom:calc(min(44vh,260px) + 34px);display:none;font-weight:800;font-style:italic;background:#e4002b;padding:2px 10px;font-size:16px}
@@ -505,7 +506,7 @@ const FMT={
 };
 const PTS=[90,75,60,50,45,40,36,34,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const DIST={court:.33,moyen:.6,reel:1};
-const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'glb',style:'real',trib:'on',map:'on'};
+const OPT_DEF={vol:80,gfx:'haute',dir:'on',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'classic',style:'toon',trib:'on',map:'on'};
 let OPT=Object.assign({},OPT_DEF,store.get('bia_opts',{}));
 
 /* ---------------------------- AUDIO ---------------------------- */
@@ -1373,7 +1374,7 @@ function initShow(){if(SHOW.scene)return;const sc=new THREE.Scene();
  const cam=new THREE.PerspectiveCamera(32,1,.1,200);Object.assign(SHOW,{scene:sc,cam,flag,base:fg.attributes.position.array.slice(),snow:sn,tex:{}})}
 function showFlagTex(nat){if(!SHOW.tex[nat])SHOW.tex[nat]=canvasTex(480,300,(g,w,h)=>flagDraw(g,nat,w,h));return SHOW.tex[nat]}
 function showAthlete(a,dir){initShow();const fake={ath:a,bib:ROSTER[a.g].indexOf(a)+1,yellow:false,phase:'ski',speed:4.4,pushing:true,tuck:false,slope:0,anim:0,effEff:.62,type:'S'};
- const m=buildHi(fake),holder=new THREE.Group();holder.add(m);SHOW.scene.add(holder);
+ const m=buildHi(fake),holder=new THREE.Group();holder.add(m);SHOW.scene.add(holder);if(TOON.on)toonify(SHOW.scene);
  if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
  SHOW.mode='ath';SHOW.cur={g:holder,BU:m.userData,J:m.userData.J,r:fake,t:0,dir:dir||0,kind:'ath'};SHOW.flag.material.map=showFlagTex(a.nat);SHOW.flag.material.needsUpdate=true;SHOW.fade=0}
 function showClear(){SHOW.on=false;for(const k of['cur','old'])if(SHOW[k]){SHOW.scene.remove(SHOW[k].g);disposeDeep(SHOW[k].g);SHOW[k]=null}$('#menu').classList.remove('car-on')}
@@ -1431,7 +1432,7 @@ function circuitModel(v){const T=makeTrack(v),st=trackStats(T),g=new THREE.Group
  // quelques sapins
  const R=rng32(v.seed+5),tr=new THREE.ConeGeometry(.07,.26,6);tr.translate(0,.13,0);const tm=new THREE.MeshLambertMaterial({color:0x1e4a32});for(let i=0;i<70;i++){const a=R()*6.28,r=.6+R()*2.4,x=Math.cos(a)*r,z=Math.sin(a)*r;let ok=true;for(const p of pts)if((p.x-x)**2+(p.z-z)**2<.06){ok=false;break}if(!ok)continue;const t=new THREE.Mesh(tr,tm);t.position.set(x,0,z);t.scale.setScalar(.7+R()*.8);g.add(t)}
  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,T,st}}
-function showCircuit(v,dir){initShow();const m=circuitModel(v),holder=new THREE.Group();holder.add(m.g);SHOW.scene.add(holder);
+function showCircuit(v,dir){initShow();const m=circuitModel(v),holder=new THREE.Group();holder.add(m.g);SHOW.scene.add(holder);if(TOON.on)toonify(SHOW.scene);
  if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
  SHOW.mode='circuit';SHOW.cur={g:holder,t:0,dir:dir||0,kind:'cir',v};SHOW.flag.material.map=showFlagTex(v.cc);SHOW.flag.material.needsUpdate=true;return m}
 const RECK=(f,g)=>`${f}_${g}_${OPT.dist}`;
@@ -1472,7 +1473,7 @@ function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classLi
  <button class="big" data-act="mode" data-v="cdm"><i class="ic c4">🏆</i><div class="btxt"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></div></button>
  <button class="big" data-act="mgrMenu"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
  <button class="big" data-act="opts"><i class="ic c6">⚙️</i><div class="btxt"><b>Options</b><span>Météo, jour/nuit, vent, vue, son, style</span></div></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v9.0</span></div>`)}
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v9.1</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
