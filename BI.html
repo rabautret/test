@@ -165,7 +165,7 @@ body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
 /* accueil chaleureux */
 #chalet{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;pointer-events:none}
 #chalet svg{position:absolute;inset:0;width:100%;height:100%}
-body.home #chalet{display:block}body.home #menu{background:linear-gradient(180deg,rgba(10,14,40,.25),rgba(10,14,40,.05) 45%,rgba(10,14,40,.35));z-index:2}
+body.themed #chalet{display:block}body:has(#menu.car-on) #chalet,body.playing #chalet{display:none!important}body.themed #menu{background:linear-gradient(180deg,rgba(10,14,40,.25),rgba(10,14,40,.05) 45%,rgba(10,14,40,.35));z-index:2}
 #chalet .st{animation:tw 3s ease-in-out infinite alternate}@keyframes tw{from{opacity:.25}to{opacity:1}}
 #chalet .wn{animation:flick 5s ease-in-out infinite}@keyframes flick{0%,100%{opacity:1}50%{opacity:.82}53%{opacity:.95}}
 #chalet .sm{animation:smoke 4s linear infinite;opacity:0}@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:.7}100%{transform:translate(18px,-90px) scale(2.4);opacity:0}}
@@ -189,6 +189,31 @@ body.home .big>*{transform:none}body.home .big b{font-size:clamp(15px,1.65vw,21p
 body.home .row2 .btn{border-radius:14px;background:rgba(255,255,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.4)}
 body.home .note{text-shadow:0 1px 3px rgba(0,0,0,.5)}
 .ver{opacity:.6;font-size:11px;margin-left:auto}
+/* écrans à onglets (pas de défilement de page) */
+#menu:has(.scr){overflow:hidden;padding-top:10px;padding-bottom:calc(8px + var(--sb))}
+.scr{display:flex;flex-direction:column;height:calc(100dvh - 20px - var(--sb));max-width:1060px;margin:0 auto}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex-shrink:0}.shd .bar{margin:0}
+.shr{font-size:clamp(11px,1.6vw,14px);font-weight:700;background:rgba(10,16,48,.55);padding:4px 10px;border-radius:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.stabs{display:flex;gap:6px;margin:8px 0;overflow-x:auto;flex-shrink:0;scrollbar-width:none}.stabs::-webkit-scrollbar{display:none}
+.stab{padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:800;font-style:italic;text-transform:uppercase;white-space:nowrap;font-size:clamp(12px,1.7vw,15px);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.stab.on{background:#fff;color:#0b1020;box-shadow:0 0 0 2px rgba(255,210,122,.8)}
+.sbd{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sft{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:8px;flex-shrink:0}.sft .btn{font-size:clamp(13px,1.8vw,18px);padding:9px 16px}
+.g2c{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.lbl{font-weight:800;font-style:italic;text-transform:uppercase;font-size:.85em;opacity:.9}
+.calg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.calg span{background:rgba(10,16,48,.55);border:1px solid rgba(255,255,255,.25);padding:5px 8px;border-radius:10px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calg span.done{opacity:.55}.calg span.cur{background:#ffd200;color:#111;font-weight:800}
+body.themed .panel{background:rgba(10,16,48,.58);border:1px solid rgba(255,255,255,.22);border-left:4px solid #ffb44a;border-radius:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.themed .bar{border-radius:10px 0 0 10px}
+body.themed .chip{border-radius:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)}body.themed .chip.on{background:#fff;color:#0b1020;border-color:#ffd27a}
+body.themed .btn{border-radius:12px;transform:none}body.themed .btn>*{transform:none}body.themed .btn.ghost{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.themed .btn.pri{background:linear-gradient(135deg,#ff9a3c,#e4002b);color:#fff;box-shadow:0 4px 14px rgba(228,0,43,.4)}
+body.themed table.res tr{background:rgba(255,255,255,.9)}body.themed table.res tr.hd{background:transparent}body.themed table.res tr.me{background:#ffe9a8}
+body.themed .big:not(.ic){border-radius:16px}
+@media (max-height:520px),(pointer:coarse) and (max-height:640px){.scr{height:calc(100dvh - 14px - var(--sb))}#menu:has(.scr){padding-top:6px}.shd .bar{font-size:14px;padding:3px 26px 3px 10px}.stabs{margin:5px 0}.stab{padding:5px 10px;font-size:11px}
+ .sft{padding-top:5px}.sft .btn{font-size:12px;padding:6px 12px}body.themed .chip{padding:4px 9px;font-size:11px}.panel{padding:7px 10px}.panel .note,.note{font-size:11.5px}table.res{font-size:11.5px}table.res td,table.res th{padding:1px 6px}.optrow{grid-template-columns:110px 1fr;padding:3px 0}.optrow label{font-size:12px}
+ .calg{grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:4px}.calg span{font-size:11px;padding:3px 6px}.shr{font-size:10.5px;padding:2px 8px}#mgrTech{font-size:11px}
+ body.home .title{margin:0 0 6px}body.home .title h1{font-size:30px;display:flex;gap:10px}body.home .title h1 br{display:none}body.home .title .sub{font-size:10px;padding:2px 8px}body.home .grid{gap:7px}body.home .big{padding:8px 10px;gap:9px}body.home .big b{font-size:14px}body.home .big span{font-size:11px}.ic{width:36px;height:36px;font-size:19px}body.home .row2{margin-top:7px}body.home .row2 .note{display:none}body.home .row2 .btn{font-size:12px;padding:6px 12px}table.keys{font-size:11px}table.keys td{padding:2px 5px}
+ .troph .glb.g1 .sph{width:80px;height:80px}.troph .glb.g1 .ped{width:52px;height:24px}.troph .glb.g2 .sph{width:56px;height:56px}.troph .glb.g2 .ped{width:36px;height:18px}.troph .thn{font-size:20px;margin:2px}.troph .th1{font-size:14px}.troph .medals span{padding:3px 9px;font-size:12px}.troph .grade{padding:3px 16px}.troph .grade b{font-size:28px}}
 #mgrTech{margin-top:8px;background:linear-gradient(90deg,#ffd200,#ffb000);color:#111;padding:8px 12px;border-left:6px solid #e4002b;font-size:clamp(13px,1.8vw,15px);box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #mgrTech .tchd{font-weight:800;font-style:italic;text-transform:uppercase;font-size:.85em;margin-bottom:2px}
 #mgrTech .tcok{margin-top:4px;font-weight:800;font-size:.9em}#mgrTech .tcok.ok{color:#0a6b2e}#mgrTech .tcok.ko{color:#b00020}
@@ -1434,7 +1459,9 @@ function cirPanel(v,i,m){const T=m.T,st=m.st,fk=G.mode==='train'?'SPR':G.fmt,f=F
  fetchWeather(v).then(w=>{const el=$('#cirWx');if(!el||G.venue!==v.id)return;el.innerHTML=w.ok?`${COND_LBL[codeCond(w.code,w.cloud,w.temp)]} · ${Math.round(w.temp)}°C · 💨 ${(w.wind).toFixed(1)} m/s · ${w.isDay?'🌞 jour':'🌙 nuit'} · ${w.time.slice(11,16)} sur place`:'Météo indisponible (hors ligne)'})}
 
 /* ---------------------------- MENUS ---------------------------- */
-function menu(html){if(SHOW.on)showClear();document.body.classList.toggle('home',!!G.homeNow);G.homeNow=false;$('#menuBody').innerHTML=html;$('#menu').classList.remove('hidden');$('#menu').scrollTop=0}
+// écran tenant sur l'écran du téléphone : en-tête, onglets, contenu, boutons toujours visibles
+function scr(o){return`<div class="scr"><div class="shd"><div class="bar">${o.title}</div>${o.right?`<div class="shr">${o.right}</div>`:''}</div>${o.tabs?`<div class="stabs">${o.tabs.map(([k,n])=>`<button class="stab ${o.cur===k?'on':''}" data-act="${o.act}" data-v="${k}">${n}</button>`).join('')}</div>`:''}<div class="sbd">${o.body}</div><div class="sft">${o.foot}</div></div>`}
+function menu(html){if(SHOW.on)showClear();document.body.classList.add('themed');document.body.classList.toggle('home',!!G.homeNow);G.homeNow=false;chaletInit();$('#menuBody').innerHTML=html;$('#menu').classList.remove('hidden');$('#menu').scrollTop=0}
 const statBar=(l,v)=>`<div class="stat"><span>${l}</span><i><u style="width:${(v-70)/30*100}%"></u></i><b>${v}</b></div>`;
 function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classList.remove('playing');$('#hud').classList.add('hidden');
  const s=G.season;menu(`<div class="title"><h1>BIATHLON<br><em>LIVE</em></h1><div class="sub">Coupe du monde 2026-27 • en direct</div></div>
@@ -1445,7 +1472,7 @@ function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classLi
  <button class="big" data-act="mode" data-v="cdm"><i class="ic c4">🏆</i><div class="btxt"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></div></button>
  <button class="big" data-act="mgrMenu"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
  <button class="big" data-act="opts"><i class="ic c6">⚙️</i><div class="btxt"><b>Options</b><span>Météo, jour/nuit, vent, vue, son, style</span></div></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v8.8</span></div>`)}
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v9.0</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
@@ -1482,44 +1509,30 @@ ${OPT.dir==='on'?`<tr><td>Diriger (trajectoire libre)</td><td>${K_('←')}${K_('
 <tr><td>Manettes</td><td colspan="2">1 manette → joueur 2 (J1 au clavier) · 2 manettes → une par joueur</td></tr></table>
 <p class="note">Trajectoire libre (Options) : tu choisis ta ligne entre les plots bleus. Toucher les plots freine, et un adversaire juste devant toi te bloque : décale-toi pour le doubler. Sans poussée, le skieur glisse puis s'arrête (il descend seul les pentes). Accroupi : moins de prise au vent, plus de vitesse en descente et un peu d'énergie récupérée, mais tu ne pousses plus — à éviter en montée.</p>`;
 function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">${arr.map(([v,l])=>`<button class="chip ${OPT[k]===v?'on':''}" data-act="opt" data-k="${k}" data-v="${v}" data-b="${back||'home'}">${l}</button>`).join('')}</div>`;
- menu(`<div class="bar">Options</div><div class="panel">
- <div class="optrow"><label>Météo</label>${sel('meteo',[['auto','Auto (réelle)'],['soleil','Soleil'],['nuageux','Nuageux'],['neige','Neige'],['brouillard','Brouillard']])}</div>
- <div class="optrow"><label>Jour / nuit</label>${sel('moment',[['auto','Auto (heure sur place)'],['jour','Jour'],['nuit','Nuit']])}</div>
- <div class="optrow"><label>Vent au tir</label>${sel('vent',[['auto','Auto (réel)'],['alea','Aléatoire'],['aucun','Aucun']])}</div>
- <div class="optrow"><label>Style graphique</label>${sel('style',[['real','Réaliste'],['toon','Cartoon']])}</div>
- <div class="optrow"><label>Biathlète 3D</label>${sel('model',[['glb','Modèle GLB'+(XB.state==='fail'?' (fichier absent)':'')],['classic','Classique']])}</div>
- <div class="optrow"><label>Trajectoire</label>${sel('dir',[['off','Automatique'],['on','Libre (je dirige)']])}</div>
- <div class="optrow"><label>Vue</label>${sel('vue',[['chase','Derrière'],['fp','1re personne'],['tele','Téléobjectif TV'],['tv','Réalisation TV']])}</div>
- <div class="optrow"><label>Graphismes</label>${sel('gfx',[['basse','Basse'],['moyenne','Moyenne'],['haute','Haute']])}</div>
- <div class="optrow"><label>Distance</label>${sel('dist',[['court','Courte'],['moyen','Moyenne'],['reel','Réelle']])}</div>
- <div class="optrow"><label>Adversaires</label>${sel('diff',[['facile','Facile'],['normal','Normal'],['elite','Élite']])}</div>
- <div class="optrow"><label>Aide au tir</label>${sel('aide',[['train','Entraînement'],['tous','Toujours'],['non','Jamais']])}</div>
- <div class="optrow"><label>Son</label><div class="tabs" style="margin:0;align-items:center">${sel('son',[['on','Oui'],['off','Non']])}<input type="range" min="0" max="100" value="${OPT.vol??80}" id="volR" style="width:140px;margin-left:10px;touch-action:pan-x"><button class="chip" data-act="testSon">🔊 Tester le son</button></div></div>
- <div class="optrow"><label>Son des tribunes</label>${sel('trib',[['on','Oui'],['off','Non']])}</div>
- <div class="bar" style="margin-top:12px">Commandes</div>${CTRL_HTML()}<p class="note">« Auto » utilise la météo, le vent et l'heure réels sur le lieu de l'étape (Open-Meteo). Hors connexion, le jeu passe en aléatoire.</p></div>
- <div class="row2"><button class="btn pri" data-act="${back||'home'}"><span>OK</span></button></div>`)}
-async function brief(){const v=VEN(G.venue),k=G.mode==='train'?G.trainType:G.fmt;const a=ROSTER[G.gender].find(x=>x.id===G.athId);
- menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${FMT[k].name}</div><div class="panel"><div class="nm" style="font-size:22px;font-weight:800;font-style:italic">${G.mode==='duo'?'J1 · ':''}${flag(a.nat)} ${a.first} ${a.last}${G.mode==='duo'?(()=>{const b=ROSTER[G.gender].find(x=>x.id===G.athId2);return` &nbsp; J2 · ${flag(b.nat)} ${b.first} ${b.last}`})():''}</div>
- ${k.startsWith('TR')?'':`<p class="note">${rulesTxt(k,G.gender)}</p>`}<div class="wxline" id="wxl"><span>Chargement de la météo…</span></div></div>
- <div class="panel note" style="margin-top:10px"><b>Ski :</b> maintiens POUSSER (↑) pour avancer — sinon le skieur glisse puis s'arrête. Règle l'intensité avec le curseur EFFORT (←/→). En descente, ACCROUPI (↓) fait gagner de la vitesse et un peu d'énergie. La bande <b style="color:#1fd17a">verte</b> est ta zone de récupération : tu y regagnes de l'énergie. Au-dessus (rouge), tu vas plus vite mais tu brûles ton énergie ; à énergie basse, ton effort maximal baisse (zone hachurée). <br>
- <b>Tir :</b> fais glisser le doigt (ou flèches) pour centrer la cible noire dans l'anneau, tiens compte du vent, puis TIR (Espace ou N). SOUFFLE (Maj) stabilise quelques secondes. Plus tu arrives essoufflé, plus le guidon bouge.
- ${G.mode==='duo'?'<br><b>À deux :</b> J1 à gauche (Z/W pousser, S accroupi, Q/A–D, R/F effort, Espace ou N tir, Maj souffle, C caméra, V caméra arrière) · J2 à droite (flèches, +/− effort, Entrée ou 0 du pavé num. tir, Maj droite souffle, K caméra, L caméra arrière). Avec une seule manette : elle pilote J2 ; avec deux : manette 1 → J1, manette 2 → J2. Sur tablette, chaque joueur a ses boutons dans sa moitié.':''}</div>
- <div class="row2"><button class="btn ghost" data-act="${G.mode==='cdm'?'cdm':'cirOpen'}"><span>Retour</span></button><button class="btn ghost" data-act="opts" data-b="brief"><span>Options</span></button>
- ${G.mode==='cdm'?'<button class="btn ghost" data-act="simrace"><span>Simuler la course</span></button>':''}<button class="btn pri" data-act="go" id="goBtn" disabled style="opacity:.5"><span>Départ</span></button></div>`);
- G.cond=await resolveConditions(v);if(G.state!=='menu')return;const c=G.cond;const ws=c.wind.spd,dirs=['N','NE','E','SE','S','SO','O','NO'][Math.round(c.wind.dir/45)%8];
- const el=$('#wxl');if(el)el.innerHTML=`<span>${COND_LBL[c.cond]} · ${c.src.meteo}</span><span>${c.night?'🌙 Nuit':'🌞 Jour'}${c.local?' · '+c.local+' sur place':''} · ${c.src.moment}</span><span>🌡️ ${Math.round(c.temp)}°C</span><span>💨 ${ws.toFixed(1)} m/s ${dirs} · ${c.src.vent}</span>`;
+ G.optBack=back||'home';const t=G.optTab||'course',row=(l,h)=>`<div class="optrow"><label>${l}</label>${h}</div>`;let body='';
+ if(t==='course')body=row('Météo',sel('meteo',[['auto','Auto (réelle)'],['soleil','Soleil'],['nuageux','Nuageux'],['neige','Neige'],['brouillard','Brouillard']]))+row('Jour / nuit',sel('moment',[['auto','Auto'],['jour','Jour'],['nuit','Nuit']]))+row('Vent au tir',sel('vent',[['auto','Auto (réel)'],['alea','Aléatoire'],['aucun','Aucun']]))+row('Distance',sel('dist',[['court','Courte'],['moyen','Moyenne'],['reel','Réelle']]))+row('Adversaires',sel('diff',[['facile','Facile'],['normal','Normal'],['elite','Élite']]))+row('Aide au tir',sel('aide',[['train','Entraînement'],['tous','Toujours'],['non','Jamais']]));
+ else if(t==='aff')body=row('Style',sel('style',[['real','Réaliste'],['toon','Cartoon']]))+row('Biathlète 3D',sel('model',[['glb','Modèle GLB'+(XB.state==='fail'?' (absent)':'')],['classic','Classique']]))+row('Vue',sel('vue',[['chase','Derrière'],['fp','1re pers.'],['tele','Télé'],['tv','Réalisation TV']]))+row('Graphismes',sel('gfx',[['basse','Basse'],['moyenne','Moyenne'],['haute','Haute']]))+row('Trajectoire',sel('dir',[['off','Automatique'],['on','Libre']]))+row('Carte',sel('map',[['on','Affichée'],['off','Masquée']]));
+ else if(t==='son')body=row('Son',`<div class="tabs" style="margin:0;align-items:center">${sel('son',[['on','Oui'],['off','Non']])}<input type="range" min="0" max="100" value="${OPT.vol??80}" id="volR" style="width:140px;margin-left:10px;touch-action:pan-x"></div>`)+row('Tribunes',sel('trib',[['on','Oui'],['off','Non']]))+row('Essai',`<button class="chip" data-act="testSon">🔊 Tester le son</button>`);
+ else body=CTRL_HTML()+`<p class="note">« Auto » : météo, vent et heure réels sur le lieu de l'étape (hors connexion : aléatoire).</p>`;
+ menu(scr({title:'⚙️ Options',tabs:[['course','🌦️ Course'],['aff','🖥️ Affichage'],['son','🔊 Son'],['cmd','🎮 Commandes']],cur:t,act:'optTab',body:`<div class="panel">${body}</div>`,foot:`<button class="btn pri" data-act="${back||'home'}"><span>OK</span></button>`}));}
+async function brief(keep){const v=VEN(G.venue),k=G.mode==='train'?G.trainType:G.fmt;const a=ROSTER[G.gender].find(x=>x.id===G.athId);const t=G.briefTab||'info';
+ const who=`${G.mode==='duo'?'J1 · ':''}${flag(a.nat)} ${a.first} ${a.last}${G.mode==='duo'?(()=>{const b=ROSTER[G.gender].find(x=>x.id===G.athId2);return` &nbsp; J2 · ${flag(b.nat)} ${b.first} ${b.last}`})():''}`;
+ const body=t==='info'?`<div class="panel"><div class="nm" style="font-size:clamp(17px,2.6vw,22px);font-weight:800;font-style:italic">${who}</div>${k.startsWith('TR')?'':`<p class="note">${rulesTxt(k,G.gender)}</p>`}<div class="wxline" id="wxl"><span>Chargement de la météo…</span></div></div>`
+  :`<div class="panel note"><b>Ski :</b> maintiens POUSSER (↑) pour avancer. Règle l'intensité avec EFFORT (←/→). En descente, ACCROUPI (↓). La bande <b style="color:#1fd17a">verte</b> = récupération ; au-dessus (rouge) tu vas plus vite mais tu brûles ton énergie.<br><b>Tir :</b> glisse le doigt (ou flèches) pour centrer la cible, tiens compte du vent, puis TIR (Espace ou N). SOUFFLE (Maj) stabilise.${G.mode==='duo'?'<br><b>À deux :</b> J1 à gauche (Z/W, S, Q/A–D, R/F, Espace/N, Maj, C, V) · J2 à droite (flèches, +/−, Entrée/0, Maj droite, K, L). Manettes : 1 → J1, 2 → J2.':''}</div>`;
+ menu(scr({title:`${flag(v.cc)} ${v.name} · ${FMT[k].name}`,tabs:[['info','📋 Course'],['aide','❓ Aide']],cur:t,act:'briefTab',body,
+  foot:`<button class="btn ghost" data-act="${G.mode==='cdm'?'cdm':'cirOpen'}"><span>Retour</span></button><button class="btn ghost" data-act="opts" data-b="brief"><span>Options</span></button>${G.mode==='cdm'?'<button class="btn ghost" data-act="simrace"><span>Simuler</span></button>':''}<button class="btn pri" data-act="go" id="goBtn" disabled style="opacity:.5"><span>Départ</span></button>`}));
+ const key=v.id+'|'+k+'|'+G.mode;if(!(keep&&G.cond&&G.briefKey===key)){G.cond=await resolveConditions(v);G.briefKey=key}if(G.state!=='menu')return;const c=G.cond;const ws=c.wind.spd,dirs=['N','NE','E','SE','S','SO','O','NO'][Math.round(c.wind.dir/45)%8];
+ const el=$('#wxl');if(el)el.innerHTML=`<span>${COND_LBL[c.cond]} · ${c.src.meteo}</span><span>${c.night?'🌙 Nuit':'🌞 Jour'}${c.local?' · '+c.local+' sur place':''}</span><span>🌡️ ${Math.round(c.temp)}°C</span><span>💨 ${ws.toFixed(1)} m/s ${dirs}</span>`;
  const b=$('#goBtn');if(b){b.disabled=false;b.style.opacity=1}}
 // --- Coupe du monde ---
 function newSeason(){const cal=[];VENUES.forEach((v,i)=>v.races.forEach(f=>cal.push({st:i,fmt:f})));G.season={gender:G.gender,athId:G.athId,cal,idx:0,pts:{},sprint:{},hist:[]};store.set('bia_season',G.season)}
 function standings(s){return ROSTER[s.gender].map(a=>({a,p:s.pts[a.id]||0})).sort((x,y)=>y.p-x.p)}
 function cdm(){const s=G.season;if(!s){athletes('cdmStart');return}
- const st=standings(s),cur=s.cal[s.idx];
- menu(`<div class="bar">Coupe du monde 2026-27 · ${s.gender==='M'?'Hommes':'Femmes'}</div>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px"><div><div class="panel note">${VENUES.map((v,i)=>{const rs=s.cal.map((c,j)=>({c,j})).filter(x=>x.c.st===i);return`<div style="display:flex;justify-content:space-between;padding:3px 0;${cur&&cur.st===i?'color:#ffe27a;font-weight:800':''}"><span>${flag(v.cc)} ${v.name}</span><span>${rs.map(x=>`<span style="opacity:${x.j<s.idx?.5:1}">${x.c.fmt==='SPR'?'SP':x.c.fmt==='PUR'?'PU':x.c.fmt==='IND'?'IN':'MS'}${x.j<s.idx?'✓':''}</span>`).join(' ')}</span></div>`}).join('')}</div></div>
- <div><table class="res"><tr class="hd"><th></th><th>Classement général</th><th></th><th>Pts</th></tr>${st.slice(0,12).map((x,i)=>`<tr class="${x.a.id===s.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}
- ${(()=>{const i=st.findIndex(x=>x.a.id===s.athId);return i>=12?`<tr class="me"><td class="rk">${i+1}</td><td class="nmc">${flag(st[i].a.nat)} ${st[i].a.last}</td><td>${st[i].a.nat}</td><td class="t">${st[i].p}</td></tr>`:''})()}</table></div></div>
- <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="cdmReset"><span>Nouvelle saison</span></button>
- ${cur?`<button class="btn pri" data-act="cdmNext"><span>${VENUES[cur.st].name} · ${FMT[cur.fmt].name}</span></button>`:'<span class="bar" style="margin:0">Saison terminée !</span>'}</div>`)}
+ const st=standings(s),cur=s.cal[s.idx],t=G.cdmTab||'cls',me=st.findIndex(x=>x.a.id===s.athId);
+ const body=t==='cls'?`<table class="res"><tr class="hd"><th></th><th>Classement général</th><th></th><th>Pts</th></tr>${st.slice(0,10).map((x,i)=>`<tr class="${x.a.id===s.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}${me>=10?`<tr class="me"><td class="rk">${me+1}</td><td class="nmc">${flag(st[me].a.nat)} ${st[me].a.last}</td><td>${st[me].a.nat}</td><td class="t">${st[me].p}</td></tr>`:''}</table>`
+  :`<div class="calg">${s.cal.map((c,j)=>`<span class="${j<s.idx?'done':j===s.idx?'cur':''}">${flag(VENUES[c.st].cc)} ${VENUES[c.st].name.split(' ')[0]} <b>${fmtShort(c.fmt)}</b>${j<s.idx&&s.hist[j]&&s.hist[j].rank?` · ${s.hist[j].rank}e`:''}</span>`).join('')}</div>`;
+ menu(scr({title:`🏆 Coupe du monde · ${s.gender==='M'?'Hommes':'Femmes'}`,right:cur?`Course ${s.idx+1}/${s.cal.length} · ${VENUES[cur.st].name}`:'Saison terminée',tabs:[['cls','📊 Classement'],['cal','📅 Calendrier']],cur:t,act:'cdmTab',body,
+  foot:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="cdmReset"><span>Nouvelle saison</span></button>${cur?`<button class="btn pri" data-act="cdmNext"><span>${VENUES[cur.st].name} · ${FMT[cur.fmt].name}</span></button>`:''}`}))}
 function cdmCfg(){const s=G.season,c=s.cal[s.idx];const cfg={fmt:c.fmt,venue:VENUES[c.st].id,gender:s.gender,athId:s.athId};
  if(c.fmt==='PUR'){const sp=s.sprint[c.st];if(sp){cfg.gaps={};sp.forEach(x=>cfg.gaps[x.id]=x.gap)}}
  if(c.fmt==='MAS')cfg.standing=Object.assign({},s.pts);const st=standings(s);if(st[0].p>0)cfg.leaderId=st[0].a.id;return cfg}
@@ -1527,6 +1540,7 @@ function recordCdm(res){const s=G.season,c=s.cal[s.idx];res.forEach((x,i)=>{s.pt
  const me=res.find(x=>x.isPlayer||x.id===s.athId);s.hist.push({idx:s.idx,rank:me?me.rank:null});s.idx++;store.set('bia_season',s)}
 // --- délégation des clics ---
 const ACT={
+ optTab:v=>{G.optTab=v;optsPage(G.optBack)},briefTab:v=>{G.briefTab=v;brief(true)},cdmTab:v=>{G.cdmTab=v;cdm()},resTab:v=>{G.resTab=v;renderRes()},
  mgrHub:()=>{G.mode='mgr';mgrHub()},
  mgrMenu:()=>{G.mode='mgr';const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');return}const a=ROSTER[M.gender].find(x=>x.id===M.athId);
   menu(`<div class="bar">Manager</div><div class="grid g2">
@@ -1537,6 +1551,7 @@ const ACT={
  mgrObjOnly:()=>{menu(`<div class="bar">Manager · nouvel objectif</div><div class="grid g2">${Object.entries(OBJ).map(([k,n])=>`<button class="big" data-act="mgrSetObj" data-v="${k}"><b>${n}</b><span>${G.mgr.obj===k?'Objectif actuel':''}</span></button>`).join('')}</div><div class="row2"><button class="btn ghost" data-act="mgrMenu"><span>Retour</span></button></div>`)},
  mgrSetObj:v=>{G.mgr.obj=v;mgrSave();mgrHub()},
  mgrResetAsk:()=>{menu(`<div class="bar">Nouvelle carrière ?</div><div class="panel">La carrière actuelle (saison, points, trophées) sera effacée.</div><div class="row2"><button class="btn ghost" data-act="mgrMenu"><span>Annuler</span></button><button class="btn pri" data-act="mgrReset"><span>Oui, nouvelle carrière</span></button></div>`)},mgrPick:()=>mgrObjPick(),mgrCreate:v=>{mgrNew(v);mgrHub()},mgrReset:()=>{G.mgr=null;store.set('bia_mgr',null);G.mode='mgr';G.selFor=1;carousel('mgrPick')},
+ mgrTabH:v=>{G.mgr.htab=v;mgrSave();mgrHub()},
  mgrSet:(v,b)=>{const M=G.mgr,k=b.dataset.k;if(k==='skip')M.skip=v==='1';else M[k]=v;mgrSave();mgrHub()},mgrNextSeason:()=>mgrNextSeason(),mgrEndTab:()=>mgrEndTab(),mgrTroph:()=>mgrTrophies(),
  mgrGo:()=>{G.mode='mgr';startRace()},mgrSim:()=>{const cfg=mgrCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
  home,opts:(v,b)=>optsPage(b.dataset.b),fs:()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}},
@@ -1603,27 +1618,23 @@ async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');retu
  const c=M.cal[M.idx],v=VENUES[c.st],a=mgrAth(M.athId),s=M.st[M.athId],f=M.form[M.athId],stg=mgrStand(M,M.tab||'gen'),me=stg.findIndex(x=>x.a.id===M.athId);
  const canRun=!(c.fmt==='PUR'&&M.sprint[c.st]&&!M.sprint[c.st].some(x=>x.id===M.athId))&&!(c.fmt==='PUR'&&!M.sprint[c.st]);
  const rivals=mgrStand(M,'gen').filter(x=>x.a.id!==M.athId).slice(0,6);
- menu(`<div class="bar">Manager · saison ${M.year}-${String(M.year+1).slice(2)} · ${M.gender==='M'?'Hommes':'Femmes'} · course ${M.idx+1}/${M.cal.length}</div>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
- <div class="panel"><div style="font-size:20px;font-weight:800;font-style:italic">${flag(a.nat)} ${a.first} ${a.last} <small style="opacity:.7">${M.age[M.athId]} ans</small></div>
-  <p class="note" style="margin:6px 0">Objectif : <b>${OBJ[M.obj]}</b> · Général : <b>${me+1}e</b> (${M.pts[M.athId]||0} pts)</p>
-  <div class="note">Fraîcheur ${bar(f)} <b>${Math.round(f)} %</b>${f<40?' <b style="color:#ff4d5e">· risque de jour sans</b>':''}<br>Récupération : <b>${M.rec[M.athId]} %/jour</b>${M.last?`<br><small>Dernier bilan : course <b style="color:#ff8a95">${M.last.race}%</b> · entraînement <b>${M.last.train>0?'+':''}${M.last.train}%</b> · ${M.last.days} j de récup <b style="color:#7fe3a8">+${M.last.rec}%</b></small>`:''}<br>
-  Vitesse ${bar(s.spd,'#4f86ff')} ${s.spd.toFixed(0)} <small>(${a.spd} en forme du jour)</small><br>Précision ${bar(s.prec,'#ff4d5e')} ${s.prec.toFixed(0)} <small>(${a.prec})</small><br>Endurance ${bar(s.end,'#1fd17a')} ${s.end.toFixed(0)} <small>(${a.end})</small></div></div>
- <div class="panel"><div style="font-weight:800">Prochaine course : ${flag(v.cc)} ${v.name} · ${FMT[c.fmt].name}</div><div class="note" id="mgrWx">Prévision météo…</div>
-  <div class="note" style="margin-top:8px"><b>Entraînement de la semaine</b><div class="tabs" style="margin:4px 0">${Object.keys(TRAIN).map(k=>`<button class="chip ${M.train===k?'on':''}" data-act="mgrSet" data-k="train" data-v="${k}">${TRAIN[k]}</button>`).join('')}</div>
-  <small>Léger : +fraîcheur · Normal : petits progrès · Intense : progrès, mais fatigue</small></div>
-  <div id="mgrTech" style="display:none"></div>
-  <div class="note" style="margin-top:8px"><b>Fartage</b><div class="tabs" style="margin:4px 0">${Object.keys(WAX).map(k=>`<button class="chip ${M.wax===k?'on':''}" data-act="mgrSet" data-k="wax" data-v="${k}">${WAX[k]}</button>`).join('')}</div></div>
-  <div class="note" style="margin-top:8px"><b>Engagement</b><div class="tabs" style="margin:4px 0"><button class="chip ${!M.skip?'on':''}" data-act="mgrSet" data-k="skip" data-v="0" ${canRun?'':'disabled style="opacity:.4"'}>Il court</button><button class="chip ${M.skip||!canRun?'on':''}" data-act="mgrSet" data-k="skip" data-v="1">Repos (0 point)</button></div>${canRun?'':'<small>Non qualifié pour cette poursuite (absent du sprint).</small>'}</div></div>
- <div class="panel note"><b>Rivaux</b> (fraîcheur)<br>${rivals.map(x=>`${flag(x.a.nat)} ${x.a.last} ${bar(M.form[x.a.id])} ${Math.round(M.form[x.a.id])} %${M.rest.includes(x.a.id)?' <b style="color:#ffd200">repos</b>':''}`).join('<br>')}
-  ${M.rest.length?`<br><small>${M.rest.length} biathlète(s) au repos pour cette course</small>`:''}</div>
- <div><div class="tabs" style="margin:0 0 6px">${[['gen','Général'],...Object.entries(SPEC)].map(([k,n])=>`<button class="chip ${M.tab===k?'on':''}" data-act="mgrSet" data-k="tab" data-v="${k}">${n}</button>`).join('')}</div>
- <table class="res"><tr class="hd"><th></th><th>Classement</th><th></th><th>Pts</th></tr>${stg.slice(0,10).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}
- ${me>=10?`<tr class="me"><td class="rk">${me+1}</td><td class="nmc">${flag(a.nat)} ${a.last}</td><td>${a.nat}</td><td class="t">${stg[me].p}</td></tr>`:''}</table></div></div>
- <div class="panel note" style="margin-top:8px">${M.cal.map((x,j)=>`<span style="opacity:${j<M.idx?.5:1};${j===M.idx?'color:#ffe27a;font-weight:800':''}">${VENUES[x.st].name.split(' ')[0]} ${fmtShort(x.fmt)}${M.hist[j]?' '+(M.hist[j].rank?M.hist[j].rank+'e':'—'):''}</span>`).join(' · ')}</div>
- <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrResetAsk"><span>Nouvelle carrière</span></button>
- <button class="btn ghost" data-act="mgrSim" id="mgrSimB" disabled style="opacity:.5"><span>${M.skip||!canRun?'Course sans lui (simuler)':'Simuler la course'}</span></button>
- ${M.skip||!canRun?'':`<button class="btn pri" data-act="mgrGo" id="mgrGoB" disabled style="opacity:.5"><span>Course en direct</span></button>`}</div>`);
+ const t=M.htab||'prep',fc=f>70?'#1fd17a':f>45?'#ffd200':'#ff4d5e';let body='';
+ if(t==='prep')body=`<div class="g2c"><div class="panel">
+  <div class="lbl">🏋️ Entraînement de la semaine</div><div class="tabs" style="margin:4px 0">${Object.keys(TRAIN).map(k=>`<button class="chip ${M.train===k?'on':''}" data-act="mgrSet" data-k="train" data-v="${k}">${TRAIN[k]}</button>`).join('')}</div><small class="note">Léger +5 % fraîcheur · Normal petits progrès · Intense progrès mais −8 %</small>
+  <div class="lbl" style="margin-top:8px">🎽 Engagement</div><div class="tabs" style="margin:4px 0"><button class="chip ${!M.skip&&canRun?'on':''}" data-act="mgrSet" data-k="skip" data-v="0" ${canRun?'':'disabled style="opacity:.4"'}>Il court</button><button class="chip ${M.skip||!canRun?'on':''}" data-act="mgrSet" data-k="skip" data-v="1">Repos (0 pt, +6 %)</button></div>${canRun?'':'<small class="note">Non qualifié pour cette poursuite (absent du sprint).</small>'}</div>
+  <div class="panel"><div class="note" id="mgrWx">Prévision météo…</div><div id="mgrTech" style="display:none"></div>
+  <div class="lbl" style="margin-top:6px">🧴 Fartage</div><div class="tabs wax" style="margin:4px 0">${Object.keys(WAX).map(k=>`<button class="chip ${M.wax===k?'on':''}" data-act="mgrSet" data-k="wax" data-v="${k}">${{froid:'❄️ Froid',poly:'🌤️ Polyvalent',chaud:'💧 Chaud'}[k]}</button>`).join('')}</div></div></div>`;
+ else if(t==='ath')body=`<div class="g2c"><div class="panel note"><div style="font-size:clamp(15px,2.2vw,19px);font-weight:800;font-style:italic">${flag(a.nat)} ${a.first} ${a.last} <small style="opacity:.7">${M.age[M.athId]} ans</small></div>
+  Objectif : <b>${OBJ[M.obj]}</b> · Général : <b>${me+1}e</b> (${M.pts[M.athId]||0} pts)<br>Fraîcheur ${bar(f)} <b>${Math.round(f)} %</b>${f<40?' <b style="color:#ff4d5e">jour sans ?</b>':''} · Récup <b>${M.rec[M.athId]} %/j</b>
+  ${M.last?`<br><small>Dernier bilan : course <b style="color:#ff8a95">${M.last.race}%</b> · entraîn. <b>${M.last.train>0?'+':''}${M.last.train}%</b> · ${M.last.days} j <b style="color:#7fe3a8">+${M.last.rec}%</b></small>`:''}
+  <br>Vitesse ${bar(s.spd,'#4f86ff')} ${s.spd.toFixed(0)} <small>(${a.spd})</small><br>Précision ${bar(s.prec,'#ff4d5e')} ${s.prec.toFixed(0)} <small>(${a.prec})</small><br>Endurance ${bar(s.end,'#1fd17a')} ${s.end.toFixed(0)} <small>(${a.end})</small></div>
+  <div class="panel note"><div class="lbl">👀 Rivaux (fraîcheur)</div>${rivals.map(x=>`${flag(x.a.nat)} ${x.a.last} ${bar(M.form[x.a.id])} ${Math.round(M.form[x.a.id])} %${M.rest.includes(x.a.id)?' <b style="color:#ffd200">repos</b>':''}`).join('<br>')}${M.rest.length?`<br><small>${M.rest.length} biathlète(s) au repos pour cette course</small>`:''}</div></div>`;
+ else if(t==='cls')body=`<div class="tabs" style="margin:0 0 6px">${[['gen','Général'],...Object.entries(SPEC)].map(([k,n])=>`<button class="chip ${M.tab===k?'on':''}" data-act="mgrSet" data-k="tab" data-v="${k}">${n}</button>`).join('')}</div>
+  <table class="res"><tr class="hd"><th></th><th>Classement</th><th></th><th>Pts</th></tr>${stg.slice(0,10).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}${me>=10?`<tr class="me"><td class="rk">${me+1}</td><td class="nmc">${flag(a.nat)} ${a.last}</td><td>${a.nat}</td><td class="t">${stg[me].p}</td></tr>`:''}</table>`;
+ else body=`<div class="calg">${M.cal.map((x,j)=>`<span class="${j<M.idx?'done':j===M.idx?'cur':''}">${flag(VENUES[x.st].cc)} ${VENUES[x.st].name.split(' ')[0]} <b>${fmtShort(x.fmt)}</b>${M.hist[j]?' · '+(M.hist[j].rank?M.hist[j].rank+'e':'repos'):''}</span>`).join('')}</div>`;
+ menu(scr({title:`📋 ${a.last} · ${M.year}-${String(M.year+1).slice(2)}`,right:`<span class="hubr">${flag(v.cc)} <b>${v.name}</b> · ${FMT[c.fmt].name} · ${M.idx+1}/${M.cal.length} · <span style="color:${fc}">● ${Math.round(f)} %</span> · ${me+1}e</span>`,
+  tabs:[['prep','🧰 Préparation'],['ath','🏃 Athlète'],['cls','📊 Classements'],['cal','📅 Calendrier']],cur:t,act:'mgrTabH',body,
+  foot:`<button class="btn ghost" data-act="mgrMenu"><span>Carrière</span></button><button class="btn ghost" data-act="mgrSim" id="mgrSimB" disabled style="opacity:.5"><span>${M.skip||!canRun?'Simuler sans lui':'Simuler'}</span></button>${M.skip||!canRun?'':`<button class="btn pri" data-act="mgrGo" id="mgrGoB" disabled style="opacity:.5"><span>Course en direct</span></button>`}`}));
  if(!canRun&&!M.skip){M.skip=true;mgrSave()}
  G.venue=v.id;G.fmt=c.fmt;if(!(M.wx&&M.wx.idx===M.idx&&M.wx.year===M.year)){const cnd=await resolveConditions(v);if(G.state!=='menu'||G.mode!=='mgr')return;M.wx={idx:M.idx,year:M.year,c:cnd};mgrSave()}G.cond=M.wx.c;const cc=G.cond,best=waxBest(cc);
  const el=$('#mgrWx');if(el)el.innerHTML=`${COND_LBL[cc.cond]} · ${Math.round(cc.temp)} °C · vent ${cc.wind.spd.toFixed(1)} m/s · ${cc.night?'nuit':'jour'}`;
@@ -1637,7 +1648,7 @@ function mgrTrophies(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.i
  const medals=[];if(me<=3)medals.push([['🥇','🥈','🥉'][me-1],`${me}${me===1?'er':'e'} du classement général`]);if(wins)medals.push(['🏁',`${wins} victoire${wins>1?'s':''}`]);if(pods)medals.push(['🏅',`${pods} podium${pods>1?'s':''}`]);
  const goal={globe:1,top3:3,top10:10,top20:20}[M.obj],ok=me<=goal;
  const cab=(M.past||[]).flatMap(x=>(x.globes||[]).map(n=>`${x.year}-${String(x.year+1).slice(2)} · ${n}`));
- menu(`<div class="troph"><div class="conf">${gl.length?Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%10)*.25}s;background:${['#ffd200','#e4002b','#1f8bff','#fff','#1fd17a'][i%5]}"></i>`).join(''):''}</div>
+ menu(scr({title:'🏆 Fin de saison',body:`<div class="troph"><div class="conf">${gl.length?Array.from({length:40},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%10)*.25}s;background:${['#ffd200','#e4002b','#1f8bff','#fff','#1fd17a'][i%5]}"></i>`).join(''):''}</div>
  <div class="th1">Saison ${M.year}-${String(M.year+1).slice(2)} · Trophées</div>
  <div class="thn">${flag(a.nat)} ${a.first} ${a.last}</div>
  ${gl.length?`<div class="glbs">${gl.map((x,i)=>`<div class="gcard ${x.k==='gen'?'main':''}">${globeHTML(x.k==='gen',i)}<b>${x.name}</b><small>${x.sub} · ${x.pts} pts</small></div>`).join('')}</div>`
@@ -1645,18 +1656,18 @@ function mgrTrophies(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.i
  <div class="medals">${medals.map(m=>`<span><em>${m[0]}</em>${m[1]}</span>`).join('')}</div>
  <div class="grade ${ok?'ok':''}">Note de manager<b>${ok?(me<goal||gl.length?'A+':'A'):me<=goal*2?'B':'C'}</b><small>Objectif : ${OBJ[M.obj]} · ${ok?'atteint':'manqué'}</small></div>
  ${cab.length?`<div class="cab"><b>Vitrine de la carrière</b>${cab.map(c=>`<span>🏆 ${c}</span>`).join('')}</div>`:''}
- <div class="row2" style="justify-content:center"><button class="btn pri" data-act="mgrEndTab"><span>Voir les classements</span></button></div></div>`);
+ </div>`,foot:`<button class="btn pri" data-act="mgrEndTab"><span>Voir les classements</span></button>`}));
  if(gl.length){try{ac();audioInit();setTimeout(()=>playClip('perfect',1),600)}catch(e){}}}
 function mgrEnd(){if(!G.mgr.trophySeen){G.mgr.trophySeen=true;mgrSave();mgrTrophies();return}mgrEndTab()}
 function mgrEndTab(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.id===M.athId)+1,globes=[];if(g[0].a.id===M.athId)globes.push('Gros globe');
  for(const k in SPEC){const s=mgrStand(M,k);if(s[0].p>0&&s[0].a.id===M.athId)globes.push('Petit globe '+SPEC[k])}
  const goal={globe:1,top3:3,top10:10,top20:20}[M.obj],ok=me<=goal,note=ok?(me<goal||globes.length?'A+ · Objectif dépassé':'A · Objectif atteint'):me<=goal*2?'B · Presque':'C · Objectif manqué';
  const wins=M.hist.filter(h=>h.rank===1).length,pods=M.hist.filter(h=>h.rank&&h.rank<=3).length;
- menu(`<div class="bar">Fin de saison ${M.year}-${String(M.year+1).slice(2)}</div>
+ menu(scr({title:`Fin de saison ${M.year}-${String(M.year+1).slice(2)}`,body:`
  <div class="panel"><div style="font-size:22px;font-weight:800;font-style:italic">${me}e au général · ${M.pts[M.athId]||0} pts</div>
  <p class="note">Victoires : ${wins} · Podiums : ${pods} · ${globes.length?'🏆 '+globes.join(' · '):'Pas de globe cette saison'}<br>Note de manager : <b>${note}</b></p></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${[['gen','Gros globe'],...Object.entries(SPEC)].map(([k,n])=>{const s=mgrStand(M,k);return`<table class="res"><tr class="hd"><th></th><th>${k==='gen'?'Général':n}</th><th>Pts</th></tr>${s.filter(x=>x.p>0).slice(0,3).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td class="t">${x.p}</td></tr>`).join('')}</table>`}).join('')}</div>
- <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrTroph"><span>Trophées</span></button><button class="btn ghost" data-act="mgrResetAsk"><span>Nouvelle carrière</span></button><button class="btn pri" data-act="mgrNextSeason"><span>Saison suivante</span></button></div>`)}
+ `,foot:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrTroph"><span>Trophées</span></button><button class="btn ghost" data-act="mgrResetAsk"><span>Nouvelle carrière</span></button><button class="btn pri" data-act="mgrNextSeason"><span>Saison suivante</span></button>`}))}
 function mgrNextSeason(){const M=G.mgr,g=mgrStand(M,'gen');M.past.push({year:M.year,rank:g.findIndex(x=>x.a.id===M.athId)+1,pts:M.pts[M.athId]||0,globes:mgrGlobes(M).map(x=>x.name)});M.trophySeen=false;
  for(const a of ROSTER[M.gender]){const id=a.id,ag=M.age[id]+1,s=M.st[id],r=hash2(+id.slice(1),M.year,17);M.age[id]=ag;
   const d=ag<=25?1+r*2:ag<=31?(r-.5)*1.5:-(1+r*2);s.spd=clamp(s.spd+d,60,99);s.end=clamp(s.end+d*.7,60,99);s.prec=clamp(s.prec+(ag<=31?.5:-.3)*(.5+r),60,99);M.form[id]=100}
@@ -2069,11 +2080,13 @@ function showResults(res,cfg,sim){G.state='menu';document.body.classList.remove(
  if(f.shootOnly||cfg.fmt==='TRN'){const me=res[0];const tot=me.shots.length*5,miss=me.misses;menu(`<div class="bar">Entraînement · ${v.name}</div><div class="panel" style="font-size:20px;font-weight:700">Tir : ${tot-miss}/${tot} (${Math.round((tot-miss)/tot*100)}%) · détail ${me.shots.join('+')} fautes${cfg.fmt==='TRN'?` · temps ${fmtT(me.time)}`:''}</div><div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Recommencer</span></button></div>`);return}
  if(cdmMode)recordCdm(res);const mgrMode=G.mode==='mgr'&&cfg.mgr;if(mgrMode)mgrRecord(res,cfg);
  const HUs=cfg.athIds||[cfg.athId];let newRec=false;if(!sim&&!mgrMode)for(const id of HUs)newRec=saveRecord(res,Object.assign({},cfg,{athId:id}))||newRec;
- menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${f.name} ${f.km[cfg.gender]} km ${cfg.gender==='M'?'hommes':'femmes'} · Résultats${sim?' (simulés)':''}</div>${newRec?'<div class="bar" style="background:linear-gradient(90deg,#ffd200,#ff9d00);color:#111">🏆 Nouveau record perso sur ce circuit !</div>':''}
- <table class="res"><tr class="hd"><th></th><th>Nom</th><th></th><th>Tir</th><th style="text-align:right">Temps</th><th style="text-align:right">Écart</th>${cdmMode||mgrMode?'<th style="text-align:right">Pts</th>':''}</tr>
- ${res.map((x,i)=>`<tr class="${HUs.includes(x.id)?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${HUs.length>1&&HUs.includes(x.id)?`<span class="badge" style="background:#1d55d8">J${HUs.indexOf(x.id)+1}</span> `:''}${flag(x.ath.nat)} ${x.ath.last} <small style="font-weight:600;opacity:.6">${x.ath.first}</small></td><td>${x.ath.nat}</td><td class="mis">${x.misses} <small style="opacity:.6;color:#333">(${x.shots.join('+')})</small></td><td class="t">${fmtT(x.time)}</td><td class="t">${i?fmtGap(x.gap):''}</td>${cdmMode||mgrMode?`<td class="t">${PTS[i]||0}</td>`:''}</tr>`).join('')}</table>
- <div class="row2">${mgrMode?`<button class="btn pri" data-act="mgrHub"><span>Suite de la saison</span></button>`:cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
-
+ G.lastRes={res,cfg,sim,newRec,cdmMode,mgrMode};G.resTab='top';renderRes()}
+function renderRes(){const{res,cfg,sim,newRec,cdmMode,mgrMode}=G.lastRes,f=FMT[cfg.fmt],v=VEN(cfg.venue),HUs=cfg.athIds||[cfg.athId],t=G.resTab||'top';
+ let rows=res.map((x,i)=>({x,i}));if(t==='top'){const mine=rows.filter(o=>HUs.includes(o.x.id)&&o.i>=10);rows=rows.slice(0,10).concat(mine)}
+ const body=`${newRec?'<div class="bar" style="background:linear-gradient(90deg,#ffd200,#ff9d00);color:#111;margin-bottom:6px">🏆 Nouveau record perso sur ce circuit !</div>':''}<table class="res"><tr class="hd"><th></th><th>Nom</th><th></th><th>Tir</th><th style="text-align:right">Temps</th><th style="text-align:right">Écart</th>${cdmMode||mgrMode?'<th style="text-align:right">Pts</th>':''}</tr>
+ ${rows.map(({x,i})=>`<tr class="${HUs.includes(x.id)?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${HUs.length>1&&HUs.includes(x.id)?`<span class="badge" style="background:#1d55d8">J${HUs.indexOf(x.id)+1}</span> `:''}${flag(x.ath.nat)} ${x.ath.last}</td><td>${x.ath.nat}</td><td class="mis">${x.misses} <small style="opacity:.6;color:#333">(${x.shots.join('+')})</small></td><td class="t">${fmtT(x.time)}</td><td class="t">${i?fmtGap(x.gap):''}</td>${cdmMode||mgrMode?`<td class="t">${PTS[i]||0}</td>`:''}</tr>`).join('')}</table>`;
+ menu(scr({title:`${flag(v.cc)} ${v.name} · ${f.name} · Résultats${sim?' (simulés)':''}`,tabs:[['top','🏁 Top 10'],['all',`📋 Complet (${res.length})`]],cur:t,act:'resTab',body,
+  foot:mgrMode?`<button class="btn pri" data-act="mgrHub"><span>Suite de la saison</span></button>`:cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}))}
 /* ---------------------------- INIT ---------------------------- */
 initGL();loadXB();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});applyStyle(true);home();requestAnimationFrame(frame);
 // fix : texture IA partagée après chaque reconstruction du monde
