@@ -133,12 +133,12 @@ body.dir .steer{display:block}body.dir #map{top:96px;transform:none;width:clamp(
 #map{pointer-events:auto;cursor:pointer;transition:width .2s,height .2s;z-index:6}
 #map.big{width:clamp(220px,38vw,420px)!important;height:clamp(160px,28vw,308px)!important;top:50%!important;transform:translateY(-50%)!important}
 /* téléphone en paysage : HUD plus compact */
-@media (max-height:500px){#board{width:clamp(170px,26vw,240px);font-size:11px}#pop{width:clamp(220px,34vw,320px);font-size:12px;top:46px}
+@media (max-height:520px),(pointer:coarse) and (max-height:640px){#board{width:clamp(170px,26vw,240px);font-size:11px}#pop{width:clamp(220px,34vw,320px);font-size:12px;top:46px}
  #mgrBar{gap:3px}#mgrBar button{padding:4px 6px;min-width:40px;font-size:10px;border-width:1.5px}#mgrBar button small{display:none}#mgrBar .mrow>span{font-size:9px}#mgrInfo{font-size:10px;padding:2px 8px}
- #mgrTgt{top:84px}#ev{font-size:10px}#lapbar{font-size:14px;padding:2px 20px 2px 10px}#wx{font-size:10px;padding:1px 7px}.sb2,#bCam,#bPip,#bMap,#bPause{height:20px!important;font-size:10px!important;padding:0 7px!important;min-width:0!important}#lower{width:clamp(180px,26vw,240px)}#me{font-size:12px}#gauges{font-size:9.5px;padding:3px 7px 4px}#spd{font-size:17px}#meBar{font-size:10.5px;padding:1px 8px}#mgrTech{font-size:11px;padding:4px 8px;margin-top:5px;border-left-width:4px}#mgrTech .tchd{font-size:.8em}#mgrTech .tcok{margin-top:2px}.chip .st{font-size:.7em}#ticker{font-size:10px;max-width:52vw}#big{font-size:clamp(28px,7vw,54px)}#big small{font-size:.38em}#rec{font-size:11px;bottom:calc(38px + var(--sb))}#mgrInfo b{font-weight:700}#mgrTgt .tg{width:28px;height:28px}#mgrTgt .mc{padding:6px 10px;gap:8px}}
+ #mgrTgt{top:84px}#ev{font-size:10px}#lapbar{font-size:14px;padding:2px 20px 2px 10px}#wx{font-size:10px;padding:1px 7px}.sb2,#bCam,#bPip,#bMap,#bPause{height:20px!important;font-size:10px!important;padding:0 7px!important;min-width:0!important}#lower{width:clamp(160px,23vw,215px)}#me{font-size:11px;height:1.8em}#gauges{font-size:9px;padding:2px 6px 3px}#spd{font-size:15px}#meBar{font-size:9.5px!important}#meBar{font-size:10.5px;padding:1px 8px}#mgrTech{font-size:11px;padding:4px 8px;margin-top:5px;border-left-width:4px}#mgrTech .tchd{font-size:.8em}#mgrTech .tcok{margin-top:2px}.chip .st{font-size:.7em}#ticker{font-size:10px;max-width:52vw}#big{font-size:clamp(28px,7vw,54px)}#big small{font-size:.38em}#rec{font-size:11px;bottom:calc(38px + var(--sb))}#mgrInfo b{font-weight:700}#mgrTgt .tg{width:28px;height:28px}#mgrTgt .mc{padding:6px 10px;gap:8px}}
 #mgrBar{position:fixed;right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));display:none;flex-direction:column;gap:5px;z-index:30;font-weight:800;font-style:italic;max-width:min(620px,70vw)}
 body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
-#mgrBar .mrow{display:flex;gap:5px;align-items:center;justify-content:flex-end}#mgrBar .mrow>span{font-size:11px;opacity:.8;text-transform:uppercase;margin-right:2px}
+#mgrBar .mrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:flex-end}#mgrBar .mrow>span{font-size:11px;opacity:.8;text-transform:uppercase;margin-right:2px}
 #mgrBar button{background:rgba(5,12,40,.82);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:8px;padding:6px 9px;min-width:clamp(44px,7vw,64px);font:inherit;font-size:clamp(10px,1.45vw,13px);display:flex;flex-direction:column;align-items:center;line-height:1}
 #mgrBar button small{font-size:9px;opacity:.6;margin-top:2px}#mgrBar button.on{background:#1d55d8;border-color:#fff}#mgrBar button[data-mo="order:attaque"].on{background:#e4002b}#mgrBar button[data-mo="sprint:1"].on{background:#ffd200;color:#111}#mgrBar button.lock{opacity:.35}
 .troph{position:relative;text-align:center;padding:10px 0 20px;overflow:hidden}
@@ -162,6 +162,33 @@ body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
 @keyframes conf{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(720deg)}}
 @keyframes glbIn{0%{transform:translateY(-60px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
 @keyframes shine{0%,40%{left:-60%}70%,100%{left:130%}}@keyframes spin{to{transform:rotate(360deg)}}
+/* accueil chaleureux */
+#chalet{position:fixed;inset:0;z-index:0;display:none;overflow:hidden;pointer-events:none}
+#chalet svg{position:absolute;inset:0;width:100%;height:100%}
+body.home #chalet{display:block}body.home #menu{background:linear-gradient(180deg,rgba(10,14,40,.25),rgba(10,14,40,.05) 45%,rgba(10,14,40,.35));z-index:2}
+#chalet .st{animation:tw 3s ease-in-out infinite alternate}@keyframes tw{from{opacity:.25}to{opacity:1}}
+#chalet .wn{animation:flick 5s ease-in-out infinite}@keyframes flick{0%,100%{opacity:1}50%{opacity:.82}53%{opacity:.95}}
+#chalet .sm{animation:smoke 4s linear infinite;opacity:0}@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:.7}100%{transform:translate(18px,-90px) scale(2.4);opacity:0}}
+#chalet .flk i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;animation:flk linear infinite}@keyframes flk{0%{transform:translate(0,0)}100%{transform:translate(40px,105vh)}}
+body.home .title{flex-direction:column;align-items:flex-start;gap:4px}
+body.home .title h1{background:linear-gradient(180deg,#ffffff 0%,#e8f1ff 55%,#a9c9ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 10px rgba(20,10,60,.6));font-size:clamp(38px,7vw,70px)}
+body.home .title h1 em{color:transparent;background:linear-gradient(90deg,#ffd27a,#ff8a5a);-webkit-background-clip:text;background-clip:text}
+body.home .title .sub{background:rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:4px 12px;border-radius:20px;opacity:1}
+body.home .big{position:relative;overflow:hidden;flex-direction:row;align-items:center;gap:14px;transform:none;border:1px solid rgba(255,255,255,.45);border-left:1px solid rgba(255,255,255,.45);border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.10));backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);color:#fff;box-shadow:0 8px 24px rgba(20,10,60,.35),inset 0 1px 0 rgba(255,255,255,.5);padding:14px 16px;animation:cardIn .5s cubic-bezier(.2,1.3,.4,1) both}
+body.home .big:nth-child(2){animation-delay:.06s}body.home .big:nth-child(3){animation-delay:.12s}body.home .big:nth-child(4){animation-delay:.18s}body.home .big:nth-child(5){animation-delay:.24s}body.home .big:nth-child(6){animation-delay:.3s}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+body.home .big:hover,body.home .big:focus{transform:translateY(-3px);background:linear-gradient(135deg,rgba(255,255,255,.38),rgba(255,255,255,.16));box-shadow:0 12px 30px rgba(20,10,60,.45),0 0 0 2px rgba(255,210,122,.7)}
+body.home .big:active{transform:scale(.97)}
+body.home .big:after{content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:sheen 6s ease-in-out infinite}
+body.home .big:nth-child(2):after{animation-delay:1s}body.home .big:nth-child(3):after{animation-delay:2s}body.home .big:nth-child(4):after{animation-delay:3s}body.home .big:nth-child(5):after{animation-delay:4s}body.home .big:nth-child(6):after{animation-delay:5s}
+@keyframes sheen{0%,70%{left:-60%}100%{left:130%}}
+body.home .big>*{transform:none}body.home .big b{font-size:clamp(15px,1.65vw,21px);letter-spacing:0;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.35)}body.home .big span{opacity:.92;font-size:13.5px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ic{flex:0 0 auto;width:clamp(46px,6vw,58px);height:clamp(46px,6vw,58px);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:clamp(24px,3.2vw,30px);font-style:normal;box-shadow:0 4px 12px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.4)}
+.ic.c1{background:linear-gradient(135deg,#4fc3ff,#1d55d8)}.ic.c2{background:linear-gradient(135deg,#ff6b6b,#c4001f)}.ic.c3{background:linear-gradient(135deg,#b48cff,#6a3fb0)}.ic.c4{background:linear-gradient(135deg,#ffe066,#ff9d00)}.ic.c5{background:linear-gradient(135deg,#5ee39a,#1a8a4a)}.ic.c6{background:linear-gradient(135deg,#c9d3e6,#6b7890)}
+.btxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+body.home .row2 .btn{border-radius:14px;background:rgba(255,255,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.4)}
+body.home .note{text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.ver{opacity:.6;font-size:11px;margin-left:auto}
 #mgrTech{margin-top:8px;background:linear-gradient(90deg,#ffd200,#ffb000);color:#111;padding:8px 12px;border-left:6px solid #e4002b;font-size:clamp(13px,1.8vw,15px);box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #mgrTech .tchd{font-weight:800;font-style:italic;text-transform:uppercase;font-size:.85em;margin-bottom:2px}
 #mgrTech .tcok{margin-top:4px;font-weight:800;font-size:.9em}#mgrTech .tcok.ok{color:#0a6b2e}#mgrTech .tcok.ko{color:#b00020}
@@ -1400,18 +1427,18 @@ function cirPanel(v,i,m){const T=m.T,st=m.st,fk=G.mode==='train'?'SPR':G.fmt,f=F
  fetchWeather(v).then(w=>{const el=$('#cirWx');if(!el||G.venue!==v.id)return;el.innerHTML=w.ok?`${COND_LBL[codeCond(w.code,w.cloud,w.temp)]} · ${Math.round(w.temp)}°C · 💨 ${(w.wind).toFixed(1)} m/s · ${w.isDay?'🌞 jour':'🌙 nuit'} · ${w.time.slice(11,16)} sur place`:'Météo indisponible (hors ligne)'})}
 
 /* ---------------------------- MENUS ---------------------------- */
-function menu(html){if(SHOW.on)showClear();$('#menuBody').innerHTML=html;$('#menu').classList.remove('hidden');$('#menu').scrollTop=0}
+function menu(html){if(SHOW.on)showClear();document.body.classList.toggle('home',!!G.homeNow);G.homeNow=false;$('#menuBody').innerHTML=html;$('#menu').classList.remove('hidden');$('#menu').scrollTop=0}
 const statBar=(l,v)=>`<div class="stat"><span>${l}</span><i><u style="width:${(v-70)/30*100}%"></u></i><b>${v}</b></div>`;
-function home(){G.state='menu';document.body.classList.remove('playing');$('#hud').classList.add('hidden');
+function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classList.remove('playing');$('#hud').classList.add('hidden');
  const s=G.season;menu(`<div class="title"><h1>BIATHLON<br><em>LIVE</em></h1><div class="sub">Coupe du monde 2026-27 • en direct</div></div>
  <div class="grid g2">
- <button class="big" data-act="mode" data-v="train"><b>Entraînement</b><span>Ski + tir libre, ou tir seul</span></button>
- <button class="big" data-act="mode" data-v="race"><b>Course</b><span>Sprint, poursuite, individuel, mass start</span></button>
- <button class="big" data-act="mode" data-v="duo"><b>À deux</b><span>Écran partagé · clavier, manettes ou tactile</span></button>
- <button class="big" data-act="mode" data-v="cdm"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></button>
- <button class="big" data-act="mgrHub"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></button>
- <button class="big" data-act="opts"><b>Options</b><span>Météo, jour/nuit, vent, vue, distance</span></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span></div>`)}
+ <button class="big" data-act="mode" data-v="train"><i class="ic c1">🎯</i><div class="btxt"><b>Entraînement</b><span>Ski + tir libre, ou tir seul</span></div></button>
+ <button class="big" data-act="mode" data-v="race"><i class="ic c2">⛷️</i><div class="btxt"><b>Course</b><span>Sprint, poursuite, individuel, mass start</span></div></button>
+ <button class="big" data-act="mode" data-v="duo"><i class="ic c3">👥</i><div class="btxt"><b>À deux</b><span>Écran partagé · clavier, manettes ou tactile</span></div></button>
+ <button class="big" data-act="mode" data-v="cdm"><i class="ic c4">🏆</i><div class="btxt"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></div></button>
+ <button class="big" data-act="mgrHub"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
+ <button class="big" data-act="opts"><i class="ic c6">⚙️</i><div class="btxt"><b>Options</b><span>Météo, jour/nuit, vent, vue, son, style</span></div></button>
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v8.6</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
@@ -1652,6 +1679,42 @@ function mgrStep(dt){const p=R.player,M=R.mgr;mgrBarSync();
  if(!ahead){ticker('Oreillette : « Il est en tête de la course ! »');return}
  const gap=da/Math.max(3,p.speed);let n=0;for(const r of R.field)if(r.phase==='ski'&&Math.abs(tot(r)-tot(ahead))<25)n++;
  ticker(`Oreillette : « ${n>1?'Groupe de '+n:ahead.ath.last} devant à ${gap.toFixed(0)} s »`)}
+
+/* ---------------------------- ACCUEIL : village de montagne illustré ---------------------------- */
+function chaletSVG(){const R=rng32(2026),W=1600,H=900;let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16224f"/><stop offset=".38" stop-color="#3d3f86"/><stop offset=".62" stop-color="#b0688f"/><stop offset=".8" stop-color="#f39a6b"/><stop offset="1" stop-color="#ffd59a"/></linearGradient>
+<linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ea"/><stop offset=".25" stop-color="#c9a9d8"/><stop offset="1" stop-color="#6c62a8"/></linearGradient>
+<linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ff"/><stop offset=".3" stop-color="#8f8cc8"/><stop offset="1" stop-color="#3f4583"/></linearGradient>
+<linearGradient id="sn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3ff"/><stop offset="1" stop-color="#b9c8ee"/></linearGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".8"/><stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/></radialGradient>
+<radialGradient id="glw" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf6a" stop-opacity=".9"/><stop offset="1" stop-color="#ff9a2a" stop-opacity="0"/></radialGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#sk)"/>`;
+ for(let i=0;i<90;i++)s+=`<circle class="st" style="animation-delay:${(R()*4).toFixed(2)}s" cx="${(R()*W).toFixed(0)}" cy="${(R()*330).toFixed(0)}" r="${(R()*1.6+.4).toFixed(1)}" fill="#fff"/>`;
+ s+=`<circle cx="1180" cy="430" r="230" fill="url(#sun)"/><circle cx="1180" cy="430" r="46" fill="#fff1c2" opacity=".9"/>`;
+ const ridge=(y0,amp,n,seed)=>{const r=rng32(seed);let d=`M0 ${H} L0 ${y0}`;for(let i=0;i<=n;i++){const x=i*W/n,y=y0-(i%2?amp*(.55+r()*.6):amp*r()*.25);d+=` L${x.toFixed(0)} ${y.toFixed(0)}`}return d+` L${W} ${H} Z`};
+ s+=`<path d="${ridge(520,260,9,4)}" fill="url(#m1)" opacity=".95"/><path d="${ridge(600,210,12,9)}" fill="url(#m2)"/>`;
+ // forêt
+ let f='';for(let x=-20;x<W+20;x+=14+R()*10){const h=40+R()*55,y=655+R()*25;f+=`<path d="M${x} ${y} l${h*.32} ${-h} l${h*.32} ${h} Z" fill="${R()<.5?'#1c3346':'#22405a'}"/>`}
+ s+=f+`<path d="M0 ${H} L0 690 Q400 650 800 680 T1600 670 L1600 ${H} Z" fill="url(#sn)"/>`;
+ // chalets
+ const chalet=(x,y,w,c)=>{const h=w*.55,r=w*.62;let t=`<g class="ch"><rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${c}"/>`;
+  t+=`<rect x="${x+w*.72}" y="${y-h-r*.95}" width="${w*.1}" height="${r*.6}" fill="#5a3a26"/>`;
+  t+=`<path d="M${x-w*.12} ${y-h+2} L${x+w/2} ${y-h-r*.62} L${x+w*1.12} ${y-h+2} Z" fill="#4a2c1c"/><path d="M${x-w*.14} ${y-h+2} L${x+w/2} ${y-h-r*.64} L${x+w*1.14} ${y-h+2} L${x+w*1.05} ${y-h-4} L${x+w/2} ${y-h-r*.5} L${x-w*.05} ${y-h-4} Z" fill="#f4f7ff"/>`;
+  const nw=w>70?3:2;for(let i=0;i<nw;i++){const wx=x+w*(.18+i*(.64/(nw-1||1)))-w*.07,wy=y-h*.7;t+=`<circle cx="${wx+w*.07}" cy="${wy+h*.17}" r="${w*.22}" fill="url(#glw)" opacity=".55"/><rect class="wn" style="animation-delay:${(R()*5).toFixed(1)}s" x="${wx}" y="${wy}" width="${w*.14}" height="${h*.34}" fill="#ffc95a" stroke="#5a3a26" stroke-width="2"/>`}
+  t+=`<rect x="${x+w*.42}" y="${y-h*.42}" width="${w*.16}" height="${h*.42}" fill="#5a3a26"/>`;
+  for(let k=0;k<3;k++)t+=`<circle class="sm" style="animation-delay:${(k*1.3+R()).toFixed(1)}s" cx="${x+w*.77}" cy="${y-h-r*.98}" r="${w*.07}" fill="#e8ecf8"/>`;
+  return t+`</g>`};
+ const cols=['#8a5432','#7a4a2c','#955f38','#6f4428'];
+ [[110,735,90],[260,720,70],[380,742,110],[560,728,80],[1010,738,100],[1160,722,72],[1290,745,115],[1460,730,85]].forEach(([x,y,w],i)=>s+=chalet(x,y,w,cols[i%4]));
+ // petite église
+ s+=`<g><rect x="760" y="640" width="58" height="92" fill="#e9e2d6"/><path d="M752 642 L789 590 L826 642 Z" fill="#4a2c1c"/><rect x="772" y="520" width="34" height="72" fill="#efe9de"/><path d="M766 522 L789 468 L812 522 Z" fill="#3d6b8c"/><circle cx="789" cy="545" r="9" fill="#ffd27a"/><rect class="wn" x="780" y="680" width="18" height="30" rx="9" fill="#ffc95a"/></g>`;
+ // premier plan : sapins enneigés + piste
+ s+=`<path d="M0 ${H} L0 800 Q600 760 1600 800 L1600 ${H} Z" fill="#f3f6ff"/><path d="M200 900 Q700 790 1600 815" stroke="#c9d6f2" stroke-width="3" fill="none"/><path d="M230 900 Q720 800 1600 827" stroke="#c9d6f2" stroke-width="3" fill="none"/>`;
+ for(const [x,h] of [[40,190],[1500,220],[1430,150],[120,130]]){s+=`<path d="M${x} ${870} l${h*.3} ${-h} l${h*.3} ${h} Z" fill="#183247"/><path d="M${x+h*.3} ${870-h} l${h*.14} ${h*.42} l${-h*.28} 0 Z" fill="#f4f7ff"/>`}
+ // lampadaires
+ for(const x of[680,900,1240])s+=`<rect x="${x}" y="690" width="5" height="80" fill="#2a2a3a"/><circle cx="${x+2}" cy="688" r="40" fill="url(#glw)" opacity=".6"/><circle cx="${x+2}" cy="688" r="7" fill="#ffe6a0"/>`;
+ return s+`</svg>`}
+function chaletInit(){if(document.querySelector('#chalet'))return;const d=document.createElement('div');d.id='chalet';d.innerHTML=chaletSVG()+`<div class="flk">${Array.from({length:70},(_,i)=>`<i style="left:${(i*53)%100}%;animation-duration:${6+(i%7)}s;animation-delay:-${(i*.37)%8}s;width:${2+(i%4)}px;height:${2+(i%4)}px"></i>`).join('')}</div>`;document.body.insertBefore(d,document.querySelector('#menu'))}
 
 /* ---------------------------- DÉMARRAGE D'UNE COURSE ---------------------------- */
 function startRace(){applyMap();
