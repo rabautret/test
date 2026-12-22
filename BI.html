@@ -130,6 +130,13 @@ table.res td.t{text-align:right;font-weight:700;font-variant-numeric:tabular-num
 .steer{position:absolute;bottom:calc(clamp(118px,30vh,150px) + var(--sb));width:clamp(58px,9vw,74px);height:clamp(58px,9vw,74px);border-radius:50%;background:rgba(5,12,40,.75);border:3px solid #fff;font-size:24px;touch-action:none;display:none}
 #stL{left:calc(10px + var(--sl))}#stR{left:calc(20px + clamp(58px,9vw,74px) + var(--sl))}.steer.on{background:#1d55d8}
 body.dir .steer{display:block}body.dir #map{top:96px;transform:none;width:clamp(84px,13vw,130px);height:clamp(62px,9.5vw,96px)}body.nomap #map{display:none!important}
+#mgrBar{position:fixed;right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));display:none;flex-direction:column;gap:5px;z-index:30;font-weight:800;font-style:italic;max-width:min(620px,70vw)}
+body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
+#mgrBar .mrow{display:flex;gap:5px;align-items:center;justify-content:flex-end}#mgrBar .mrow>span{font-size:11px;opacity:.8;text-transform:uppercase;margin-right:2px}
+#mgrBar button{background:rgba(5,12,40,.82);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:8px;padding:7px 10px;font:inherit;font-size:clamp(11px,1.6vw,14px);display:flex;flex-direction:column;align-items:center;line-height:1}
+#mgrBar button small{font-size:9px;opacity:.6;margin-top:2px}#mgrBar button.on{background:#1d55d8;border-color:#fff}#mgrBar button[data-mo="order:attaque"].on{background:#e4002b}#mgrBar button[data-mo="sprint:1"].on{background:#ffd200;color:#111}#mgrBar button.lock{opacity:.35}
+#mgrInfo{align-self:flex-end;background:rgba(5,12,40,.8);padding:4px 10px;border-radius:6px;font-size:clamp(11px,1.5vw,13px);font-style:normal}
+body.mgr #push,body.mgr #tuck,body.mgr #sprint,body.mgr .steer,body.mgr #eff{display:none!important}
 #map{position:absolute;left:calc(10px + var(--sl));top:50%;transform:translateY(-50%);width:clamp(90px,15vw,150px);height:clamp(70px,11vw,110px);opacity:.92}
 #eff{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));width:clamp(52px,8vw,64px);height:min(44vh,260px);background:rgba(5,12,40,.7);border:2px solid rgba(255,255,255,.5);touch-action:none}
 #eff .z{position:absolute;left:0;right:0;background:rgba(31,209,122,.55)}
@@ -1163,12 +1170,12 @@ function newRunner(R,ath,isPlayer){return{ath,id:ath.id,isPlayer,bib:0,start:0,t
  shots:[],misses:0,penLeft:0,pd:0,penTime:0,cps:[],maxCp:-1,finishT:null,lane:0,lat:isPlayer?0:(Math.random()-.5)*3.4,agg:.03+Math.random()*.1,noise:0,shootIdx:0,curHits:[],aiShotI:0,rangeT:0,rangeDur:0,mesh:null}}
 function raceTime(R,r){return R.clock-r.timeBase+r.penTime}
 function slopeAtD(R,d){const T=R.track,i=Math.floor(((d*T.L/R.lapLen)%T.L)/T.L*T.N);return T.slope[clamp(i,0,T.N)]}
-function speedOf(R,r,sl){const a=r.ath;let vmax=(5.6+2.4*a.spd/100)*(R.gender==='F'?.9:1)*R.snowMul;if(!r.isPlayer||R.autoPlayer)vmax*=r.isPlayer?1:R.diff.v;
+function speedOf(R,r,sl){const a=r.ath;let vmax=(5.6+2.4*a.spd/100)*(R.gender==='F'?.9:1)*R.snowMul*(r.vMul||1);if(!r.isPlayer||R.autoPlayer)vmax*=r.isPlayer?1:R.diff.v;
  const cap=.38+.62*Math.pow(r.energy,.6),e=r.sprint?1:Math.min(r.effort,cap);r.effEff=e;r.cap=cap;let v=vmax*(.35+.65*e)*(r.sprint?1.1:1);
  if(sl>0)v/=1+sl*8;return v}
 function energyStep(r,sl,dt){const end=r.ath.end/100,z=zoneOf(r.ath),e=r.effEff;let d;if(r.sprint){r.energy=clamp(r.energy-(.05-.015*end)*dt,0,1);r.inZone=false;return}
  if(e>z.hi)d=-(e-z.hi)*(.085-.035*end);else if(e>=z.lo)d=.005+.007*end;else d=.0025+.0025*end;if(r.tuck)d+=.002+.003*end;r.energy=clamp(r.energy+d*dt,0,1);r.inZone=e>=z.lo&&e<=z.hi}
-function aiEffort(R,r,dt){const z=zoneOf(r.ath),last=r.lap===R.nLaps-1;let t;
+function aiEffort(R,r,dt){if(R.mgr&&r.isPlayer){mgrEffort(R,r,dt);return}const z=zoneOf(r.ath),last=r.lap===R.nLaps-1;let t;
  if(r.phase==='penalty')t=z.hi+.05;else if(last&&r.d>R.lapLen*.55&&r.energy>.12)t=1;else if(r.energy>.75)t=z.hi+r.agg;else if(r.energy<.4)t=(z.lo+z.hi)/2;else t=z.hi-.01;
  r.noise+=(Math.random()-.5)*dt*.2;r.noise=clamp(r.noise,-.04,.04);r.effort+=(t+r.noise-r.effort)*Math.min(1,dt*1.5)}
 function stepRunner(R,r,dt){
@@ -1178,7 +1185,7 @@ function stepRunner(R,r,dt){
  if(!r.isPlayer||R.autoPlayer)aiEffort(R,r,dt);
  const pen=r.phase==='penalty',sl=pen?0:slopeAtD(R,r.d);r.slope=sl;
  const human=r.isPlayer&&!R.autoPlayer;r.tuck=human?!!r.inTuck:(sl<-.045&&r.speed>6);r.pushing=human?!!r.inPush&&!r.tuck:!r.tuck;
- const lastLap=r.lap===R.nLaps-1&&!pen&&!R.fmt.shootOnly;r.sprintOk=lastLap&&r.energy>.04;r.sprint=r.sprintOk&&r.pushing&&(human?!!r.inSprint:(r.d>R.lapLen*.82&&r.energy>.18));
+ const lastLap=r.lap===R.nLaps-1&&!pen&&!R.fmt.shootOnly;r.sprintOk=lastLap&&r.energy>.04;r.sprint=r.sprintOk&&r.pushing&&(human?!!r.inSprint:R.mgr&&r.isPlayer?!!R.mgr.sprint:(r.d>R.lapLen*.82&&r.energy>.18));
  const vT=speedOf(R,r,sl);if(!r.pushing)r.effEff=0;
  // gravité + frottement neige + air (moins d'air en position accroupie)
  let acc=-9.81*sl-.28-(r.tuck?.002:.005)*r.speed*r.speed;if(r.pushing){const aMax=(.75+.65*r.ath.spd/100)*(.55+.45*clamp(r.energy*1.6,0,1));acc=Math.max(acc,Math.min((vT-r.speed)*.8,aMax))}
@@ -1197,7 +1204,9 @@ function assignLane(R,r){const k=r.shootIdx;R.laneArr[k]=(R.laneArr[k]||0)+1;r.l
 function enterRange(R,r){r.rangeT=0;r.speed=0;r.curHits=[];r.aiShotI=0;if(r.laneFor!==r.shootIdx)assignLane(R,r);const type=R.shots[r.shootIdx]||'P';r.type=type;
  const a=r.ath,heat=clamp(r.effEMA*1.1+(1-r.energy)*.4,.2,1.3);
  let p=type==='P'?.70+.25*a.prec/100:.60+.30*a.prec/100;p-=.08*Math.max(0,heat-.75)+.03*(1-r.energy)+.008*Math.abs(R.cross||0);if(!r.isPlayer)p+=R.diff.p;r.aiP=clamp(p,.3,.985);
- const setup=(type==='P'?7:6)+Math.random()*2,gap=2.4+(1-a.prec/100)*4+Math.random()*.8;r.aiShotTimes=[0,1,2,3,4].map(i=>setup+i*gap+Math.random()*.4);r.rangeDur=setup+5*gap+2.5;
+ let setup=(type==='P'?7:6)+Math.random()*2,gap=2.4+(1-a.prec/100)*4+Math.random()*.8;
+ if(R.mgr&&r.isPlayer){const M=R.mgr;if(M.shoot==='calme'){p+=.05;setup+=3;gap+=.5}else if(M.shoot==='rapide'){p-=.07+.06*(1-r.energy);setup=Math.max(3.5,setup-2.5);gap=Math.max(1.6,gap-.9)}if(M.wind&&type==='S'){p+=.03+.006*Math.abs(R.cross||0)+.008*COND.wind.spd;setup+=2.5}r.aiP=clamp(p,.3,.985)}
+ r.aiShotTimes=[0,1,2,3,4].map(i=>setup+i*gap+Math.random()*.4);r.rangeDur=setup+5*gap+2.5;
  R.ev('rangeIn',r)}
 function aiRange(R,r,dt){r.rangeT+=dt;while(r.aiShotI<5&&r.rangeT>=r.aiShotTimes[r.aiShotI]){r.curHits.push(Math.random()<r.aiP);r.aiShotI++;R.ev('aishot',r)}
  if(r.rangeT>=r.rangeDur)rangeDone(R,r,r.curHits.filter(Boolean).length)}
@@ -1215,8 +1224,8 @@ function makeRace(cfg){
  const R={cfg,fmt,fmtKey:cfg.fmt,laneArr:[],venue:v,gender:cfg.gender,clock:0,laneNext:Math.floor(Math.random()*30),diff:DIFF[OPT.diff]||DIFF.normal,snowMul:1,cross:0,autoPlayer:!!cfg.auto,ev:()=>{}};
  R.nLaps=fmt.laps;R.lapLen=fmt.km[cfg.gender]*1000/fmt.laps*sc;R.shots=fmt.shots;R.penLen=150*sc;R.penSec=60*sc;R.scale=sc;
  R.track=cfg.headless?(R.track=cfg.track):TR;
- const roster=ROSTER[cfg.gender];let aths=fmt.start==='solo'?[roster.find(a=>a.id===cfg.athId)]:roster.slice();
- const HU=cfg.athIds||[cfg.athId];R.field=aths.map(a=>newRunner(R,a,HU.includes(a.id)));R.field.forEach(r=>r.yellow=cfg.leaderId===r.id);R.player=R.field.find(r=>r.isPlayer)||null;
+ const roster=cfg.roster||ROSTER[cfg.gender];let aths=fmt.start==='solo'?[roster.find(a=>a.id===cfg.athId)]:roster.slice();
+ const HU=cfg.athIds||[cfg.athId];R.field=aths.map(a=>newRunner(R,a,HU.includes(a.id)));R.field.forEach(r=>{r.yellow=cfg.leaderId===r.id;if(cfg.energy0&&cfg.energy0[r.id]!=null)r.energy=cfg.energy0[r.id];if(cfg.vmul)r.vMul=cfg.vmul[r.id]||1});if(cfg.mgr&&!cfg.headless)R.mgr={order:'normal',shoot:'normal',sprint:false,wind:false};R.player=R.field.find(r=>r.isPlayer)||null;
  const F=R.field;
  if(fmt.start==='interval'){const order=shuffle(F.slice());if(R.player&&!cfg.auto){const hs=order.filter(r=>r.isPlayer).sort((a,b)=>HU.indexOf(a.id)-HU.indexOf(b.id));for(const h of hs)order.splice(order.indexOf(h),1);order.splice(8+Math.floor(Math.random()*10),0,...hs)}order.forEach((r,i)=>{r.bib=i+1;r.start=i*30;r.timeBase=r.start})}
  else if(fmt.start==='pursuit'){const g=cfg.gaps||{};const sorted=F.slice().sort((a,b)=>(g[a.id]??999)-(g[b.id]??999));sorted.forEach((r,i)=>{r.bib=i+1;r.start=Math.min(g[r.id]??(150+i*5),240);r.timeBase=0})}
@@ -1228,7 +1237,7 @@ function quickSim(cfg){const R=makeRace(Object.assign({},cfg,{auto:true,headless
  while(R.field.some(r=>r.phase!=='done')&&R.clock<lim){R.clock+=.25;for(const r of R.field)stepRunner(R,r,.25)}return results(R)}
 
 /* ---------------------------- ÉTAT DU JEU ---------------------------- */
-const G={mode:null,gender:'M',athId:'M0',fmt:'SPR',venue:'gdb',trainType:'TRN',season:store.get('bia_season',null),cond:null,state:'menu'};
+const G={mgr:store.get('bia_mgr',null),mode:null,gender:'M',athId:'M0',fmt:'SPR',venue:'gdb',trainType:'TRN',season:store.get('bia_season',null),cond:null,state:'menu'};
 let R=null,PS=null,viewMode=OPT.vue,camT=0,tv={shot:'chase',t:0,anchor:null},inputEff=.65,paused=false,tick={t:0,q:[]},popT=0,lastLeader=null;
 
 /* ---------------------------- MÉTÉO RÉELLE ---------------------------- */
@@ -1360,6 +1369,7 @@ function home(){G.state='menu';document.body.classList.remove('playing');$('#hud
  <button class="big" data-act="mode" data-v="race"><b>Course</b><span>Sprint, poursuite, individuel, mass start</span></button>
  <button class="big" data-act="mode" data-v="duo"><b>À deux</b><span>Écran partagé · clavier, manettes ou tactile</span></button>
  <button class="big" data-act="mode" data-v="cdm"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></button>
+ <button class="big" data-act="mgrHub"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></button>
  <button class="big" data-act="opts"><b>Options</b><span>Météo, jour/nuit, vent, vue, distance</span></button>
  </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
@@ -1443,6 +1453,9 @@ function recordCdm(res){const s=G.season,c=s.cal[s.idx];res.forEach((x,i)=>{s.pt
  const me=res.find(x=>x.isPlayer||x.id===s.athId);s.hist.push({idx:s.idx,rank:me?me.rank:null});s.idx++;store.set('bia_season',s)}
 // --- délégation des clics ---
 const ACT={
+ mgrHub:()=>{G.mode='mgr';mgrHub()},mgrPick:()=>mgrObjPick(),mgrCreate:v=>{mgrNew(v);mgrHub()},mgrReset:()=>{G.mgr=null;store.set('bia_mgr',null);G.mode='mgr';G.selFor=1;carousel('mgrPick')},
+ mgrSet:(v,b)=>{const M=G.mgr,k=b.dataset.k;if(k==='skip')M.skip=v==='1';else M[k]=v;mgrSave();mgrHub()},mgrNextSeason:()=>mgrNextSeason(),
+ mgrGo:()=>{G.mode='mgr';startRace()},mgrSim:()=>{const cfg=mgrCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
  home,opts:(v,b)=>optsPage(b.dataset.b),fs:()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}},
  cgender:(v,b)=>{G.gender=v;G.athId=v+'0';G.athId2=null;SHOW.cur&&(SHOW.cur.r.ath=null);carousel(b.dataset.n)},carMove:(v,b)=>carMove(+v),carGo:(v,b)=>{const n=b.dataset.n;showClear();if(n!=='duoP2')G.selFor=1;ACT[n]()},
  mode:v=>{G.mode=v;G.selFor=1;if(v==='cdm'){cdm();return}athletes(v==='duo'?'duoP2':v==='train'?'trainSetup':'raceSetup')},
@@ -1461,10 +1474,124 @@ $('#menu').addEventListener('input',e=>{if(e.target.id==='volR'){OPT.vol=+e.targ
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ac();const f=ACT[b.dataset.act];if(f)f(b.dataset.v,b)});
 function buildIfNeeded(vid){if(!TR||TR.venue.id!==vid||TR.gfx!==OPT.gfx){buildWorld(VEN(vid));TR.gfx=OPT.gfx}}
 
+/* ============================ MODE MANAGER ============================ */
+// saison complète : fatigue/récupération pour tous, entraînement, fartage, consignes en direct, saisons enchaînées
+const MGR_FAT={SPR:13,PUR:15,MAS:14,IND:19},WAX={froid:'Fart froid (sous −7 °C)',poly:'Fart polyvalent (−7 à −2 °C)',chaud:'Fart chaud / neige humide'},TRAIN={leger:'Léger',normal:'Normal',intense:'Intense'};
+const OBJ={globe:'Gros globe (1er au général)',top3:'Podium au général',top10:'Top 10 au général',top20:'Top 20 au général'};
+const SPEC={SPR:'Sprint',PUR:'Poursuite',IND:'Individuel',MAS:'Mass start'};
+function mgrSave(){store.set('bia_mgr',G.mgr)}
+function mgrAge(a){return 21+Math.floor(hash2(+a.id.slice(1),a.g==='F'?7:3,99)*15)}
+function mgrNew(obj){const g=G.gender,L=ROSTER[g],cal=[];VENUES.forEach((v,i)=>v.races.forEach(f=>cal.push({st:i,fmt:f})));
+ const st={},form={},rec={},age={};for(const a of L){st[a.id]={spd:a.spd,prec:a.prec,end:a.end};form[a.id]=100;rec[a.id]=+(4.6+3.2*(a.end-75)/25+hash2(+a.id.slice(1),5,11)*1.2).toFixed(1);age[a.id]=mgrAge(a)}
+ G.mgr={year:2026,gender:g,athId:G.athId,obj,cal,idx:0,pts:{},spec:{SPR:{},PUR:{},IND:{},MAS:{}},sprint:{},hist:[],st,form,rec,age,train:'normal',wax:'poly',rest:[],skip:false,gain:0,past:[],tab:'gen'};mgrSave()}
+function mgrAth(id){const M=G.mgr,b=ROSTER[M.gender].find(a=>a.id===id),s=M.st[id],f=M.form[id]/100;
+ return Object.assign({},b,{spd:Math.round(s.spd-(1-f)*9),prec:Math.round(s.prec-(1-f)*6),end:Math.round(s.end-(1-f)*7)})}
+function mgrStand(M,key){const P=key==='gen'?M.pts:M.spec[key];return ROSTER[M.gender].map(a=>({a,p:P[a.id]||0})).sort((x,y)=>y.p-x.p)}
+function waxBest(c){if(!c)return'poly';if(c.temp<-7)return'froid';if(c.temp>-2||c.cond==='neige')return'chaud';return'poly'}
+function waxMul(choice,c){const b=waxBest(c);if(choice===b)return 1.015;if(choice==='poly'||b==='poly')return 1;return .982}
+function mgrCfg(){const M=G.mgr,c=M.cal[M.idx],L=ROSTER[M.gender];let ex=M.rest.slice();if(M.skip)ex.push(M.athId);
+ const cfg={fmt:c.fmt,venue:VENUES[c.st].id,gender:M.gender,athId:M.athId,auto:true,mgr:true,energy0:{},vmul:{}};
+ if(c.fmt==='PUR'){const sp=M.sprint[c.st];if(sp){cfg.gaps={};sp.forEach(x=>cfg.gaps[x.id]=x.gap);ex=ex.concat(L.filter(a=>cfg.gaps[a.id]==null).map(a=>a.id))}}
+ if(c.fmt==='MAS'){cfg.standing=Object.assign({},M.pts);const top=mgrStand(M,'gen').filter(x=>!ex.includes(x.a.id)).slice(0,30).map(x=>x.a.id);ex=ex.concat(L.filter(a=>!top.includes(a.id)).map(a=>a.id))}
+ cfg.exclude=[...new Set(ex)];cfg.roster=L.filter(a=>!cfg.exclude.includes(a.id)).map(a=>mgrAth(a.id));
+ for(const a of L){const f=M.form[a.id]/100;cfg.energy0[a.id]=.78+.22*f;let vm=1;if(f<.4&&hash2(+a.id.slice(1),M.idx,M.year)<.3)vm*=.975;if(a.id===M.athId)vm*=waxMul(M.wax,G.cond);cfg.vmul[a.id]=vm}
+ const st=mgrStand(M,'gen');if(st[0].p>0)cfg.leaderId=st[0].a.id;return cfg}
+function mgrDays(M){const c=M.cal[M.idx],n=M.cal[M.idx+1];return n?(n.st===c.st?2:5):30}
+function mgrRecord(res,cfg){const M=G.mgr,c=M.cal[M.idx],ran=new Set(res.map(x=>x.id));
+ res.forEach((x,i)=>{const p=PTS[i]||0;M.pts[x.id]=(M.pts[x.id]||0)+p;M.spec[c.fmt][x.id]=(M.spec[c.fmt][x.id]||0)+p});
+ if(c.fmt==='SPR')M.sprint[c.st]=res.map(x=>({id:x.id,gap:x.gap}));
+ const me=res.find(x=>x.id===M.athId);M.hist.push({idx:M.idx,fmt:c.fmt,st:c.st,rank:me?me.rank:null,pts:me?(PTS[me.rank-1]||0):0,form:M.form[M.athId],skip:M.skip});
+ // fatigue de la course, puis entraînement et récupération jusqu'à la prochaine
+ for(const a of ROSTER[M.gender]){const id=a.id,end=M.st[id].end/100;if(ran.has(id)){let cost=MGR_FAT[c.fmt]*(1.2-.35*end);if(id===M.athId&&G.mgrAtt)cost+=Math.min(9,G.mgrAtt.frac*22);M.form[id]=Math.max(5,M.form[id]-cost)}}
+ const me2=M.athId,tr=M.train,s=M.st[me2];
+ if(tr==='leger')M.form[me2]=Math.min(100,M.form[me2]+4);if(tr==='intense')M.form[me2]=Math.max(5,M.form[me2]-6);
+ const g=tr==='intense'?.55:tr==='normal'?.18:0;if(M.gain<6&&g){s.spd=Math.min(99,s.spd+g);s.end=Math.min(99,s.end+g*.8);s.prec=Math.min(99,s.prec+g*.6);M.gain+=g}
+ const days=mgrDays(M);for(const a of ROSTER[M.gender])M.form[a.id]=Math.min(100,M.form[a.id]+M.rec[a.id]*days);
+ M.idx++;M.skip=false;G.mgrAtt=null;
+ // les adversaires fatigués sautent parfois une course
+ M.rest=ROSTER[M.gender].filter(a=>a.id!==M.athId&&M.form[a.id]<50&&hash2(+a.id.slice(1),M.idx,M.year+3)<.55).map(a=>a.id);mgrSave()}
+const bar=(v,col)=>`<span style="display:inline-block;width:90px;height:9px;background:rgba(255,255,255,.15);vertical-align:middle;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(v)}%;background:${col||(v>70?'#1fd17a':v>45?'#ffd200':'#ff4d5e')}"></i></span>`;
+function fmtShort(f){return f==='SPR'?'SP':f==='PUR'?'PU':f==='IND'?'IN':'MS'}
+async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');return}G.mode='mgr';G.gender=M.gender;G.athId=M.athId;
+ if(M.idx>=M.cal.length){mgrEnd();return}
+ const c=M.cal[M.idx],v=VENUES[c.st],a=mgrAth(M.athId),s=M.st[M.athId],f=M.form[M.athId],stg=mgrStand(M,M.tab||'gen'),me=stg.findIndex(x=>x.a.id===M.athId);
+ const canRun=!(c.fmt==='PUR'&&M.sprint[c.st]&&!M.sprint[c.st].some(x=>x.id===M.athId))&&!(c.fmt==='PUR'&&!M.sprint[c.st]);
+ const rivals=mgrStand(M,'gen').filter(x=>x.a.id!==M.athId).slice(0,6);
+ menu(`<div class="bar">Manager · saison ${M.year}-${String(M.year+1).slice(2)} · ${M.gender==='M'?'Hommes':'Femmes'} · course ${M.idx+1}/${M.cal.length}</div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+ <div class="panel"><div style="font-size:20px;font-weight:800;font-style:italic">${flag(a.nat)} ${a.first} ${a.last} <small style="opacity:.7">${M.age[M.athId]} ans</small></div>
+  <p class="note" style="margin:6px 0">Objectif : <b>${OBJ[M.obj]}</b> · Général : <b>${me+1}e</b> (${M.pts[M.athId]||0} pts)</p>
+  <div class="note">Fraîcheur ${bar(f)} <b>${Math.round(f)} %</b>${f<40?' <b style="color:#ff4d5e">· risque de jour sans</b>':''}<br>Récupération : <b>${M.rec[M.athId]} %/jour</b><br>
+  Vitesse ${bar(s.spd,'#4f86ff')} ${s.spd.toFixed(0)} <small>(${a.spd} en forme du jour)</small><br>Précision ${bar(s.prec,'#ff4d5e')} ${s.prec.toFixed(0)} <small>(${a.prec})</small><br>Endurance ${bar(s.end,'#1fd17a')} ${s.end.toFixed(0)} <small>(${a.end})</small></div></div>
+ <div class="panel"><div style="font-weight:800">Prochaine course : ${flag(v.cc)} ${v.name} · ${FMT[c.fmt].name}</div><div class="note" id="mgrWx">Prévision météo…</div>
+  <div class="note" style="margin-top:8px"><b>Entraînement de la semaine</b><div class="tabs" style="margin:4px 0">${Object.keys(TRAIN).map(k=>`<button class="chip ${M.train===k?'on':''}" data-act="mgrSet" data-k="train" data-v="${k}">${TRAIN[k]}</button>`).join('')}</div>
+  <small>Léger : +fraîcheur · Normal : petits progrès · Intense : progrès, mais fatigue</small></div>
+  <div class="note" style="margin-top:8px"><b>Fartage</b><div class="tabs" style="margin:4px 0">${Object.keys(WAX).map(k=>`<button class="chip ${M.wax===k?'on':''}" data-act="mgrSet" data-k="wax" data-v="${k}">${WAX[k]}</button>`).join('')}</div></div>
+  <div class="note" style="margin-top:8px"><b>Engagement</b><div class="tabs" style="margin:4px 0"><button class="chip ${!M.skip?'on':''}" data-act="mgrSet" data-k="skip" data-v="0" ${canRun?'':'disabled style="opacity:.4"'}>Il court</button><button class="chip ${M.skip||!canRun?'on':''}" data-act="mgrSet" data-k="skip" data-v="1">Repos (0 point)</button></div>${canRun?'':'<small>Non qualifié pour cette poursuite (absent du sprint).</small>'}</div></div>
+ <div class="panel note"><b>Rivaux</b> (fraîcheur)<br>${rivals.map(x=>`${flag(x.a.nat)} ${x.a.last} ${bar(M.form[x.a.id])} ${Math.round(M.form[x.a.id])} %${M.rest.includes(x.a.id)?' <b style="color:#ffd200">repos</b>':''}`).join('<br>')}
+  ${M.rest.length?`<br><small>${M.rest.length} biathlète(s) au repos pour cette course</small>`:''}</div>
+ <div><div class="tabs" style="margin:0 0 6px">${[['gen','Général'],...Object.entries(SPEC)].map(([k,n])=>`<button class="chip ${M.tab===k?'on':''}" data-act="mgrSet" data-k="tab" data-v="${k}">${n}</button>`).join('')}</div>
+ <table class="res"><tr class="hd"><th></th><th>Classement</th><th></th><th>Pts</th></tr>${stg.slice(0,10).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}
+ ${me>=10?`<tr class="me"><td class="rk">${me+1}</td><td class="nmc">${flag(a.nat)} ${a.last}</td><td>${a.nat}</td><td class="t">${stg[me].p}</td></tr>`:''}</table></div></div>
+ <div class="panel note" style="margin-top:8px">${M.cal.map((x,j)=>`<span style="opacity:${j<M.idx?.5:1};${j===M.idx?'color:#ffe27a;font-weight:800':''}">${VENUES[x.st].name.split(' ')[0]} ${fmtShort(x.fmt)}${M.hist[j]?' '+(M.hist[j].rank?M.hist[j].rank+'e':'—'):''}</span>`).join(' · ')}</div>
+ <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrReset"><span>Nouvelle carrière</span></button>
+ <button class="btn ghost" data-act="mgrSim" id="mgrSimB" disabled style="opacity:.5"><span>${M.skip||!canRun?'Course sans lui (simuler)':'Simuler la course'}</span></button>
+ ${M.skip||!canRun?'':`<button class="btn pri" data-act="mgrGo" id="mgrGoB" disabled style="opacity:.5"><span>Course en direct</span></button>`}</div>`);
+ if(!canRun&&!M.skip){M.skip=true;mgrSave()}
+ G.venue=v.id;G.fmt=c.fmt;G.cond=await resolveConditions(v);if(G.state!=='menu'||G.mode!=='mgr')return;const cc=G.cond,best=waxBest(cc);
+ const el=$('#mgrWx');if(el)el.innerHTML=`${COND_LBL[cc.cond]} · ${Math.round(cc.temp)} °C · vent ${cc.wind.spd.toFixed(1)} m/s · ${cc.night?'nuit':'jour'}<br><small>Le technicien conseille : <b>${WAX[best]}</b></small>`;
+ for(const id of['mgrSimB','mgrGoB']){const b=$('#'+id);if(b){b.disabled=false;b.style.opacity=1}}}
+function mgrEnd(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.id===M.athId)+1,globes=[];if(g[0].a.id===M.athId)globes.push('Gros globe');
+ for(const k in SPEC){const s=mgrStand(M,k);if(s[0].p>0&&s[0].a.id===M.athId)globes.push('Petit globe '+SPEC[k])}
+ const goal={globe:1,top3:3,top10:10,top20:20}[M.obj],ok=me<=goal,note=ok?(me<goal||globes.length?'A+ · Objectif dépassé':'A · Objectif atteint'):me<=goal*2?'B · Presque':'C · Objectif manqué';
+ const wins=M.hist.filter(h=>h.rank===1).length,pods=M.hist.filter(h=>h.rank&&h.rank<=3).length;
+ menu(`<div class="bar">Fin de saison ${M.year}-${String(M.year+1).slice(2)}</div>
+ <div class="panel"><div style="font-size:22px;font-weight:800;font-style:italic">${me}e au général · ${M.pts[M.athId]||0} pts</div>
+ <p class="note">Victoires : ${wins} · Podiums : ${pods} · ${globes.length?'🏆 '+globes.join(' · '):'Pas de globe cette saison'}<br>Note de manager : <b>${note}</b></p></div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${[['gen','Gros globe'],...Object.entries(SPEC)].map(([k,n])=>{const s=mgrStand(M,k);return`<table class="res"><tr class="hd"><th></th><th>${k==='gen'?'Général':n}</th><th>Pts</th></tr>${s.filter(x=>x.p>0).slice(0,3).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td class="t">${x.p}</td></tr>`).join('')}</table>`}).join('')}</div>
+ <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrReset"><span>Nouvelle carrière</span></button><button class="btn pri" data-act="mgrNextSeason"><span>Saison suivante</span></button></div>`)}
+function mgrNextSeason(){const M=G.mgr,g=mgrStand(M,'gen');M.past.push({year:M.year,rank:g.findIndex(x=>x.a.id===M.athId)+1,pts:M.pts[M.athId]||0});
+ for(const a of ROSTER[M.gender]){const id=a.id,ag=M.age[id]+1,s=M.st[id],r=hash2(+id.slice(1),M.year,17);M.age[id]=ag;
+  const d=ag<=25?1+r*2:ag<=31?(r-.5)*1.5:-(1+r*2);s.spd=clamp(s.spd+d,60,99);s.end=clamp(s.end+d*.7,60,99);s.prec=clamp(s.prec+(ag<=31?.5:-.3)*(.5+r),60,99);M.form[id]=100}
+ M.year++;M.idx=0;M.pts={};M.spec={SPR:{},PUR:{},IND:{},MAS:{}};M.sprint={};M.hist=[];M.rest=[];M.skip=false;M.gain=0;mgrSave();mgrHub()}
+function mgrObjPick(){menu(`<div class="bar">Manager · objectif de la saison</div><div class="grid g2">${Object.entries(OBJ).map(([k,n])=>`<button class="big" data-act="mgrCreate" data-v="${k}"><b>${n}</b><span>${k==='globe'?'Pour les très grands':k==='top3'?'Ambitieux':k==='top10'?'Réaliste pour un bon biathlète':'Saison d\'apprentissage'}</span></button>`).join('')}</div>
+ <p class="note">Ta note de manager en fin de saison dépendra de cet objectif.</p><div class="row2"><button class="btn ghost" data-act="home"><span>Retour</span></button></div>`)}
+// --- consignes en direct ---
+function mgrEffort(R,r,dt){const z=zoneOf(r.ath),M=R.mgr,hot=r.agg>.11,mid=(z.lo+z.hi)/2;let t;
+ if(r.phase==='penalty')t=M.order==='attaque'?z.hi+.1:z.hi;
+ else if(M.order==='gerer')t=mid+(hot?.035:0);
+ else if(M.order==='attaque')t=r.energy>.07?Math.min(1,z.hi+.2):mid;
+ else t=r.energy>.6?z.hi:r.energy<.35?mid:z.hi-.02;
+ if(r.effEff>z.hi&&r.phase==='ski')r.attT=(r.attT||0)+dt;r.runT=(r.runT||0)+dt;
+ r.noise+=(Math.random()-.5)*dt*.2;r.noise=clamp(r.noise,-.03,.03);r.effort+=(t+r.noise-r.effort)*Math.min(1,dt*1.5)}
+function mgrKey(code){const M=R&&R.mgr;if(!M)return false;const m={Digit1:['order','gerer'],Digit2:['order','normal'],Digit3:['order','attaque'],KeyQ:['shoot','calme'],KeyW:['shoot','normal'],KeyE:['shoot','rapide']}[code];
+ if(m){mgrOrder(m[0],m[1]);return true}if(code==='KeyS'||code==='ShiftLeft'||code==='ShiftRight'){mgrOrder('sprint');return true}if(code==='KeyF'){mgrOrder('wind');return true}return false}
+const ORD_TXT={gerer:'Consigne : GÉRER',normal:'Consigne : rythme NORMAL',attaque:'Consigne : ATTAQUER !',calme:'Au tir : PRENDRE LE TEMPS',rapide:'Au tir : TIR RAPIDE'};
+function mgrOrder(k,v){const M=R.mgr,p=R.player;if(k==='order'){M.order=v;ticker(ORD_TXT[v]);if(v==='attaque'&&p.energy<.08)ticker('Oreillette : « Il est vide, il ne peut plus attaquer ! »')}
+ else if(k==='shoot'){M.shoot=v;ticker(v==='normal'?'Au tir : tempo normal':ORD_TXT[v])}
+ else if(k==='sprint'){if(!p.sprintOk){ticker('Le sprint n\'est possible qu\'au dernier tour');return}M.sprint=!M.sprint;ticker(M.sprint?'SPRINT !':'Fin du sprint')}
+ else if(k==='wind'){M.wind=!M.wind;ticker(M.wind?'Correction du vent au tir debout : OUI':'Correction du vent : NON')}
+ tick.t=0;mgrBarSync()}
+function mgrBarSync(){const M=R&&R.mgr,el=$('#mgrBar');if(!el)return;if(!M){el.style.display='none';return}el.style.display='flex';
+ el.querySelectorAll('[data-mo]').forEach(b=>{const[k,v]=b.dataset.mo.split(':');b.classList.toggle('on',k==='sprint'?!!M.sprint:k==='wind'?!!M.wind:M[k]===v)})}
+function mgrStep(dt){const p=R.player,M=R.mgr;mgrBarSync();
+ const sb=$('#mgrBar [data-mo="sprint:1"]');if(sb)sb.classList.toggle('lock',!p.sprintOk);if(!p.sprintOk)M.sprint=false;
+ const inf=$('#mgrInfo');if(inf)inf.innerHTML=`Fraîcheur <b>${Math.round(G.mgr.form[p.id])} %</b> · Énergie <b>${Math.round(p.energy*100)} %</b> · ${p.inZone?'<b style="color:#1fd17a">zone verte</b>':p.effEff>zoneOf(p.ath).hi?'<b style="color:#ff4d5e">dans le rouge</b>':'<b>sous la zone</b>'}`;
+ if(p.phase==='wait'){const left=p.start-R.clock;if(left<=5.05){const n=Math.ceil(left);if(n!==PLc.cd){PLc.cd=n;if(n>0){big(String(n),'',1.2);sfx('beep')}}}return}
+ if(p.sprintOk&&!PLc.sprintTold){PLc.sprintTold=true;big('DERNIER TOUR','SPRINT DISPONIBLE · touche S ou bouton SPRINT',2.4)}
+ M.msgT=(M.msgT||0)-dt;if(M.msgT>0||p.phase!=='ski')return;M.msgT=9;
+ const toRange=!R.fmt.shootOnly&&p.lap<R.nLaps-1&&p.shootIdx<R.shots.length&&p.d>R.lapLen-420;
+ if(toRange&&M.toldLap!==p.lap){M.toldLap=p.lap;const ty=R.shots[p.shootIdx]==='S'?'debout':'couché';big('PAS DE TIR DANS 400 M',`Tir ${ty} · Q calme · W normal · E rapide${ty==='debout'?' · F vent':''}`,3);if(Math.abs(COND.wind.spd)>4)ticker(`Oreillette : « Rafales au pas de tir, ${COND.wind.spd.toFixed(1)} m/s »`);return}
+ if(p.energy<.2&&M.order!=='gerer'){ticker('Oreillette : « Il est dans le rouge ! Fais-le gérer. »');return}
+ const tot=r=>r.lap*R.lapLen+r.d,me=tot(p);let ahead=null,da=1e9;for(const r of R.field){if(r===p||r.phase!=='ski')continue;const dd=tot(r)-me;if(dd>0&&dd<da){da=dd;ahead=r}}
+ if(!ahead){ticker('Oreillette : « Il est en tête de la course ! »');return}
+ const gap=da/Math.max(3,p.speed);let n=0;for(const r of R.field)if(r.phase==='ski'&&Math.abs(tot(r)-tot(ahead))<25)n++;
+ ticker(`Oreillette : « ${n>1?'Groupe de '+n:ahead.ath.last} devant à ${gap.toFixed(0)} s »`)}
+
 /* ---------------------------- DÉMARRAGE D'UNE COURSE ---------------------------- */
 function startRace(){applyMap();
  const cdmMode=G.mode==='cdm';let cfg;
- if(cdmMode)cfg=cdmCfg();else{cfg={fmt:G.mode==='train'?G.trainType:G.fmt,venue:G.venue,gender:G.gender,athId:G.athId,athIds:G.mode==='duo'?[G.athId,G.athId2]:[G.athId]};
+ if(G.mode==='mgr')cfg=mgrCfg();else if(cdmMode)cfg=cdmCfg();else{cfg={fmt:G.mode==='train'?G.trainType:G.fmt,venue:G.venue,gender:G.gender,athId:G.athId,athIds:G.mode==='duo'?[G.athId,G.athId2]:[G.athId]};
   if(cfg.fmt==='PUR'){buildIfNeeded(cfg.venue);const sp=quickSim({fmt:'SPR',venue:cfg.venue,gender:cfg.gender,athId:cfg.athId,track:TR});cfg.gaps={};sp.forEach(x=>cfg.gaps[x.id]=x.gap)}}
  buildIfNeeded(cfg.venue);applyConditions(G.cond);
  R=makeRace(cfg);R.snowMul=G.cond.cond==='neige'?.965:1;R.ev=onEvent;
@@ -1478,7 +1605,7 @@ function startRace(){applyMap();
  // avance rapide des adversaires partis avant les joueurs
  const pst=Math.min(...humans.map(r=>r.start));R.clock=Math.min(...R.field.map(r=>r.start));const pre=Math.max(R.clock,pst-6);R.silent=true;while(R.clock<pre){R.clock=Math.min(pre,R.clock+.2);for(const r of R.field)if(!r.isPlayer)stepRunner(R,r,.2)}R.silent=false;
  if(R.fmt.start==='mass'||R.fmt.start==='solo')R.clock=pst-(R.fmt.shootOnly?2:5);
- document.body.classList.toggle('dir',OPT.dir==='on');G.state='race';paused=false;lastLeader=null;tick.q=[];camT=0;
+ document.body.classList.toggle('dir',OPT.dir==='on'&&!R.mgr);document.body.classList.toggle('mgr',!!R.mgr);if(R.mgr){PLS[0].view='tv';viewMode='tv'}G.state='race';paused=false;lastLeader=null;tick.q=[];camT=0;
  document.body.classList.add('playing');document.querySelector('#menu').classList.add('hidden');document.querySelector('#hud').classList.remove('hidden');
  layoutPL();
  const v=R.venue,f=R.fmt,c=COND,dir=['N','NE','E','SE','S','SO','O','NO'][Math.round(c.wind.dir/45)%8];
@@ -1492,7 +1619,7 @@ function startRace(){applyMap();
   if(f.start==='pursuit'&&p.start>0)popup(`POURSUITE · DÉPART`,[[`${p.bib}`,p.ath.last,fmtGap(p.start)||'EN TÊTE']],'Écart issu du sprint')});
  sfx('crowd');
 }
-function quitRace(){if(R){for(const r of R.field)if(r.mesh){world.remove(r.mesh);disposeDeep(r.mesh)}}R=null;PS=null;PLS=[];PLc=null;CURHUD=document.querySelector('#pv0');showShootUI(false);CURHUD.querySelector('.pipF').style.display='none';CURHUD=null;
+function quitRace(){document.body.classList.remove('mgr');if(R){for(const r of R.field)if(r.mesh){world.remove(r.mesh);disposeDeep(r.mesh)}}R=null;PS=null;PLS=[];PLc=null;CURHUD=document.querySelector('#pv0');showShootUI(false);CURHUD.querySelector('.pipF').style.display='none';CURHUD=null;
  document.querySelectorAll('#hud .pv:not(#pv0)').forEach(e=>e.remove());document.querySelector('#hud').classList.remove('split');camera=MAINCAM;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('#pause').style.display='none';paused=false}
 
 /* ---------------------------- ÉVÉNEMENTS / HABILLAGE ---------------------------- */
@@ -1594,7 +1721,7 @@ function menuPad(p){const q=[...document.querySelectorAll('#menu [data-act]')].f
  let i=q.findIndex(e=>e.classList.contains('gpf'));const mv=d=>{q.forEach(e=>e.classList.remove('gpf'));i=i<0?0:(i+d+q.length)%q.length;q[i].classList.add('gpf');q[i].scrollIntoView({block:'nearest'})};
  if(p.De||p.Rre)mv(1);if(p.Ue||p.Le)mv(-1);if(p.Ae){if(i<0){const b=document.querySelector('#menu .btn.pri');if(b)b.click();else mv(0)}else q[i].click()}if(p.Be){const b=q.find(e=>/Retour|Menu/.test(e.textContent));b&&b.click()}}
 addEventListener('keydown',e=>{K[e.code]=true;if(G.state==='menu'&&SHOW.on){const mv=SHOW.mode==='circuit'?cirMove:carMove;if(e.code==='ArrowLeft')mv(-1);if(e.code==='ArrowRight')mv(1);if(e.code==='Enter'){if(SHOW.mode==='circuit'){showClear();brief()}else{const b=document.querySelector('#menu .btn.pri');b&&b.click()}}return}if(G.state!=='race')return;
- if(e.code==='KeyP'||e.code==='Escape')togglePause();if(e.code==='KeyM'&&G.state==='race')toggleMap();if(paused)return;
+ if(e.code==='KeyP'||e.code==='Escape')togglePause();if(G.state==='race'&&R&&R.mgr&&!paused&&mgrKey(e.code)){e.preventDefault();return}if(e.code==='KeyM'&&G.state==='race')toggleMap();if(paused)return;
  if(e.code==='Space'||e.code.startsWith('Arrow')||e.code==='PageUp'||e.code==='PageDown')e.preventDefault();
  for(const PL of PLS){withPL(PL,()=>{if(PL.map.fire.includes(e.code)&&PS)playerFire();if(PL.map.cam.includes(e.code))cycleCam();if(PL.map.pip.includes(e.code))togglePip()})}
  if(PLS.length===1&&/^Digit\d$/.test(e.code)){const n=+e.code.slice(5);PLS[0].eff=n===0?1:n/10}});
@@ -1720,7 +1847,7 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-lastT)/1000;let 
  if(composer&&(wantDof||wantBloom)){bokeh.enabled=wantDof;if(wantDof){const u=bokeh.uniforms;u.focus.value=POST.focus;u.aperture.value=POST.tele?POST.dof:POST.dof*.3;u.maxblur.value=POST.tele?.014:.006}if(bloom)bloom.enabled=wantBloom;composer.render()}
  else RND(scene,camera)}
 const POST={dof:0,focus:30,tele:false};
-function inputStep(dt){const p=R.player;
+function inputStep(dt){const p=R.player;if(R.mgr){mgrStep(dt);return}
  const dirOn=OPT.dir==='on';PLc.edge=false;
  if(!PS){const up=inp('effUp')||(!dirOn&&inp('right')),dn=inp('effDn')||(!dirOn&&inp('left'));if(up)inputEff=clamp(inputEff+dt*.6,0,1);if(dn)inputEff=clamp(inputEff-dt*.6,0,1)}
  if(dirOn&&!PS&&p.phase==='ski'){let st=((inp('left')||stL)?-1:0)+((inp('right')||stR)?1:0);const pd=PLc.pad;if(pd.on&&Math.abs(pd.ax)>.15)st=pd.ax;if(p.onTrack!==false){p.lat=clamp(p.lat+st*2.4*dt,-2.9,2.9);if(Math.abs(p.lat)>=2.88&&st*p.lat>0){p.speed*=Math.exp(-2.2*dt);PLc.edge=true}}else p.lat*=Math.exp(-2*dt)}
@@ -1768,21 +1895,25 @@ function renderRace(){const W=innerWidth,H=innerHeight,split=PLS.length>1;
    const pw=Math.round(PL.vw*.3),ph=Math.round(pw*.42),px=PL.vx+Math.round((PL.vw-pw)/2),py=H-Math.round(H*.13)-ph;PL.pipCam.aspect=pw/ph;PL.pipCam.updateProjectionMatrix();
    hsc(J,1);renderer.setScissorTest(true);renderer.setViewport(px,py,pw,ph);renderer.setScissor(px,py,pw,ph);RND(scene,PL.pipCam)}
   renderer.setScissorTest(false);renderer.setViewport(0,0,W,H)}}
-function finishRace(){R.silent=true;let lim=R.clock+7200;while(R.field.some(r=>r.phase!=='done')&&R.clock<lim){R.clock+=.25;for(const r of R.field)if(!r.isPlayer)stepRunner(R,r,.25)}
+function finishRace(){if(R.mgr){const p=R.player;G.mgrAtt={frac:(p.attT||0)/Math.max(60,p.runT||60)}}R.silent=true;let lim=R.clock+7200;while(R.field.some(r=>r.phase!=='done')&&R.clock<lim){R.clock+=.25;for(const r of R.field)if(!r.isPlayer)stepRunner(R,r,.25)}
  const res=results(R),cfg=R.cfg;quitRace();showResults(res,cfg,false)}
 function showResults(res,cfg,sim){G.state='menu';document.body.classList.remove('playing');$('#hud').classList.add('hidden');const f=FMT[cfg.fmt],v=VEN(cfg.venue),cdmMode=G.mode==='cdm';
  if(f.shootOnly||cfg.fmt==='TRN'){const me=res[0];const tot=me.shots.length*5,miss=me.misses;menu(`<div class="bar">Entraînement · ${v.name}</div><div class="panel" style="font-size:20px;font-weight:700">Tir : ${tot-miss}/${tot} (${Math.round((tot-miss)/tot*100)}%) · détail ${me.shots.join('+')} fautes${cfg.fmt==='TRN'?` · temps ${fmtT(me.time)}`:''}</div><div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Recommencer</span></button></div>`);return}
- if(cdmMode)recordCdm(res);
- const HUs=cfg.athIds||[cfg.athId];let newRec=false;if(!sim)for(const id of HUs)newRec=saveRecord(res,Object.assign({},cfg,{athId:id}))||newRec;
+ if(cdmMode)recordCdm(res);const mgrMode=G.mode==='mgr'&&cfg.mgr;if(mgrMode)mgrRecord(res,cfg);
+ const HUs=cfg.athIds||[cfg.athId];let newRec=false;if(!sim&&!mgrMode)for(const id of HUs)newRec=saveRecord(res,Object.assign({},cfg,{athId:id}))||newRec;
  menu(`<div class="bar">${flag(v.cc)} ${v.name} · ${f.name} ${f.km[cfg.gender]} km ${cfg.gender==='M'?'hommes':'femmes'} · Résultats${sim?' (simulés)':''}</div>${newRec?'<div class="bar" style="background:linear-gradient(90deg,#ffd200,#ff9d00);color:#111">🏆 Nouveau record perso sur ce circuit !</div>':''}
- <table class="res"><tr class="hd"><th></th><th>Nom</th><th></th><th>Tir</th><th style="text-align:right">Temps</th><th style="text-align:right">Écart</th>${cdmMode?'<th style="text-align:right">Pts</th>':''}</tr>
- ${res.map((x,i)=>`<tr class="${HUs.includes(x.id)?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${HUs.length>1&&HUs.includes(x.id)?`<span class="badge" style="background:#1d55d8">J${HUs.indexOf(x.id)+1}</span> `:''}${flag(x.ath.nat)} ${x.ath.last} <small style="font-weight:600;opacity:.6">${x.ath.first}</small></td><td>${x.ath.nat}</td><td class="mis">${x.misses} <small style="opacity:.6;color:#333">(${x.shots.join('+')})</small></td><td class="t">${fmtT(x.time)}</td><td class="t">${i?fmtGap(x.gap):''}</td>${cdmMode?`<td class="t">${PTS[i]||0}</td>`:''}</tr>`).join('')}</table>
- <div class="row2">${cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
+ <table class="res"><tr class="hd"><th></th><th>Nom</th><th></th><th>Tir</th><th style="text-align:right">Temps</th><th style="text-align:right">Écart</th>${cdmMode||mgrMode?'<th style="text-align:right">Pts</th>':''}</tr>
+ ${res.map((x,i)=>`<tr class="${HUs.includes(x.id)?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${HUs.length>1&&HUs.includes(x.id)?`<span class="badge" style="background:#1d55d8">J${HUs.indexOf(x.id)+1}</span> `:''}${flag(x.ath.nat)} ${x.ath.last} <small style="font-weight:600;opacity:.6">${x.ath.first}</small></td><td>${x.ath.nat}</td><td class="mis">${x.misses} <small style="opacity:.6;color:#333">(${x.shots.join('+')})</small></td><td class="t">${fmtT(x.time)}</td><td class="t">${i?fmtGap(x.gap):''}</td>${cdmMode||mgrMode?`<td class="t">${PTS[i]||0}</td>`:''}</tr>`).join('')}</table>
+ <div class="row2">${mgrMode?`<button class="btn pri" data-act="mgrHub"><span>Suite de la saison</span></button>`:cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
 
 /* ---------------------------- INIT ---------------------------- */
 initGL();loadXB();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});applyStyle(true);home();requestAnimationFrame(frame);
 // fix : texture IA partagée après chaque reconstruction du monde
 const _bw=buildWorld;buildWorld=function(v){_bw(v);RANGE.aiTex=RANGE.t1.material.map};
 </script>
+<div id="mgrBar"><div id="mgrInfo"></div>
+ <div class="mrow"><span>Rythme</span><button data-mo="order:gerer">GÉRER<small>1</small></button><button data-mo="order:normal">NORMAL<small>2</small></button><button data-mo="order:attaque">ATTAQUER<small>3</small></button><button data-mo="sprint:1">SPRINT<small>S</small></button></div>
+ <div class="mrow"><span>Au tir</span><button data-mo="shoot:calme">PRENDRE LE TEMPS<small>Q</small></button><button data-mo="shoot:normal">NORMAL<small>W</small></button><button data-mo="shoot:rapide">RAPIDE<small>E</small></button><button data-mo="wind:1">VENT<small>F</small></button></div></div>
+<script>document.querySelectorAll('#mgrBar [data-mo]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(!R||!R.mgr)return;const[k,v]=b.dataset.mo.split(':');mgrOrder(k,v)}))</script>
 </body>
 </html>
