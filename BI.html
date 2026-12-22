@@ -15,7 +15,7 @@
 :root{--b1:#0d2b8c;--b2:#1f56d6;--b3:#3d7cff;--ink:#0b1020;--red:#e4002b;--f:'Barlow Condensed','Arial Narrow',Arial,sans-serif;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:var(--f);color:#fff;touch-action:none;overscroll-behavior:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(1.28) contrast(1.07)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;filter:saturate(1.28) contrast(1.07)}body.toon #c{filter:saturate(1.45) contrast(1.04) brightness(1.04)}
 button{font-family:var(--f);cursor:pointer;border:0;color:inherit;background:none}
 .hidden{display:none!important}
 /* ---------- MENUS ---------- */
@@ -203,9 +203,6 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:1px 2px;backgroun
 #rot{position:fixed;inset:0;background:#06102e;display:none;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:700;z-index:50;padding:30px}
 @media (orientation:portrait) and (pointer:coarse){body.playing #rot{display:flex}}
 #pause{position:fixed;inset:0;background:rgba(3,8,26,.78);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
-/* calque Rive (habillage 2D) */
-#riveHud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
-body.rive-shoot #tgts,body.rive-shoot #windBox,body.rive-shoot #hr,body.rive-shoot #shootInfo{display:none!important}
 </style>
 </head>
 <body>
@@ -249,7 +246,6 @@ body.rive-shoot #tgts,body.rive-shoot #windBox,body.rive-shoot #hr,body.rive-sho
   </div>
   <div class="pfade"></div>
 </div></div>
-<canvas id="riveHud"></canvas>
 <div id="pause"><div class="bar">PAUSE</div>
   <button class="btn" data-p="resume"><span>Reprendre</span></button>
   <button class="btn ghost" data-p="cam"><span>Changer de vue</span></button>
@@ -271,10 +267,11 @@ body.rive-shoot #tgts,body.rive-shoot #windBox,body.rive-shoot #hr,body.rive-sho
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/effects/OutlineEffect.js"></script>
 <script>
 'use strict';
 /* =====================================================================
-   BIATHLON LIVE — jeu de biathlon 3D (three.js r128), un seul fichier. v7.5 : pas de tir en Rive (biathlon-hud.riv, facultatif).
+   BIATHLON LIVE — jeu de biathlon 3D (three.js r128), un seul fichier.
    ===================================================================== */
 let CURHUD=null;const $=s=>{if(CURHUD&&s.charCodeAt(0)===35){const e=CURHUD.querySelector(s);if(e)return e}return document.querySelector(s)};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -402,7 +399,7 @@ const FMT={
 };
 const PTS=[90,75,60,50,45,40,36,34,32,31,30,29,28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1];
 const DIST={court:.33,moyen:.6,reel:1};
-const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'glb',rive:'auto'};
+const OPT_DEF={vol:80,gfx:matchMedia('(pointer:coarse)').matches?'moyenne':'haute',dir:'off',meteo:'auto',moment:'auto',vent:'auto',vue:'chase',dist:'court',diff:'normal',son:'on',aide:'train',model:'glb',style:'real'};
 let OPT=Object.assign({},OPT_DEF,store.get('bia_opts',{}));
 
 /* ---------------------------- AUDIO ---------------------------- */
@@ -483,8 +480,8 @@ function applyGfx(){const q=GFX();renderer.setPixelRatio(Math.min(devicePixelRat
 function initPost(){if(composer||!THREE.EffectComposer||!THREE.BokehPass)return;try{composer=new THREE.EffectComposer(renderer);composer.addPass(new THREE.RenderPass(scene,camera));
  bokeh=new THREE.BokehPass(scene,camera,{focus:30,aperture:.0001,maxblur:.012,width:innerWidth,height:innerHeight});composer.addPass(bokeh);
  if(THREE.UnrealBloomPass){bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.35,.97);composer.addPass(bloom)}resize()}catch(e){composer=null}}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(PLS&&PLS.length)setTimeout(layoutPL,0);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();setDioVars();if(typeof RHUD!=='undefined'&&RHUD.r&&RHUD.state==='ok'){RHUD.r.layout=rhudLayout();RHUD.r.resizeDrawingSurfaceToCanvas()}}
-function disposeDeep(o){o.traverse(x=>{if(x.userData.keep)return;if(x.geometry&&!x.userData.keepGeo)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);if(PLS&&PLS.length)setTimeout(layoutPL,0);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix();setDioVars()}
+function disposeDeep(o){o.traverse(x=>{if(x.userData.keep)return;if(x.userData.mat0)for(const m of[].concat(x.userData.mat0))if(m&&m.dispose)m.dispose();if(x.geometry&&!x.userData.keepGeo)x.geometry.dispose();if(x.material)[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})})}
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
 const lam=(c,o)=>new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}));
 
@@ -666,7 +663,7 @@ function buildStadiumPaths(){const m=trackMat;
  for(let a=0;a<6.283;a+=.2){const ci=Math.cos(a),si=Math.sin(a);add(PEN.cx+ci*(PEN.rx-2.4),0,PEN.cz+si*(PEN.rz-2.4));const dA=Math.abs(a-Math.PI/2);if(dA>.75)add(PEN.cx+ci*(PEN.rx+2.4),0,PEN.cz+si*(PEN.rz+2.4))}
  const n=pos.length/3,g=new THREE.CylinderGeometry(.1,.15,.42,6);g.translate(0,.21,0);const im=new THREE.InstancedMesh(g,lam(0x1d6bff,{emissive:0x1040c0}),n),M=new THREE.Matrix4();
  for(let i=0;i<n;i++)im.setMatrixAt(i,M.makeTranslation(pos[i*3],pos[i*3+1],pos[i*3+2]));world.add(im)}
-function buildWorld(v){
+function buildWorld(v){setTimeout(()=>{if(TOON.on)toonify(scene)},0);
  if(world){scene.remove(world);disposeDeep(world)}world=new THREE.Group();scene.add(world);
  TR=makeTrack(v);buildRangePaths();buildTerrain();buildTrackMesh();buildStadiumPaths();buildStadium();buildRange();buildTrees();buildLights();buildLandmarks(v);
 }
@@ -679,7 +676,9 @@ function applyConditions(c){COND=c;const n=c.night,w=c.cond;
  sunL.intensity=n?.12:{soleil:.95,nuageux:.45,neige:.32,brouillard:.24}[w];sunL.color.setHex(n?0x9fb4ff:0xfff4e2);
  hemiL.intensity=n?.5:{soleil:.5,nuageux:.72,neige:.76,brouillard:.82}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x6f7f99);
  pLight.intensity=n?.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
- if(lightMasts)lightMasts.visible=n;if(trackMat)trackMat.emissive.setHex(n?0x1e2432:0x000000);if(XB.mat)XB.mat.specular.setHex(n?0x141414:0x2c2c2c);
+ if(lightMasts)lightMasts.visible=n;
+ if(TOON.on){if(!n){const tt={soleil:[0x2b8cff,0xc9ecff],nuageux:[0x6fa4e0,0xdbe9f7],neige:[0x9fb3d6,0xe2e9f4],brouillard:[0xc9d4e6,0xe9eef5]}[w];ct.setHex(tt[0]);cb.setHex(tt[1]);scene.fog.color.copy(cb);sunL.intensity*=1.25;hemiL.intensity*=.9;hemiL.groundColor.setHex(0x7d8fc4)}else{ct.setHex(0x0a1448);cb.setHex(0x23306a);scene.fog.color.copy(cb);hemiL.intensity=.62}}
+if(trackMat)trackMat.emissive.setHex(n?0x1e2432:0x000000);if(XB.mat)XB.mat.specular.setHex(n?0x141414:0x2c2c2c);
 }
 
 
@@ -1009,6 +1008,31 @@ function xbUpdate(BU,near){const X=BU.X,J=BU.J;if(!X)return;
  X.rb.quaternion.multiplyQuaternions(XB.Ri.Spine,J.rifleBack.quaternion);X.rb.position.copy(J.rifleBack.position).add(XB.cBack).applyQuaternion(XB.Ri.Spine).multiplyScalar(1/XB.as);
  X.rh.quaternion.multiplyQuaternions(XB.Ri.Spine,J.rifleHand.quaternion);X.rh.position.copy(J.rifleHand.position).add(XB.cHand).applyQuaternion(XB.Ri.Spine).multiplyScalar(1/XB.as);
  J.rifleBack.visible=J.rifleHand.visible=J.glass.visible=false}
+
+/* ---------------------------- STYLE CARTOON : ombrage en aplats + contours ---------------------------- */
+const TOON={on:false,grad:null,map:new WeakMap(),fx:null,t:0,clouds:null};
+function toonGrad(){if(!TOON.grad){const d=new Uint8Array([120,120,120,190,190,190,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;TOON.grad=t}return TOON.grad}
+function RND(sc,cam){if(TOON.on&&GFX().shadow!==0&&THREE.OutlineEffect){if(!TOON.fx)TOON.fx=new THREE.OutlineEffect(renderer,{defaultThickness:.0035,defaultColor:[.07,.08,.16],defaultAlpha:1});TOON.fx.render(sc,cam)}else renderer.render(sc,cam)}
+const NOLINE={visible:false};
+function toonMat(m,mesh){if(!m)return m;if(TOON.map.has(m))return TOON.map.get(m);let t=m;
+ if(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial){t=new THREE.MeshToonMaterial({color:m.color.clone(),map:m.map||null,vertexColors:m.vertexColors,skinning:!!m.skinning,emissive:m.emissive?m.emissive.clone():0x000000,emissiveMap:m.emissiveMap||null,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest,depthWrite:m.depthWrite,fog:m.fog,gradientMap:toonGrad()});t.visible=m.visible;t.userData.src=m;
+  const big=mesh.geometry&&(mesh.geometry.boundingSphere||(mesh.geometry.computeBoundingSphere(),mesh.geometry.boundingSphere)).radius>25;
+  t.userData.outlineParameters=(mesh.isInstancedMesh||big||m.transparent)?NOLINE:{thickness:m.skinning?.0042:.003,color:[.07,.08,.16]}}
+ else m.userData.outlineParameters=NOLINE;
+ TOON.map.set(m,t);return t}
+function toonify(root){root.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh){if(o.material&&!o.material.userData.outlineParameters)o.material.userData.outlineParameters=NOLINE;return}
+ if(TOON.on){if(o.userData.tn)return;o.userData.tn=1;o.userData.mat0=o.material;o.material=Array.isArray(o.material)?o.material.map(m=>toonMat(m,o)):toonMat(o.material,o)}
+ else if(o.userData.tn){o.material=o.userData.mat0;o.userData.tn=0;o.userData.mat0=null}})}
+// les matériaux d'origine peuvent changer de visibilité/couleur en jeu : on recopie
+function toonSync(root){root.traverse(o=>{if(!o.userData.tn)return;const a=[].concat(o.material),b=[].concat(o.userData.mat0);for(let i=0;i<a.length;i++){const t=a[i],m=b[i];if(!m||t===m)continue;t.visible=m.visible;if(m.color&&t.color)t.color.copy(m.color);if(m.emissive&&t.emissive)t.emissive.copy(m.emissive);t.opacity=m.opacity;if(t.map!==m.map){t.map=m.map;t.needsUpdate=true}}})}
+function buildClouds(){const g=new THREE.Group(),m=new THREE.MeshToonMaterial({color:0xffffff,emissive:0x8a9ab8,gradientMap:toonGrad(),fog:false}),geo=new THREE.IcosahedronGeometry(1,2);m.userData.outlineParameters={thickness:.002,color:[.55,.65,.85]};
+ const R=rng32(777);for(let c=0;c<14;c++){const a=c/14*6.283+R()*.3,d=1700+R()*900,cx=Math.cos(a)*d,cz=Math.sin(a)*d,cy=420+R()*320,k=60+R()*70,n=4+Math.floor(R()*4);
+  for(let j=0;j<n;j++){const b=new THREE.Mesh(geo,m),sc=k*(.55+R()*.6);b.scale.set(sc*1.25,sc*.8,sc);b.position.set(cx+(j-n/2)*k*.75,cy+R()*k*.35,cz+(R()-.5)*k*.6);b.userData.tn=1;g.add(b)}}
+ g.visible=false;scene.add(g);return g}
+function applyStyle(force){const on=OPT.style==='toon';if(on===TOON.on&&!force)return;TOON.on=on;document.body.classList.toggle('toon',on);
+ if(!TOON.clouds)TOON.clouds=buildClouds();toonify(scene);if(SHOW.scene)toonify(SHOW.scene);if(COND)applyConditions(COND)}
+function styleTick(dt){if(TOON.clouds){TOON.clouds.visible=TOON.on&&!COND.night&&(COND.cond==='soleil'||COND.cond==='nuageux');TOON.clouds.position.set(camera.position.x,0,camera.position.z)}
+ if(!TOON.on)return;TOON.t+=dt;if(TOON.t>.5){TOON.t=0;toonify(scene);if(SHOW.scene&&SHOW.on)toonify(SHOW.scene)}toonSync(scene);if(SHOW.on&&SHOW.scene)toonSync(SHOW.scene)}
 // --- animations ---
 function legSet(J,i,sd,flex,abd,knee,yaw,lift){J.hi[i].rotation.set(-flex,0,sd*abd);J.kn[i].rotation.x=knee;J.an[i].rotation.set(flex-knee+(lift||0),0,-sd*abd*.9);J.sk[i].rotation.y=sd*yaw}
 const legExt=(flex,abd,knee)=>(.45*Math.cos(flex)+.43*Math.cos(flex-knee))*Math.cos(abd)+.215;
@@ -1170,7 +1194,7 @@ function stepShow(dt){const S=SHOW;S.t+=dt;const W=innerWidth,H=innerHeight,wide
  if(S.old){S.old.t=(S.old.t||0)+dt;S.old.g.position.x=lerp(0,-S.old.dir*3.4,Math.min(1,S.old.t/.35));if(S.old.t>.4){S.scene.remove(S.old.g);disposeDeep(S.old.g);S.old=null}}
  const p=S.flag.geometry.attributes.position,b=S.base;for(let i=0;i<p.count;i++){const x=b[i*3],y=b[i*3+1],u=(x+3.8)/7.6;p.setZ(i,Math.sin(x*1.1-S.t*2.6+y*.4)*.28*u+Math.sin(x*2.3-S.t*4.1)*.06*u)}p.needsUpdate=true;S.flag.geometry.computeVertexNormals();
  const sp=S.snow.geometry.attributes.position;for(let i=0;i<sp.count;i++){let y=sp.getY(i)-dt*.35;if(y<0)y+=7;sp.setY(i,y);sp.setX(i,sp.getX(i)+Math.sin(S.t+i)*dt*.08)}sp.needsUpdate=true;
- renderer.render(S.scene,S.cam)}
+ RND(S.scene,S.cam)}
 const profil=a=>{const m=Math.max(a.spd,a.prec,a.end),n=Math.min(a.spd,a.prec,a.end);if(m-n<=4)return['Complet','Aucun point faible'];if(m===a.prec)return['Tireur d\'élite','Précision redoutable au pas de tir'];if(m===a.spd)return['Fusée sur les skis','La vitesse pure sur la piste'];return['Diesel','Endurance : récupère vite, tient la distance']};
 const AK=()=>G.selFor===2?'athId2':'athId';
 function carousel(next){const g=G.gender,L=ROSTER[g],ak=AK(),duo=G.mode==='duo';let i=L.findIndex(a=>a.id===G[ak]);if(i<0){i=0;G[ak]=L[0].id}const a=L[i];
@@ -1286,8 +1310,8 @@ function optsPage(back){const sel=(k,arr)=>`<div class="tabs" style="margin:0">$
  <div class="optrow"><label>Météo</label>${sel('meteo',[['auto','Auto (réelle)'],['soleil','Soleil'],['nuageux','Nuageux'],['neige','Neige'],['brouillard','Brouillard']])}</div>
  <div class="optrow"><label>Jour / nuit</label>${sel('moment',[['auto','Auto (heure sur place)'],['jour','Jour'],['nuit','Nuit']])}</div>
  <div class="optrow"><label>Vent au tir</label>${sel('vent',[['auto','Auto (réel)'],['alea','Aléatoire'],['aucun','Aucun']])}</div>
+ <div class="optrow"><label>Style graphique</label>${sel('style',[['real','Réaliste'],['toon','Cartoon']])}</div>
  <div class="optrow"><label>Biathlète 3D</label>${sel('model',[['glb','Modèle GLB'+(XB.state==='fail'?' (fichier absent)':'')],['classic','Classique']])}</div>
- <div class="optrow"><label>Habillage tir</label>${sel('rive',[['auto','Rive'+(RHUD.state==='absent'?' (fichier absent)':RHUD.state==='fail'?' (erreur : '+(RHUD.err||'chargement')+')':RHUD.state==='ok'?' ✓':'')],['off','HTML']])}</div>
  <div class="optrow"><label>Trajectoire</label>${sel('dir',[['off','Automatique'],['on','Libre (je dirige)']])}</div>
  <div class="optrow"><label>Vue</label>${sel('vue',[['chase','Derrière'],['fp','1re personne'],['tele','Téléobjectif TV'],['tv','Réalisation TV']])}</div>
  <div class="optrow"><label>Graphismes</label>${sel('gfx',[['basse','Basse'],['moyenne','Moyenne'],['haute','Haute']])}</div>
@@ -1332,7 +1356,7 @@ const ACT={
  duoP2:()=>{G.selFor=2;const L=ROSTER[G.gender];if(!G.athId2||G.athId2[0]!==G.gender||G.athId2===G.athId){const k=L.findIndex(a=>a.id===G.athId);G.athId2=L[(k+1)%L.length].id}carousel('raceSetup')},
  gender:(v,b)=>{G.gender=v;G.athId=v+'0';athletes(b.dataset.n)},ath:(v,b)=>{G.athId=v;athletes(b.dataset.n)},
  raceSetup,trainSetup,cirOpen:()=>circuits(),cirMove:v=>cirMove(+v),cirGo:()=>{showClear();brief()},cirBack:()=>{showClear();G.mode==='train'?trainSetup():raceSetup()},fmt:v=>{G.fmt=v;raceSetup()},venueR:v=>{G.venue=v;raceSetup()},venueT:v=>{G.venue=v;trainSetup()},ttype:v=>{G.trainType=v;trainSetup()},
- opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();if(b.dataset.k==='model'){if(v==='glb'&&XB.state==='fail')XB.state='idle';loadXB()}if(b.dataset.k==='rive'&&v==='auto'&&RHUD.state!=='ok'&&RHUD.state!=='loading'){RHUD.state='idle';rhudInit()}optsPage(b.dataset.b)},
+ opt:(v,b)=>{OPT[b.dataset.k]=v;store.set('bia_opts',OPT);viewMode=OPT.vue;if(b.dataset.k==='gfx')applyGfx();if(b.dataset.k==='style')applyStyle(true);if(b.dataset.k==='model'){if(v==='glb'&&XB.state==='fail')XB.state='idle';loadXB()}optsPage(b.dataset.b)},
  brief,go:()=>startRace(),testSon:()=>{ac();audioInit();sfx('shot');setTimeout(()=>sfx('hit'),50);setTimeout(()=>sfx('cheer',{k:.8}),700)},cdm,cdmStart:()=>{newSeason();cdm()},cdmReset:()=>{G.season=null;store.set('bia_season',null);athletes('cdmStart')},
  cdmNext:()=>{const c=G.season.cal[G.season.idx];G.venue=VENUES[c.st].id;G.fmt=c.fmt;G.gender=G.season.gender;G.athId=G.season.athId;brief()},
  simrace:()=>{const cfg=cdmCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
@@ -1352,6 +1376,7 @@ function startRace(){
  buildIfNeeded(cfg.venue);applyConditions(G.cond);
  R=makeRace(cfg);R.snowMul=G.cond.cond==='neige'?.965:1;R.ev=onEvent;
  for(const r of R.field){const root=new THREE.Group(),hiM=buildHi(r);root.add(hiM);root.userData={hi:hiM,J:hiM.userData.J};r.mesh=root;world.add(root)}
+ if(TOON.on)toonify(scene);
  const humans=R.field.filter(r=>r.isPlayer).sort((a,b)=>(cfg.athIds||[cfg.athId]).indexOf(a.id)-(cfg.athIds||[cfg.athId]).indexOf(b.id));
  CURHUD=null;document.querySelectorAll('#hud .pv:not(#pv0)').forEach(e=>e.remove());
  if(humans.length>1){const c=document.querySelector('#pv0').cloneNode(true);c.id='pv1';document.querySelector('#hud').appendChild(c);bindHud(c,1)}
@@ -1414,32 +1439,6 @@ function updateBoard(force){const o=liveOrder(),L=o.list;L.forEach((r,i)=>r.live
  $('#mePos').textContent=R.fmt.start==='solo'?'':pi>=0?(pi+1)+(pi?'E':'ER'):'';$('#meGap').textContent=pi>0?fmtGap(gapOf(p)):pi===0?'EN TÊTE':'';
  $('#meShots').textContent=p.shots.length?'FAUTES '+p.shots.map(s=>5-s.hits).join('+'):'DOSSARD '+p.bib}
 
-/* ---------------------------- HABILLAGE RIVE (calque 2D par-dessus three.js) ----------------------------
-   Si « biathlon-hud.riv » est posé à côté d'index.html, le pas de tir est dessiné par Rive.
-   Sinon (fichier absent, écran partagé, ou Options › Habillage = HTML), l'habillage HTML reste affiché.
-   Contrat avec le fichier Rive : artboard « PasDeTir », state machine « PasDeTir », view model lié par défaut. */
-const RHUD={src:'biathlon-hud.riv',lib:'https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js',art:'PasDeTir',sm:'PasDeTir',state:'idle',err:'',r:null,vm:null,P:{},last:{},shown:false};
-function loadScript(u){return new Promise((ok,ko)=>{if(window.rive)return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
-const rhudScale=()=>clamp(Math.min(innerHeight,innerWidth)/400,.75,2.4);   // maquette dessinée pour un écran de 400 px de haut
-function rhudLayout(){return new rive.Layout({fit:rive.Fit.Layout,layoutScaleFactor:rhudScale()})}
-function rhudInit(){if(RHUD.state!=='idle'||OPT.rive==='off')return;RHUD.state='loading';RHUD.err='';if(RHUD.r){try{RHUD.r.cleanup()}catch(e){}RHUD.r=null}
- fetch(RHUD.src,{method:'HEAD',cache:'no-store'}).then(res=>{if(!res.ok)throw new Error('absent');return loadScript(RHUD.lib).catch(()=>{throw new Error('lecteur Rive non téléchargé (connexion ?)')})}).then(()=>{
-  const r=new rive.Rive({src:RHUD.src,canvas:document.getElementById('riveHud'),artboard:RHUD.art,stateMachine:RHUD.sm,autoplay:true,autoBind:true,layout:rhudLayout(),
-   onLoad:()=>{const arts=(r.contents&&r.contents.artboards||[]).map(a=>a.name),sms=((r.contents&&r.contents.artboards||[]).find(a=>a.name===RHUD.art)||{stateMachines:[]}).stateMachines.map(m=>m.name);
-    if(arts.length&&!arts.includes(RHUD.art)){RHUD.err='artboard « '+RHUD.art+' » introuvable (trouvé : '+arts.join(', ')+')';RHUD.state='fail';return}
-    if(arts.length&&!sms.includes(RHUD.sm))console.warn('Rive : state machine « '+RHUD.sm+' » introuvable ('+sms.join(', ')+')');
-    RHUD.vm=r.viewModelInstance;if(!RHUD.vm){RHUD.err='aucun view model choisi pour l\'artboard '+RHUD.art;console.warn('Rive : '+RHUD.err);RHUD.state='fail';return}RHUD.P={};RHUD.last={};RHUD.state='ok';r.resizeDrawingSurfaceToCanvas();if(!RHUD.shown)r.pause()},
-   onLoadError:e=>{console.warn('Rive',e);RHUD.err='fichier illisible ou artboard « '+RHUD.art+' » absent'+(e&&e.data?' — '+e.data:'');RHUD.state='fail'}});RHUD.r=r}).catch(e=>{const m=e&&e.message||String(e);RHUD.state=m==='absent'?'absent':'fail';if(m!=='absent')RHUD.err=m})}
-const rhudOn=()=>RHUD.state==='ok'&&OPT.rive!=='off'&&PLS.length===1;
-function rhP(kind,name){const k=kind+':'+name;if(!(k in RHUD.P)){let p=null;try{p=RHUD.vm[kind](name)}catch(e){}if(!p)console.warn('Rive : propriété absente « '+name+' » ('+kind+')');RHUD.P[k]=p}return RHUD.P[k]}
-function rhSet(kind,name,v){const k=kind+':'+name;if(RHUD.last[k]===v)return;RHUD.last[k]=v;const p=rhP(kind,name);if(p)p.value=v}
-function rhFire(name){const p=rhP('trigger',name);if(p)p.trigger()}
-function rhudTargets(){if(!RHUD.shown||!PS)return;for(let i=0;i<5;i++)rhSet('number','c'+(i+1),PS.hits[i]?1:0);rhSet('number','tirs',PS.n);rhSet('number','touches',PS.hits.reduce((a,b)=>a+b,0))}
-function rhudShow(on){const want=!!on&&rhudOn();document.body.classList.toggle('rive-shoot',want);document.getElementById('riveHud').style.display=want?'block':'none';
- if(RHUD.state!=='ok'){RHUD.shown=false;return}const was=RHUD.shown;RHUD.shown=want;
- if(want){RHUD.r.resizeDrawingSurfaceToCanvas();RHUD.r.play();if(!was&&PS){rhSet('boolean','debout',PS.type==='S');rhSet('string','position',PS.type==='P'?'COUCHÉ':'DEBOUT');rhudTargets();rhFire('entree')}}
- else if(was)RHUD.r.pause()}
-
 /* ---------------------------- TIR (vue œil du biathlète) ---------------------------- */
 function setDioVars(){const W=PLc?PLc.vw:innerWidth,H=innerHeight,D=Math.min(W,H)*.72,el=CURHUD||document.documentElement;el.style.setProperty('--ap',(D/2)+'px');el.style.setProperty('--ring',(D*.295)+'px')}
 function aimPPM(){return Math.min(PLc?PLc.vw:innerWidth,innerHeight)*.72*.21/.0575}
@@ -1449,17 +1448,16 @@ function startPlayerShoot(r){const type=r.type;PS={type,stage:'approach',t:0,ta:
  RANGE['t'+r.lane].material.map=boardTex;RANGE['t'+r.lane].material.needsUpdate=true;
  fade(()=>{showShootUI(true)});$('#shType').textContent=type==='P'?'COUCHÉ':'DEBOUT';renderTgts();
  $('#aid').style.display=(OPT.aide==='tous'||(OPT.aide==='train'&&R.fmt.start==='solo'))?'block':'none'}
-function showShootUI(on){$('#ski').style.display=on?'none':'';$('#shootHud').style.display=on?'block':'none';$('#aimpad').style.display=on?'block':'none';$('#dio').style.display='none';rhudShow(on)}
-function renderTgts(){$('#tgts').innerHTML=[0,1,2,3,4].map(i=>`<span class="dot ${PS.res[i]===true?'h':PS.res[i]===false?'m':''}"></span>`).join('');rhudTargets()}
+function showShootUI(on){$('#ski').style.display=on?'none':'';$('#shootHud').style.display=on?'block':'none';$('#aimpad').style.display=on?'block':'none';$('#dio').style.display='none'}
+function renderTgts(){$('#tgts').innerHTML=[0,1,2,3,4].map(i=>`<span class="dot ${PS.res[i]===true?'h':PS.res[i]===false?'m':''}"></span>`).join('')}
 function swayAt(t){const r=R.player,a=r.ath,heat=PS.heat0*Math.exp(-PS.ta/9)+.18;let amp=(PS.type==='P'?.0125:.031)*(.5+1.1*heat)*(1.4-.65*a.prec/100);
  if(PS.breath>0)amp*=PS.breath<5?.42:1.7;if(PS.bOver>0)amp*=1.5;const[p1,p2,p3]=PS.ph;
  return{x:amp*(.55*Math.sin(1.6*t+p1)+.3*Math.sin(3.3*t+p2)+.15*Math.sin(7.9*t+p3)),y:amp*(.45*Math.sin(1.25*t+p2)+.25*Math.sin(2.9*t+p3)+.5*Math.sin(1.38*t+p1)*.6),amp,heat}}
 function playerFire(){if(!PS||PS.stage!=='aim'||PS.n>=5||PS.ta-PS.last<.85)return;PS.last=PS.ta;const s=swayAt(R.clock),j=.0045*(1.45-a100(R.player.ath.prec));
  const wx=windCross(R.clock)*.0075;const ix=PS.ax+s.x+wx+gauss()*j,iy=PS.ay+s.y+gauss()*j;sfx('shot');
- let hit=false,hi=-1;const rad=PS.type==='P'?.0225:.0575;for(let i=0;i<5;i++){const cx=(i-2)*.16;if(Math.hypot(ix-cx,iy)<rad&&!PS.hits[i]){PS.hits[i]=1;hit=true;hi=i;break}}
+ let hit=false;const rad=PS.type==='P'?.0225:.0575;for(let i=0;i<5;i++){const cx=(i-2)*.16;if(Math.hypot(ix-cx,iy)<rad&&!PS.hits[i]){PS.hits[i]=1;hit=true;break}}
  PS.res.push(hit);PS.n++;if(hit){sfx('hit');setTimeout(()=>{sfx('cheer',{k:.3});crowdCheer(.35)},300)}else{sfx('miss');setTimeout(()=>sfx('ohh',{k:.45}),350);if(Math.abs(iy)<.15&&Math.abs(ix)<.45)PS.marks.push({x:ix,y:iy})}
  boardDraw(PS.hits,PS.marks,PS.type==='P');renderTgts();const p=R.player;p.curHits=PS.res.slice();
- if(RHUD.shown){rhSet('number','derniere',hi+1);rhFire(hit?'touche':'rate');if(PS.n>=5&&PS.hits.every(Boolean))rhFire('sansFaute')}
  if(PS.n>=5){PS.stage='done';PS.t=0}}
 const a100=v=>v/100;
 function updateShooting(dt){const p=R.player;PS.t+=dt;p.rangeT+=dt;if(PLc&&PLc.pad.fireE)playerFire();
@@ -1476,8 +1474,7 @@ function updateShooting(dt){const p=R.player;PS.t+=dt;p.rangeT+=dt;if(PLc&&PLc.p
  const cr=windCross(R.clock);$('#wArw').style.transform=`rotate(${cr>=0?90:-90}deg)`;$('#wTxt').textContent=`${Math.abs(cr).toFixed(1)} m/s ${cr>=0?'→':'←'}`;
  if(PS){const s=swayAt(R.clock);const hr=Math.round(95+70*(PS.heat0*Math.exp(-PS.ta/9))+10*(1-p.energy));$('#hr').textContent='♥ '+hr;
   $('#shootInfo').textContent=PS.stage==='approach'?'Mise en position…':`Balle ${Math.min(5,PS.n+1)}/5 · ${fmtT(raceTime(R,p))}`;
-  if($('#aid').style.display!=='none'){const ppm=aimPPM();$('#aid').style.transform=`translate(${cr*.0075*ppm}px,0)`}
-  if(RHUD.shown){rhSet('number','vent',Math.round(cr*10)/10);rhSet('string','ventTexte',$('#wTxt').textContent);rhSet('number','coeur',hr);rhSet('string','info',$('#shootInfo').textContent);rhSet('number','balle',Math.min(5,PS.n+1));rhSet('boolean','visee',PS.stage==='aim');rhSet('boolean','souffle',PS.breath>0&&PS.breath<5);rhSet('boolean','essouffle',PS.bOver>0);rhSet('number','tremblement',Math.round(clamp(s.amp/.05,0,1)*100)/100)}}
+  if($('#aid').style.display!=='none'){const ppm=aimPPM();$('#aid').style.transform=`translate(${cr*.0075*ppm}px,0)`}}
  updateSboard()}
 function updateSboard(){const p=R.player;const on=R.field.filter(r=>r.phase==='range'||r===p).sort((a,b)=>(a.liveRank||99)-(b.liveRank||99)).slice(0,6);if(!on.includes(p))on.push(p);
  $('#sboard').innerHTML=`<div class="bh tvbar" style="padding:2px 10px;margin-bottom:2px">AU PAS DE TIR</div>`+on.map(r=>{const res=r===p&&PS?PS.res:r.curHits||[];return`<div class="sb-row ${r===p?'me':''}"><span class="nm">${r.ath.last}</span><span class="c">${r.ath.nat}</span>${flag(r.ath.nat)}<span class="ds">${[0,1,2,3,4].map(i=>`<span class="dot ${res[i]===true?'h':res[i]===false?'m':''}"></span>`).join('')}</span></div>`}).join('')}
@@ -1610,16 +1607,16 @@ function drawMap(){const c=$('#map'),g=c.getContext('2d'),W=c.width,H=c.height,T
 /* ---------------------------- BOUCLE ---------------------------- */
 let lastT=performance.now(),boardT=0,mapT=0,menuA=0;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
- if(G.state==='menu'&&SHOW.on){stepShow(dt);return}
+ if(G.state==='menu'&&SHOW.on){styleTick(dt);stepShow(dt);return}
  if(G.state==='menu')pollPads();
  if(G.state==='race'&&R){update(dt)}else if(G.state==='menu'){camera=MAINCAM;menuA+=dt*.04;const T=TR;camera.fov=55;camera.updateProjectionMatrix();camera.position.set(30+Math.cos(menuA)*210,45,-60+Math.sin(menuA)*120);camera.lookAt(20,0,40)}
  if(snow.visible){const p=snow.geometry.attributes.position,c=camera.position,w=COND.wind,wx=w.spd*Math.sin((w.dir+180)*Math.PI/180)*.4;for(let i=0;i<p.count;i++){let y=p.getY(i)-dt*1.3,x=p.getX(i)+wx*dt;if(y<0)y+=30;p.setY(i,y);p.setX(i,x)}p.needsUpdate=true;snow.position.set(Math.round(c.x/80)*80,c.y-12,Math.round(c.z/80)*80)}
- stepFX(dt);stepCrowd(dt);if(G.state==='race'&&!paused)updateAudio(dt);else silenceLoops();sky.position.copy(camera.position);
+ stepFX(dt);stepCrowd(dt);styleTick(dt);if(G.state==='race'&&!paused)updateAudio(dt);else silenceLoops();sky.position.copy(camera.position);
  if(G.state==='race'&&R&&PLS.length){renderRace();return}
- const q=GFX(),wantDof=G.state==='race'&&R&&!PS&&POST.dof>0&&q.dof>0&&(POST.tele||q.dof>1),wantBloom=G.state==='race'&&q.bloom&&COND.night;
+ const q=GFX(),wantDof=!TOON.on&&G.state==='race'&&R&&!PS&&POST.dof>0&&q.dof>0&&(POST.tele||q.dof>1),wantBloom=G.state==='race'&&q.bloom&&COND.night&&!TOON.on;
  if((wantDof||wantBloom)&&!composer)initPost();
  if(composer&&(wantDof||wantBloom)){bokeh.enabled=wantDof;if(wantDof){const u=bokeh.uniforms;u.focus.value=POST.focus;u.aperture.value=POST.tele?POST.dof:POST.dof*.3;u.maxblur.value=POST.tele?.014:.006}if(bloom)bloom.enabled=wantBloom;composer.render()}
- else renderer.render(scene,camera)}
+ else RND(scene,camera)}
 const POST={dof:0,focus:30,tele:false};
 function inputStep(dt){const p=R.player;
  const dirOn=OPT.dir==='on';PLc.edge=false;
@@ -1655,19 +1652,19 @@ function update(dt){pollPads();if(paused)return;
 // rendu : une vue par joueur (+ caméra arrière incrustée)
 const PIPV=new THREE.Vector3();
 function renderRace(){const W=innerWidth,H=innerHeight,split=PLS.length>1;
- const q=GFX(),P0=PLS[0],wantDof=!split&&!P0.PS&&POST.dof>0&&q.dof>0&&(POST.tele||q.dof>1),wantBloom=!split&&q.bloom&&COND.night;
+ const q=GFX(),P0=PLS[0],wantDof=!TOON.on&&!split&&!P0.PS&&POST.dof>0&&q.dof>0&&(POST.tele||q.dof>1),wantBloom=!split&&q.bloom&&COND.night&&!TOON.on;
  if((wantDof||wantBloom)&&!composer)initPost();
  for(const PL of PLS){
   for(const Q of PLS){const g=Q.r.mesh;if(!g)continue;const J=g.userData.J;hsc(J,Q===PL&&PL.view==='fp'&&!PL.PS?.001:1);if(Q.r.phase==='range')g.visible=!(Q.PS&&Q===PL)}
   sky.position.copy(PL.cam.position);
-  if(split){renderer.setScissorTest(true);renderer.setViewport(PL.vx,0,PL.vw,H);renderer.setScissor(PL.vx,0,PL.vw,H);renderer.render(scene,PL.cam)}
+  if(split){renderer.setScissorTest(true);renderer.setViewport(PL.vx,0,PL.vw,H);renderer.setScissor(PL.vx,0,PL.vw,H);RND(scene,PL.cam)}
   else if(composer&&(wantDof||wantBloom)){camera=PL.cam;bokeh.enabled=wantDof;if(wantDof){const u=bokeh.uniforms;u.focus.value=POST.focus;u.aperture.value=POST.tele?POST.dof:POST.dof*.3;u.maxblur.value=POST.tele?.014:.006}if(bloom)bloom.enabled=wantBloom;composer.passes[0].camera=PL.cam;bokeh.camera=PL.cam;composer.render()}
-  else renderer.render(scene,PL.cam);
+  else RND(scene,PL.cam);
   // caméra arrière (PIP)
   const pf=PL.hud.querySelector('.pipF'),showPip=PL.pip&&!PL.PS&&PL.r.mesh;pf.style.display=showPip?'block':'none';
   if(showPip){const g=PL.r.mesh,J=g.userData.J;(J.headP||J.headG).getWorldPosition(PIPV);runnerPose(PL.r,tmpO);const fx=tmpO.tx,fz=tmpO.tz;PL.pipCam.position.set(PIPV.x-fx*.4,PIPV.y+.35,PIPV.z-fz*.4);PL.pipCam.lookAt(PIPV.x-fx*18,PIPV.y-.6,PIPV.z-fz*18);
    const pw=Math.round(PL.vw*.3),ph=Math.round(pw*.42),px=PL.vx+Math.round((PL.vw-pw)/2),py=H-Math.round(H*.13)-ph;PL.pipCam.aspect=pw/ph;PL.pipCam.updateProjectionMatrix();
-   hsc(J,1);renderer.setScissorTest(true);renderer.setViewport(px,py,pw,ph);renderer.setScissor(px,py,pw,ph);renderer.render(scene,PL.pipCam)}
+   hsc(J,1);renderer.setScissorTest(true);renderer.setViewport(px,py,pw,ph);renderer.setScissor(px,py,pw,ph);RND(scene,PL.pipCam)}
   renderer.setScissorTest(false);renderer.setViewport(0,0,W,H)}}
 function finishRace(){R.silent=true;let lim=R.clock+7200;while(R.field.some(r=>r.phase!=='done')&&R.clock<lim){R.clock+=.25;for(const r of R.field)if(!r.isPlayer)stepRunner(R,r,.25)}
  const res=results(R),cfg=R.cfg;quitRace();showResults(res,cfg,false)}
@@ -1681,7 +1678,7 @@ function showResults(res,cfg,sim){G.state='menu';document.body.classList.remove(
  <div class="row2">${cdmMode?`<button class="btn pri" data-act="cdm"><span>Classement général</span></button>`:`<button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn pri" data-act="again"><span>Rejouer</span></button>`}</div>`)}
 
 /* ---------------------------- INIT ---------------------------- */
-initGL();loadXB();rhudInit();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});home();requestAnimationFrame(frame);
+initGL();loadXB();MAINCAM=camera;initFX();applyGfx();buildWorld(VEN('gdb'));TR.gfx=OPT.gfx;RANGE.aiTex=RANGE.t1.material.map;applyConditions({cond:'soleil',night:false,wind:{spd:2,dir:270,gust:.5},temp:-4});applyStyle(true);home();requestAnimationFrame(frame);
 // fix : texture IA partagée après chaque reconstruction du monde
 const _bw=buildWorld;buildWorld=function(v){_bw(v);RANGE.aiTex=RANGE.t1.material.map};
 </script>
