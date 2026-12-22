@@ -201,6 +201,13 @@ body:not(.mgr) #mgrTgt{display:none!important}
 #mgrTgt .tg.hit{background:#fff;box-shadow:inset 0 0 0 clamp(3px,.6vw,5px) #8a8f96}
 #mgrTgt .tg.miss{background:#0b0b0b}
 #mgrTgt .tg i{position:absolute;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50%;background:#e4002b;border:2px solid #fff}
+#mgrBar button.fin{background:#e4002b;border-color:#fff}
+#mgrFin{position:fixed;inset:0;z-index:60;background:rgba(3,8,25,.72);display:none;align-items:center;justify-content:center;padding:12px}
+#mgrFin .mf{background:linear-gradient(160deg,#0b1a4d,#132a6e);border:2px solid rgba(255,255,255,.5);padding:14px 18px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#mgrFin .mfr{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}#mgrFin .mfr span{width:64px;font-weight:800;font-style:italic;text-transform:uppercase;font-size:13px;opacity:.85}
+#mgrFin .mfr button{flex:1;background:rgba(5,12,40,.8);border:2px solid rgba(255,255,255,.6);color:#fff;padding:9px 6px;font-weight:800;font-style:italic;border-radius:8px;font-size:clamp(11px,1.8vw,14px)}
+#mgrFin .mfr button.on{background:#1d55d8;border-color:#fff}#mgrFin .mfr button[data-fv="order:attaque"].on{background:#e4002b}
+@media (max-height:520px){#mgrFin .mf{padding:8px 12px}#mgrFin .note{font-size:11px;margin:4px 0}#mgrFin .mfr{margin:4px 0}#mgrFin .mfr button{padding:6px 4px}}
 #mgrInfo{align-self:flex-end;background:rgba(5,12,40,.8);padding:4px 10px;border-radius:6px;font-size:clamp(11px,1.5vw,13px);font-style:normal}
 body.mgr #rec{display:none!important}body.mgr #ticker{left:calc(10px + var(--sl));transform:none;bottom:auto;top:calc(50% + 70px);max-width:40vw}
 body.mgr #push,body.mgr #tuck,body.mgr #sprint,body.mgr .steer,body.mgr #eff{display:none!important}
@@ -1252,7 +1259,7 @@ function stepRunner(R,r,dt){
  if(!r.isPlayer||R.autoPlayer)aiEffort(R,r,dt);
  const pen=r.phase==='penalty',sl=pen?0:slopeAtD(R,r.d);r.slope=sl;
  const human=r.isPlayer&&!R.autoPlayer;r.tuck=human?!!r.inTuck:(sl<-.045&&r.speed>6);r.pushing=human?!!r.inPush&&!r.tuck:!r.tuck;
- const lastLap=r.lap===R.nLaps-1&&!pen&&!R.fmt.shootOnly;r.sprintOk=lastLap&&r.energy>.04;r.sprint=r.sprintOk&&r.pushing&&(human?!!r.inSprint:R.mgr&&r.isPlayer?!!R.mgr.sprint:(r.d>R.lapLen*.82&&r.energy>.18));
+ const lastLap=r.lap===R.nLaps-1&&!pen&&!R.fmt.shootOnly;r.sprintOk=lastLap&&r.energy>.04;r.sprint=r.sprintOk&&r.pushing&&(human?!!r.inSprint:R.mgr&&r.isPlayer?(!!R.mgr.sprint||(R.mgr.autoSprint&&r.d>R.lapLen*.8&&r.energy>.15)):(r.d>R.lapLen*.82&&r.energy>.18));
  const vT=speedOf(R,r,sl);if(!r.pushing)r.effEff=0;
  // gravité + frottement neige + air (moins d'air en position accroupie)
  let acc=-9.81*sl-.28-(r.tuck?.002:.005)*r.speed*r.speed;if(r.pushing){const aMax=(.75+.65*r.ath.spd/100)*(.55+.45*clamp(r.energy*1.6,0,1));acc=Math.max(acc,Math.min((vT-r.speed)*.8,aMax))}
@@ -1436,9 +1443,9 @@ function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classLi
  <button class="big" data-act="mode" data-v="race"><i class="ic c2">⛷️</i><div class="btxt"><b>Course</b><span>Sprint, poursuite, individuel, mass start</span></div></button>
  <button class="big" data-act="mode" data-v="duo"><i class="ic c3">👥</i><div class="btxt"><b>À deux</b><span>Écran partagé · clavier, manettes ou tactile</span></div></button>
  <button class="big" data-act="mode" data-v="cdm"><i class="ic c4">🏆</i><div class="btxt"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></div></button>
- <button class="big" data-act="mgrHub"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
+ <button class="big" data-act="mgrMenu"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
  <button class="big" data-act="opts"><i class="ic c6">⚙️</i><div class="btxt"><b>Options</b><span>Météo, jour/nuit, vent, vue, son, style</span></div></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v8.6</span></div>`)}
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v8.8</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
@@ -1520,7 +1527,16 @@ function recordCdm(res){const s=G.season,c=s.cal[s.idx];res.forEach((x,i)=>{s.pt
  const me=res.find(x=>x.isPlayer||x.id===s.athId);s.hist.push({idx:s.idx,rank:me?me.rank:null});s.idx++;store.set('bia_season',s)}
 // --- délégation des clics ---
 const ACT={
- mgrHub:()=>{G.mode='mgr';mgrHub()},mgrPick:()=>mgrObjPick(),mgrCreate:v=>{mgrNew(v);mgrHub()},mgrReset:()=>{G.mgr=null;store.set('bia_mgr',null);G.mode='mgr';G.selFor=1;carousel('mgrPick')},
+ mgrHub:()=>{G.mode='mgr';mgrHub()},
+ mgrMenu:()=>{G.mode='mgr';const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');return}const a=ROSTER[M.gender].find(x=>x.id===M.athId);
+  menu(`<div class="bar">Manager</div><div class="grid g2">
+  <button class="big" data-act="mgrHub"><b>Continuer la carrière</b><span>${flag(a.nat)} ${a.first} ${a.last} · saison ${M.year}-${String(M.year+1).slice(2)} · course ${Math.min(M.idx+1,M.cal.length)}/${M.cal.length} · objectif : ${OBJ[M.obj]}</span></button>
+  <button class="big" data-act="mgrObjOnly"><b>Changer l'objectif</b><span>Garder la saison en cours, fixer un autre objectif</span></button>
+  <button class="big" data-act="mgrResetAsk"><b>Nouvelle carrière</b><span>Choisir un autre biathlète et un objectif (la carrière actuelle sera effacée)</span></button></div>
+  <div class="row2"><button class="btn ghost" data-act="home"><span>Retour</span></button></div>`)},
+ mgrObjOnly:()=>{menu(`<div class="bar">Manager · nouvel objectif</div><div class="grid g2">${Object.entries(OBJ).map(([k,n])=>`<button class="big" data-act="mgrSetObj" data-v="${k}"><b>${n}</b><span>${G.mgr.obj===k?'Objectif actuel':''}</span></button>`).join('')}</div><div class="row2"><button class="btn ghost" data-act="mgrMenu"><span>Retour</span></button></div>`)},
+ mgrSetObj:v=>{G.mgr.obj=v;mgrSave();mgrHub()},
+ mgrResetAsk:()=>{menu(`<div class="bar">Nouvelle carrière ?</div><div class="panel">La carrière actuelle (saison, points, trophées) sera effacée.</div><div class="row2"><button class="btn ghost" data-act="mgrMenu"><span>Annuler</span></button><button class="btn pri" data-act="mgrReset"><span>Oui, nouvelle carrière</span></button></div>`)},mgrPick:()=>mgrObjPick(),mgrCreate:v=>{mgrNew(v);mgrHub()},mgrReset:()=>{G.mgr=null;store.set('bia_mgr',null);G.mode='mgr';G.selFor=1;carousel('mgrPick')},
  mgrSet:(v,b)=>{const M=G.mgr,k=b.dataset.k;if(k==='skip')M.skip=v==='1';else M[k]=v;mgrSave();mgrHub()},mgrNextSeason:()=>mgrNextSeason(),mgrEndTab:()=>mgrEndTab(),mgrTroph:()=>mgrTrophies(),
  mgrGo:()=>{G.mode='mgr';startRace()},mgrSim:()=>{const cfg=mgrCfg();buildIfNeeded(cfg.venue);const res=quickSim(Object.assign(cfg,{track:TR}));showResults(res,cfg,true)},
  home,opts:(v,b)=>optsPage(b.dataset.b),fs:()=>{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d);try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}},
@@ -1605,7 +1621,7 @@ async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');retu
  <table class="res"><tr class="hd"><th></th><th>Classement</th><th></th><th>Pts</th></tr>${stg.slice(0,10).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td>${x.a.nat}</td><td class="t">${x.p}</td></tr>`).join('')}
  ${me>=10?`<tr class="me"><td class="rk">${me+1}</td><td class="nmc">${flag(a.nat)} ${a.last}</td><td>${a.nat}</td><td class="t">${stg[me].p}</td></tr>`:''}</table></div></div>
  <div class="panel note" style="margin-top:8px">${M.cal.map((x,j)=>`<span style="opacity:${j<M.idx?.5:1};${j===M.idx?'color:#ffe27a;font-weight:800':''}">${VENUES[x.st].name.split(' ')[0]} ${fmtShort(x.fmt)}${M.hist[j]?' '+(M.hist[j].rank?M.hist[j].rank+'e':'—'):''}</span>`).join(' · ')}</div>
- <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrReset"><span>Nouvelle carrière</span></button>
+ <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrResetAsk"><span>Nouvelle carrière</span></button>
  <button class="btn ghost" data-act="mgrSim" id="mgrSimB" disabled style="opacity:.5"><span>${M.skip||!canRun?'Course sans lui (simuler)':'Simuler la course'}</span></button>
  ${M.skip||!canRun?'':`<button class="btn pri" data-act="mgrGo" id="mgrGoB" disabled style="opacity:.5"><span>Course en direct</span></button>`}</div>`);
  if(!canRun&&!M.skip){M.skip=true;mgrSave()}
@@ -1640,7 +1656,7 @@ function mgrEndTab(){const M=G.mgr,g=mgrStand(M,'gen'),me=g.findIndex(x=>x.a.id=
  <div class="panel"><div style="font-size:22px;font-weight:800;font-style:italic">${me}e au général · ${M.pts[M.athId]||0} pts</div>
  <p class="note">Victoires : ${wins} · Podiums : ${pods} · ${globes.length?'🏆 '+globes.join(' · '):'Pas de globe cette saison'}<br>Note de manager : <b>${note}</b></p></div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${[['gen','Gros globe'],...Object.entries(SPEC)].map(([k,n])=>{const s=mgrStand(M,k);return`<table class="res"><tr class="hd"><th></th><th>${k==='gen'?'Général':n}</th><th>Pts</th></tr>${s.filter(x=>x.p>0).slice(0,3).map((x,i)=>`<tr class="${x.a.id===M.athId?'me':''}"><td class="rk">${i+1}</td><td class="nmc">${flag(x.a.nat)} ${x.a.last}</td><td class="t">${x.p}</td></tr>`).join('')}</table>`}).join('')}</div>
- <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrTroph"><span>Trophées</span></button><button class="btn ghost" data-act="mgrReset"><span>Nouvelle carrière</span></button><button class="btn pri" data-act="mgrNextSeason"><span>Saison suivante</span></button></div>`)}
+ <div class="row2"><button class="btn ghost" data-act="home"><span>Menu</span></button><button class="btn ghost" data-act="mgrTroph"><span>Trophées</span></button><button class="btn ghost" data-act="mgrResetAsk"><span>Nouvelle carrière</span></button><button class="btn pri" data-act="mgrNextSeason"><span>Saison suivante</span></button></div>`)}
 function mgrNextSeason(){const M=G.mgr,g=mgrStand(M,'gen');M.past.push({year:M.year,rank:g.findIndex(x=>x.a.id===M.athId)+1,pts:M.pts[M.athId]||0,globes:mgrGlobes(M).map(x=>x.name)});M.trophySeen=false;
  for(const a of ROSTER[M.gender]){const id=a.id,ag=M.age[id]+1,s=M.st[id],r=hash2(+id.slice(1),M.year,17);M.age[id]=ag;
   const d=ag<=25?1+r*2:ag<=31?(r-.5)*1.5:-(1+r*2);s.spd=clamp(s.spd+d,60,99);s.end=clamp(s.end+d*.7,60,99);s.prec=clamp(s.prec+(ag<=31?.5:-.3)*(.5+r),60,99);M.form[id]=100}
@@ -1656,14 +1672,23 @@ function mgrEffort(R,r,dt){const z=zoneOf(r.ath),M=R.mgr,hot=r.agg>.11,mid=(z.lo
  if(r.effEff>z.hi&&r.phase==='ski')r.attT=(r.attT||0)+dt;r.runT=(r.runT||0)+dt;
  r.noise+=(Math.random()-.5)*dt*.2;r.noise=clamp(r.noise,-.03,.03);r.effort+=(t+r.noise-r.effort)*Math.min(1,dt*1.5)}
 function mgrKey(code){const M=R&&R.mgr;if(!M)return false;const m={Digit1:['order','gerer'],Digit2:['order','normal'],Digit3:['order','attaque'],KeyQ:['shoot','calme'],KeyW:['shoot','normal'],KeyE:['shoot','rapide'],Digit7:['speed','1'],Digit8:['speed','2'],Digit9:['speed','3'],Numpad7:['speed','1'],Numpad8:['speed','2'],Numpad9:['speed','3'],Digit0:['speed','5'],Numpad0:['speed','5']}[code];
- if(m){mgrOrder(m[0],m[1]);return true}if(code==='KeyS'||code==='ShiftLeft'||code==='ShiftRight'){mgrOrder('sprint');return true}if(code==='KeyF'){mgrOrder('wind');return true}return false}
+ if(m){mgrOrder(m[0],m[1]);return true}if(code==='KeyS'||code==='ShiftLeft'||code==='ShiftRight'){mgrOrder('sprint');return true}if(code==='KeyF'){mgrOrder('wind');return true}if(code==='KeyK'){mgrFinOpen();return true}return false}
 const ORD_TXT={gerer:'Consigne : GÉRER',normal:'Consigne : rythme NORMAL',attaque:'Consigne : ATTAQUER !',calme:'Au tir : PRENDRE LE TEMPS',rapide:'Au tir : TIR RAPIDE'};
 function mgrOrder(k,v){const M=R.mgr,p=R.player;if(k==='order'){M.order=v;ticker(ORD_TXT[v]);if(v==='attaque'&&p.energy<.08)ticker('Oreillette : « Il est vide, il ne peut plus attaquer ! »')}
  else if(k==='shoot'){M.shoot=v;ticker(v==='normal'?'Au tir : tempo normal':ORD_TXT[v])}
  else if(k==='sprint'){if(!p.sprintOk){ticker('Le sprint n\'est possible qu\'au dernier tour');return}M.sprint=!M.sprint;ticker(M.sprint?'SPRINT !':'Fin du sprint')}
+ else if(k==='fin'){mgrFinOpen();return}
  else if(k==='speed'){M.speed=+v;ticker(v==='1'?'Course à vitesse normale':`Course accélérée ×${v} (le tir reste en vitesse normale)`)}
  else if(k==='wind'){M.wind=!M.wind;ticker(M.wind?'Correction du vent au tir debout : OUI':'Correction du vent : NON')}
  tick.t=0;mgrBarSync()}
+function mgrFinOpen(){if(!R||!R.mgr||R.player.phase==='done')return;const M=R.mgr;M.fin={order:M.order,shoot:M.shoot,wind:M.wind,asprint:true};paused=true;mgrFinSync();document.querySelector('#mgrFin').style.display='flex'}
+function mgrFinSync(){const F=R.mgr.fin;document.querySelectorAll('#mgrFin [data-fv]').forEach(b=>{const[k,v]=b.dataset.fv.split(':');if(!v)return;b.classList.toggle('on',k==='wind'||k==='asprint'?!!F[k]:F[k]===v)})}
+function mgrFinClick(fv){const M=R&&R.mgr;if(!M)return;const[k,v]=fv.split(':'),F=M.fin;
+ if(k==='cancel'){document.querySelector('#mgrFin').style.display='none';paused=false;return}
+ if(k==='go'){document.querySelector('#mgrFin').style.display='none';Object.assign(M,{order:F.order,shoot:F.shoot,wind:F.wind,autoSprint:F.asprint,sprint:false});paused=false;mgrFinish();return}
+ if(k==='wind'||k==='asprint')F[k]=!F[k];else F[k]=v;mgrFinSync()}
+function mgrFinish(){const p=R.player;R.silent=true;const lim=R.clock+7200;while(R.field.some(r=>r.phase!=='done')&&R.clock<lim){R.clock+=.25;for(const r of R.field)stepRunner(R,r,.25)}
+ G.mgrAtt={frac:(p.attT||0)/Math.max(60,p.runT||60)};const res=results(R),cfg=R.cfg;quitRace();showResults(res,cfg,false)}
 function mgrBarSync(){const M=R&&R.mgr,el=$('#mgrBar');if(!el)return;if(!M){el.style.display='none';return}el.style.display='flex';
  el.querySelectorAll('[data-mo]').forEach(b=>{const[k,v]=b.dataset.mo.split(':');b.classList.toggle('on',k==='sprint'?!!M.sprint:k==='wind'?!!M.wind:k==='speed'?String(M.speed||1)===v:M[k]===v)})}
 function mgrStep(dt){const p=R.player,M=R.mgr;mgrBarSync();
@@ -1747,7 +1772,7 @@ function startRace(){applyMap();
   if(f.start==='pursuit'&&p.start>0)popup(`POURSUITE · DÉPART`,[[`${p.bib}`,p.ath.last,fmtGap(p.start)||'EN TÊTE']],'Écart issu du sprint')});
  sfx('crowd');
 }
-function quitRace(){document.body.classList.remove('mgr');{const e=document.querySelector('#mgrTgt');if(e)e.style.display='none'}if(R){for(const r of R.field)if(r.mesh){world.remove(r.mesh);disposeDeep(r.mesh)}}R=null;PS=null;PLS=[];PLc=null;CURHUD=document.querySelector('#pv0');showShootUI(false);CURHUD.querySelector('.pipF').style.display='none';CURHUD=null;
+function quitRace(){document.body.classList.remove('mgr');{const f=document.querySelector('#mgrFin');if(f)f.style.display='none'}{const e=document.querySelector('#mgrTgt');if(e)e.style.display='none'}if(R){for(const r of R.field)if(r.mesh){world.remove(r.mesh);disposeDeep(r.mesh)}}R=null;PS=null;PLS=[];PLc=null;CURHUD=document.querySelector('#pv0');showShootUI(false);CURHUD.querySelector('.pipF').style.display='none';CURHUD=null;
  document.querySelectorAll('#hud .pv:not(#pv0)').forEach(e=>e.remove());document.querySelector('#hud').classList.remove('split');camera=MAINCAM;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('#pause').style.display='none';paused=false}
 
 /* ---------------------------- ÉVÉNEMENTS / HABILLAGE ---------------------------- */
@@ -2058,7 +2083,12 @@ const _bw=buildWorld;buildWorld=function(v){_bw(v);RANGE.aiTex=RANGE.t1.material
 <div id="mgrBar"><div id="mgrInfo"></div>
  <div class="mrow"><span>Rythme</span><button data-mo="order:gerer">GÉRER<small>1</small></button><button data-mo="order:normal">NORMAL<small>2</small></button><button data-mo="order:attaque">ATTAQUER<small>3</small></button><button data-mo="sprint:1">SPRINT<small>S</small></button></div>
  <div class="mrow"><span>Au tir</span><button data-mo="shoot:calme">CALME<small>Q</small></button><button data-mo="shoot:normal">NORMAL<small>W</small></button><button data-mo="shoot:rapide">RAPIDE<small>E</small></button><button data-mo="wind:1">VENT<small>F</small></button></div>
- <div class="mrow"><span>Vitesse</span><button data-mo="speed:1">×1<small>7</small></button><button data-mo="speed:2">×2<small>8</small></button><button data-mo="speed:3">×3<small>9</small></button><button data-mo="speed:5">×5<small>0</small></button></div></div>
-<script>document.querySelectorAll('#mgrBar [data-mo]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(!R||!R.mgr)return;const[k,v]=b.dataset.mo.split(':');mgrOrder(k,v)}))</script>
+ <div class="mrow"><span>Vitesse</span><button data-mo="speed:1">×1<small>7</small></button><button data-mo="speed:2">×2<small>8</small></button><button data-mo="speed:3">×3<small>9</small></button><button data-mo="speed:5">×5<small>0</small></button><button data-mo="fin:1" class="fin">FINIR<small>K</small></button></div></div>
+<div id="mgrFin"><div class="mf"><div class="bar">Finir la course</div><p class="note">Fixe l'engagement de ton biathlète pour la fin de la course, elle sera simulée tout de suite.</p>
+ <div class="mfr"><span>Ski</span><button data-fv="order:gerer">GÉRER</button><button data-fv="order:normal">NORMAL</button><button data-fv="order:attaque">ATTAQUER</button></div>
+ <div class="mfr"><span>Tir</span><button data-fv="shoot:calme">CALME</button><button data-fv="shoot:normal">NORMAL</button><button data-fv="shoot:rapide">RAPIDE</button></div>
+ <div class="mfr"><span>Options</span><button data-fv="wind:1">VENT (tir debout)</button><button data-fv="asprint:1">SPRINT FINAL</button></div>
+ <div class="row2"><button class="btn ghost" data-fv="cancel"><span>Annuler</span></button><button class="btn pri" data-fv="go"><span>Terminer la course</span></button></div></div></div>
+<script>document.querySelectorAll('#mgrFin [data-fv]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();mgrFinClick(b.dataset.fv)}));document.querySelectorAll('#mgrBar [data-mo]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(!R||!R.mgr)return;const[k,v]=b.dataset.mo.split(':');mgrOrder(k,v)}))</script>
 </body>
 </html>
