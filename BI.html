@@ -909,7 +909,7 @@ function buildHi(r){hiGeo();const K=kitOf(r.ath.nat),R0=rng32(r.ath.id.charCodeA
  const pm=vc({shininess:70}),pg=poleGeo(new THREE.Color(pick([0xff6a1a,0xff2f6d,0xffd400,0xe8e8e8,0x1d1d1d]))),sm=vc({shininess:60}),sg=skiGeo(new THREE.Color(pick([0xe8e8e8,0x111111,0xd8001a,0x1d55d8,0xf0c000])),new THREE.Color(pick([0xffffff,0xe4002b,0x1d55d8,0x111111])));
  const pl=el.map(e=>rig(pg,pm,e,0,-.325,.012)),sk=an.map(a=>rig(sg,sm,a));
  const body=new THREE.Group();if(r.ath.g==='F')body.scale.set(.95,.94,.95);body.add(mesh);
- body.userData.J={pelvis,spine,neck,headG:head,sh,el,pl,hi,kn,an,sk,rifleBack,rifleHand,mesh,glass};
+ body.userData.ath=true;body.userData.J={pelvis,spine,neck,headG:head,sh,el,pl,hi,kn,an,sk,rifleBack,rifleHand,mesh,glass};
  if(XB.state==='ok'&&OPT.model==='glb'){try{const X=makeXB(r,{TOP,ARM,LEG,SKIN,HAIR,GLOVE,BOOT,BAND},{pg,pm,sg,sm,rg,rm,gm:glass.material});body.add(X.root);body.userData.X=X;body.userData.J.headP=X.B.Head}catch(e){console.warn('GLB',e)}}
  return body}
 
@@ -990,7 +990,7 @@ function makeXB(r,C,A){const root=THREE.SkeletonUtils.clone(XB.tpl),B={};const m
  const bm=lam(0xffffff,{map:bibPlateTex(r.bib,r.yellow)});for(const g of[XB.bibF,XB.bibB]){const o=new THREE.Mesh(g,bm);o.userData.keepGeo=true;B.Spine2.add(o)}
  for(const k of XORD)X.Mq[k]=new THREE.Quaternion();for(const k of['pelvis','spine','neck','head','sh0','sh1','el0','el1','hi0','hi1','kn0','kn1','an0','an1'])X.myQ[k]=new THREE.Quaternion();
  return X}
-const hsc=(J,v)=>{J.headG.scale.setScalar(v);if(J.headP)J.headP.scale.setScalar(v)};
+const hsc=(J,v)=>{J.headG.scale.setScalar(v);if(J.headP){J.headP.scale.setScalar(v);J.headP.parent.scale.setScalar(v<.5?.001:1)}};
 const XV=new THREE.Vector3(),V0=new THREE.Vector3(),XQ0=new THREE.Quaternion();
 function xbUpdate(BU,near){const X=BU.X,J=BU.J;if(!X)return;
  const mats=J.mesh.material;if(X.near!==near){X.near=near;X.root.visible=near;for(const m of mats)m.visible=!near;if(!near){J.sk[0].visible=J.sk[1].visible=J.glass.visible=true}}
@@ -1001,7 +1001,6 @@ function xbUpdate(BU,near){const X=BU.X,J=BU.J;if(!X)return;
  for(const k of XORD){const b=X.B[k],pk=XB.par[k],P=pk?X.Mq[pk]:XQ0.identity(),T=X.Mq[k],m=XMAP[k];
   if(m){T.multiplyQuaternions(q[m],XB.R[k]);b.quaternion.copy(P).invert().multiply(T)}else T.multiplyQuaternions(P,b.quaternion)}
  X.B.Hips.position.copy(XB.hipsRest).addScaledVector(XV.copy(J.pelvis.position).sub(V0.set(0,.98,0)),1/XB.as);
- X.B.Head.scale.copy(J.headG.scale);
  for(let i=0;i<2;i++){const H=i?'RightHand':'LeftHand',F=i?'RightFoot':'LeftFoot';X.pl[i].visible=J.pl[i].visible;X.pl[i].quaternion.multiplyQuaternions(XB.Ri[H],J.pl[i].quaternion);
   X.sk[i].visible=true;X.sk[i].quaternion.multiplyQuaternions(XB.Ri[F],J.sk[i].quaternion);J.pl[i].visible=false;J.sk[i].visible=false}
  X.rb.visible=J.rifleBack.visible;X.rh.visible=J.rifleHand.visible;
@@ -1010,14 +1009,21 @@ function xbUpdate(BU,near){const X=BU.X,J=BU.J;if(!X)return;
  J.rifleBack.visible=J.rifleHand.visible=J.glass.visible=false}
 
 /* ---------------------------- STYLE CARTOON : ombrage en aplats + contours ---------------------------- */
+// fluidité : si le téléphone peine (< 22 images/s), on allège tout seul
+const PERF={acc:0,n:0,lvl:0,noLine:false,xbCut:1};
+function perfTick(raw){if(!(G.state==='race'&&R)||paused||raw>.5){PERF.acc=PERF.n=0;return}PERF.acc+=raw;PERF.n++;
+ if(PERF.acc>2.5){const fps=PERF.n/PERF.acc;PERF.acc=PERF.n=0;
+  if(fps<22&&PERF.lvl<3){PERF.lvl++;if(PERF.lvl===1&&TOON.on)PERF.noLine=true;else if(PERF.lvl<=2)PERF.xbCut=PERF.lvl===2?.5:.75;else PERF.xbCut=0;
+   if(PERF.lvl===1&&!TOON.on){PERF.xbCut=.6}ticker('Affichage allégé pour garder la fluidité');tick.t=0}}}
 const TOON={on:false,grad:null,map:new WeakMap(),fx:null,t:0,clouds:null};
 function toonGrad(){if(!TOON.grad){const d=new Uint8Array([120,120,120,190,190,190,255,255,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;TOON.grad=t}return TOON.grad}
-function RND(sc,cam){if(TOON.on&&GFX().shadow!==0&&THREE.OutlineEffect){if(!TOON.fx)TOON.fx=new THREE.OutlineEffect(renderer,{defaultThickness:.0035,defaultColor:[.07,.08,.16],defaultAlpha:1});TOON.fx.render(sc,cam)}else renderer.render(sc,cam)}
+function RND(sc,cam){if(TOON.on&&!PERF.noLine&&GFX().shadow!==0&&THREE.OutlineEffect){if(!TOON.fx)TOON.fx=new THREE.OutlineEffect(renderer,{defaultThickness:.0035,defaultColor:[.07,.08,.16],defaultAlpha:1});TOON.fx.render(sc,cam)}else renderer.render(sc,cam)}
 const NOLINE={visible:false};
 function toonMat(m,mesh){if(!m)return m;if(TOON.map.has(m))return TOON.map.get(m);let t=m;
  if(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial){t=new THREE.MeshToonMaterial({color:m.color.clone(),map:m.map||null,vertexColors:m.vertexColors,skinning:!!m.skinning,emissive:m.emissive?m.emissive.clone():0x000000,emissiveMap:m.emissiveMap||null,transparent:m.transparent,opacity:m.opacity,side:m.side,alphaTest:m.alphaTest,depthWrite:m.depthWrite,fog:m.fog,gradientMap:toonGrad()});t.visible=m.visible;t.userData.src=m;
   const big=mesh.geometry&&(mesh.geometry.boundingSphere||(mesh.geometry.computeBoundingSphere(),mesh.geometry.boundingSphere)).radius>25;
-  t.userData.outlineParameters=(mesh.isInstancedMesh||big||m.transparent)?NOLINE:{thickness:m.skinning?.0042:.003,color:[.07,.08,.16]}}
+  let ath=false;mesh.traverseAncestors(a=>{if(a.userData.ath)ath=true});
+  t.userData.outlineParameters=(!ath||mesh.isInstancedMesh||big||m.transparent)?NOLINE:{thickness:m.skinning?.0042:.003,color:[.07,.08,.16]}}
  else m.userData.outlineParameters=NOLINE;
  TOON.map.set(m,t);return t}
 function toonify(root){root.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh){if(o.material&&!o.material.userData.outlineParameters)o.material.userData.outlineParameters=NOLINE;return}
@@ -1551,7 +1557,7 @@ function runnerPose(r,o){let onT=true;
  r.onTrack=onT;const lat=onT?r.lat:0;const nx=-o.tz,nz=o.tx,l=Math.hypot(nx,nz)||1;o.x+=nx/l*lat;o.z+=nz/l*lat;o.y+=.1;return o}
 function updateMeshes(dt){const cps=PLS.map(P=>P.cam.position),far=GFX().shadow?400:250;
  // budget de mannequins GLB : les plus proches de la caméra (les joueurs toujours)
- let xthr=0;if(XB.state==='ok'){const ds=[];for(const r of R.field)if(r.mesh&&!r.isPlayer)ds.push(Math.min(...cps.map(c=>r.mesh.position.distanceTo(c))));ds.sort((a,b)=>a-b);const G=GFX();xthr=Math.min(G.xd,ds.length>G.xb?ds[G.xb-1]+.01:1e9)}
+ let xthr=0;if(XB.state==='ok'){const ds=[];for(const r of R.field)if(r.mesh&&!r.isPlayer)ds.push(Math.min(...cps.map(c=>r.mesh.position.distanceTo(c))));ds.sort((a,b)=>a-b);const G=GFX(),nb=Math.round(G.xb*PERF.xbCut);xthr=nb<1?-1:Math.min(G.xd,ds.length>nb?ds[nb-1]+.01:1e9)}
  for(const r of R.field){const g=r.mesh;if(!g)continue;const U=g.userData;
  if(r.phase==='range'){g.visible=true;g.position.set(laneX(r.lane),-.12,RANGE.z-.2);g.rotation.set(0,r.type==='S'?Math.PI/2:Math.PI,0)}
  else{const vis=r.phase!=='wait'||r.isPlayer||R.fmt.start!=='interval'||r.start-R.clock<20;g.visible=vis&&!(r.phase==='done'&&R.clock-(r.finishT+r.timeBase-r.penTime)>8&&!r.isPlayer);
@@ -1606,7 +1612,7 @@ function drawMap(){const c=$('#map'),g=c.getContext('2d'),W=c.width,H=c.height,T
 
 /* ---------------------------- BOUCLE ---------------------------- */
 let lastT=performance.now(),boardT=0,mapT=0,menuA=0;
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+function frame(now){requestAnimationFrame(frame);const raw=(now-lastT)/1000;let dt=Math.min(.1,raw);lastT=now;perfTick(raw);
  if(G.state==='menu'&&SHOW.on){styleTick(dt);stepShow(dt);return}
  if(G.state==='menu')pollPads();
  if(G.state==='race'&&R){update(dt)}else if(G.state==='menu'){camera=MAINCAM;menuA+=dt*.04;const T=TR;camera.fov=55;camera.updateProjectionMatrix();camera.position.set(30+Math.cos(menuA)*210,45,-60+Math.sin(menuA)*120);camera.lookAt(20,0,40)}
