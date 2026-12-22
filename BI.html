@@ -464,10 +464,10 @@ function updateAudio(dt){if(!AC||!SND.ok||OPT.son!=='on')return;const t=AC.curre
  if(PS){wd=0;heartT-=dt;const hr=95+70*(PS.heat0*Math.exp(-PS.ta/9));if(heartT<=0&&PS.stage!=='leave'){sfx('heart');heartT=60/hr}}
  const cd=camera.position.distanceTo(V3.set(15,0,10));amb=0;
  // ambiance tribunes (mp3) : à l'approche de la ligne / du pas de tir
- if(SND.trib){const T=SND.trib;T.boost=Math.max(0,T.boost-dt*.4);let near=0;if(p){const pp=p.mesh?p.mesh.position:V3.set(0,0,0);near=smooth(230,45,Math.min(pp.distanceTo(V2.set(0,0,5)),pp.distanceTo(V2.set(0,0,-35))));if(PS)near=Math.min(near,.3);else near=Math.max(near,fanNoise()*.7)}
+ if(SND.trib){const T=SND.trib;T.boost=Math.max(0,T.boost-dt*.4);let near=0;if(p){const pp=p.mesh?p.mesh.position:V3.set(0,0,0);near=smooth(230,45,Math.min(pp.distanceTo(V2.set(0,0,5)),pp.distanceTo(V2.set(0,0,-35))));if(PS)near=Math.min(near,.18);else near=Math.max(near,fanNoise()*.7)}
   const tg=OPT.trib==='on'?near*(.42+.5*T.boost):0;T.g.gain.setTargetAtTime(tg,t,.35)}
  SND.glide.g.gain.setTargetAtTime(gl,t,.025);SND.glide.f.frequency.setTargetAtTime(gf,t,.03);SND.carve.g.gain.setTargetAtTime(cv,t,.05);SND.wind.g.gain.setTargetAtTime(wd,t,.2);
- SND.amb.g.gain.setTargetAtTime(amb,t,.3);SND.amb2.g.gain.setTargetAtTime(amb*.5,t,.3);if(Math.random()<dt*.35*smooth(200,40,cd))bell(t+.05,.3)}
+ SND.amb.g.gain.setTargetAtTime(amb,t,.3);SND.amb2.g.gain.setTargetAtTime(amb*.5,t,.3);if(!PS&&Math.random()<dt*.35*smooth(200,40,cd))bell(t+.05,.3)}
 const V3=new THREE.Vector3();
 function silenceLoops(){if(!SND.ok)return;const t=AC.currentTime;if(SND.trib)SND.trib.g.gain.setTargetAtTime(0,t,.3);for(const k of['glide','carve','wind','amb','amb2'])SND[k].g.gain.setTargetAtTime(0,t,.1)}
 
@@ -1550,7 +1550,7 @@ function swayAt(t){const r=R.player,a=r.ath,heat=PS.heat0*Math.exp(-PS.ta/9)+.18
 function playerFire(){if(!PS||PS.stage!=='aim'||PS.n>=5||PS.ta-PS.last<.85)return;PS.last=PS.ta;const s=swayAt(R.clock),j=.0045*(1.45-a100(R.player.ath.prec));
  const wx=windCross(R.clock)*.0075;const ix=PS.ax+s.x+wx+gauss()*j,iy=PS.ay+s.y+gauss()*j;sfx('shot');
  let hit=false;const rad=PS.type==='P'?.0225:.0575;for(let i=0;i<5;i++){const cx=(i-2)*.16;if(Math.hypot(ix-cx,iy)<rad&&!PS.hits[i]){PS.hits[i]=1;hit=true;break}}
- PS.res.push(hit);PS.n++;if(hit){setTimeout(()=>{playClip('ok',.9);crowdCheer(.35)},260)}else{if(Math.abs(iy)<.15&&Math.abs(ix)<.45)PS.marks.push({x:ix,y:iy})}
+ PS.res.push(hit);PS.n++;const perfect=hit&&PS.n===5&&PS.res.every(Boolean);if(hit){setTimeout(()=>{playClip(perfect?'perfect':'ok',perfect?1:.9);crowdCheer(perfect?1:.35,perfect)},260)}else{setTimeout(()=>playClip('miss',.9),260);if(Math.abs(iy)<.15&&Math.abs(ix)<.45)PS.marks.push({x:ix,y:iy})}
  boardDraw(PS.hits,PS.marks,PS.type==='P');renderTgts();const p=R.player;p.curHits=PS.res.slice();
  if(PS.n>=5){PS.stage='done';PS.t=0}}
 const a100=v=>v/100;
@@ -1561,7 +1561,7 @@ function updateShooting(dt){const p=R.player;PS.t+=dt;p.rangeT+=dt;if(PLc&&PLc.p
   const holding=inp('breath')||breathBtn;if(holding&&PS.bOver<=0){PS.breath+=dt;if(PS.breath>6.5){PS.bOver=2.5;PS.breath=0}}else{if(PS.breath>0)PS.breath=0;if(PS.bOver>0)PS.bOver-=dt}
   $('#breath').classList.toggle('on',PS.breath>0&&PS.breath<5);
   if(PS.ta>40&&PS.n<5){PS.last=-9;playerFire()}}
- else if(PS.stage==='done'&&PS.t>.9){{const h=PS.hits.reduce((a,b)=>a+b,0);if(h===5){playClip('perfect',1);tribBoost(.6);crowdCheer(1,true)}}PS.stage='leave';PS.t=0;fade(()=>{$('#dio').style.display='none';showShootUI(false)});const hits=PS.hits.reduce((a,b)=>a+b,0);
+ else if(PS.stage==='done'&&PS.t>.9){{const h=PS.hits.reduce((a,b)=>a+b,0);if(h===5){tribBoost(.6)}}PS.stage='leave';PS.t=0;fade(()=>{$('#dio').style.display='none';showShootUI(false)});const hits=PS.hits.reduce((a,b)=>a+b,0);
   setTimeout(()=>{},0);PS.pendingHits=hits}
  else if(PS.stage==='leave'&&PS.t>.45){const hits=PS.pendingHits;PS=null;{const t=RANGE['t'+p.lane];t.material.map=RANGE.aiTex;t.material.needsUpdate=true}rangeDone(R,p,hits);return}
  // HUD tir
