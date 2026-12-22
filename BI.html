@@ -135,7 +135,7 @@ body.dir .steer{display:block}body.dir #map{top:96px;transform:none;width:clamp(
 /* téléphone en paysage : HUD plus compact */
 @media (max-height:500px){#board{width:clamp(170px,26vw,240px);font-size:11px}#pop{width:clamp(220px,34vw,320px);font-size:12px;top:46px}
  #mgrBar{gap:3px}#mgrBar button{padding:4px 6px;min-width:40px;font-size:10px;border-width:1.5px}#mgrBar button small{display:none}#mgrBar .mrow>span{font-size:9px}#mgrInfo{font-size:10px;padding:2px 8px}
- #mgrTgt{top:92px}#mgrTgt .tg{width:28px;height:28px}#mgrTgt .mc{padding:6px 10px;gap:8px}}
+ #mgrTgt{top:84px}#ev{font-size:10px}#lapbar{font-size:14px;padding:2px 20px 2px 10px}#wx{font-size:10px;padding:1px 7px}.sb2,#bCam,#bPip,#bMap,#bPause{height:20px!important;font-size:10px!important;padding:0 7px!important;min-width:0!important}#lower{width:clamp(180px,26vw,240px)}#me{font-size:12px}#gauges{font-size:9.5px;padding:3px 7px 4px}#spd{font-size:17px}#meBar{font-size:10.5px;padding:1px 8px}#mgrTech{font-size:11px;padding:4px 8px;margin-top:5px;border-left-width:4px}#mgrTech .tchd{font-size:.8em}#mgrTech .tcok{margin-top:2px}.chip .st{font-size:.7em}#ticker{font-size:10px;max-width:52vw}#big{font-size:clamp(28px,7vw,54px)}#big small{font-size:.38em}#rec{font-size:11px;bottom:calc(38px + var(--sb))}#mgrInfo b{font-weight:700}#mgrTgt .tg{width:28px;height:28px}#mgrTgt .mc{padding:6px 10px;gap:8px}}
 #mgrBar{position:fixed;right:calc(8px + var(--sr));bottom:calc(8px + var(--sb));display:none;flex-direction:column;gap:5px;z-index:30;font-weight:800;font-style:italic;max-width:min(620px,70vw)}
 body:not(.mgr) #mgrBar,body:not(.playing) #mgrBar{display:none!important}
 #mgrBar .mrow{display:flex;gap:5px;align-items:center;justify-content:flex-end}#mgrBar .mrow>span{font-size:11px;opacity:.8;text-transform:uppercase;margin-right:2px}
@@ -175,6 +175,7 @@ body:not(.mgr) #mgrTgt{display:none!important}
 #mgrTgt .tg.miss{background:#0b0b0b}
 #mgrTgt .tg i{position:absolute;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50%;background:#e4002b;border:2px solid #fff}
 #mgrInfo{align-self:flex-end;background:rgba(5,12,40,.8);padding:4px 10px;border-radius:6px;font-size:clamp(11px,1.5vw,13px);font-style:normal}
+body.mgr #rec{display:none!important}body.mgr #ticker{left:calc(10px + var(--sl));transform:none;bottom:auto;top:calc(50% + 70px);max-width:40vw}
 body.mgr #push,body.mgr #tuck,body.mgr #sprint,body.mgr .steer,body.mgr #eff{display:none!important}
 #map{position:absolute;left:calc(10px + var(--sl));top:50%;transform:translateY(-50%);width:clamp(90px,15vw,150px);height:clamp(70px,11vw,110px);opacity:.92}
 #eff{position:absolute;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));width:clamp(52px,8vw,64px);height:min(44vh,260px);background:rgba(5,12,40,.7);border:2px solid rgba(255,255,255,.5);touch-action:none}
@@ -1515,14 +1516,15 @@ function buildIfNeeded(vid){if(!TR||TR.venue.id!==vid||TR.gfx!==OPT.gfx){buildWo
 
 /* ============================ MODE MANAGER ============================ */
 // saison complète : fatigue/récupération pour tous, entraînement, fartage, consignes en direct, saisons enchaînées
-const MGR_FAT={SPR:13,PUR:15,MAS:14,IND:19},WAX={froid:'Fart froid (sous −7 °C)',poly:'Fart polyvalent (−7 à −2 °C)',chaud:'Fart chaud / neige humide'},TRAIN={leger:'Léger',normal:'Normal',intense:'Intense'};
+const MGR_FAT={SPR:15,PUR:17,MAS:16,IND:22},WAX={froid:'Fart froid (sous −7 °C)',poly:'Fart polyvalent (−7 à −2 °C)',chaud:'Fart chaud / neige humide'},TRAIN={leger:'Léger',normal:'Normal',intense:'Intense'};
 const OBJ={globe:'Gros globe (1er au général)',top3:'Podium au général',top10:'Top 10 au général',top20:'Top 20 au général'};
 const SPEC={SPR:'Sprint',PUR:'Poursuite',IND:'Individuel',MAS:'Mass start'};
 function mgrSave(){store.set('bia_mgr',G.mgr)}
+function mgrRec(a){return+(2.3+1.4*(a.end-75)/25+hash2(+a.id.slice(1),5,11)*.6).toFixed(1)}
 function mgrAge(a){return 21+Math.floor(hash2(+a.id.slice(1),a.g==='F'?7:3,99)*15)}
 function mgrNew(obj){const g=G.gender,L=ROSTER[g],cal=[];VENUES.forEach((v,i)=>v.races.forEach(f=>cal.push({st:i,fmt:f})));
- const st={},form={},rec={},age={};for(const a of L){st[a.id]={spd:a.spd,prec:a.prec,end:a.end};form[a.id]=100;rec[a.id]=+(4.6+3.2*(a.end-75)/25+hash2(+a.id.slice(1),5,11)*1.2).toFixed(1);age[a.id]=mgrAge(a)}
- G.mgr={year:2026,gender:g,athId:G.athId,obj,cal,idx:0,pts:{},spec:{SPR:{},PUR:{},IND:{},MAS:{}},sprint:{},hist:[],st,form,rec,age,train:'normal',wax:'poly',rest:[],skip:false,gain:0,past:[],tab:'gen'};mgrSave()}
+ const st={},form={},rec={},age={},recV3=1;for(const a of L){st[a.id]={spd:a.spd,prec:a.prec,end:a.end};form[a.id]=100;rec[a.id]=mgrRec(a);age[a.id]=mgrAge(a)}
+ G.mgr={recV3,year:2026,gender:g,athId:G.athId,obj,cal,idx:0,pts:{},spec:{SPR:{},PUR:{},IND:{},MAS:{}},sprint:{},hist:[],st,form,rec,age,train:'normal',wax:'poly',rest:[],skip:false,gain:0,past:[],tab:'gen'};mgrSave()}
 function mgrAth(id){const M=G.mgr,b=ROSTER[M.gender].find(a=>a.id===id),s=M.st[id],f=M.form[id]/100;
  return Object.assign({},b,{spd:Math.round(s.spd-(1-f)*9),prec:Math.round(s.prec-(1-f)*6),end:Math.round(s.end-(1-f)*7)})}
 function mgrStand(M,key){const P=key==='gen'?M.pts:M.spec[key];return ROSTER[M.gender].map(a=>({a,p:P[a.id]||0})).sort((x,y)=>y.p-x.p)}
@@ -1541,17 +1543,19 @@ function mgrRecord(res,cfg){const M=G.mgr,c=M.cal[M.idx],ran=new Set(res.map(x=>
  if(c.fmt==='SPR')M.sprint[c.st]=res.map(x=>({id:x.id,gap:x.gap}));
  const me=res.find(x=>x.id===M.athId);M.hist.push({idx:M.idx,fmt:c.fmt,st:c.st,rank:me?me.rank:null,pts:me?(PTS[me.rank-1]||0):0,form:M.form[M.athId],skip:M.skip});
  // fatigue de la course, puis entraînement et récupération jusqu'à la prochaine
+ const fBefore=M.form[M.athId];
  for(const a of ROSTER[M.gender]){const id=a.id,end=M.st[id].end/100;if(ran.has(id)){let cost=MGR_FAT[c.fmt]*(1.2-.35*end);if(id===M.athId&&G.mgrAtt)cost+=Math.min(9,G.mgrAtt.frac*22);M.form[id]=Math.max(5,M.form[id]-cost)}}
  const me2=M.athId,tr=M.train,s=M.st[me2];
- if(tr==='leger')M.form[me2]=Math.min(100,M.form[me2]+4);if(tr==='intense')M.form[me2]=Math.max(5,M.form[me2]-6);
+ const f0=M.form[me2];if(tr==='leger')M.form[me2]=Math.min(100,M.form[me2]+5);if(tr==='intense')M.form[me2]=Math.max(5,M.form[me2]-8);
  const g=tr==='intense'?.55:tr==='normal'?.18:0;if(M.gain<6&&g){s.spd=Math.min(99,s.spd+g);s.end=Math.min(99,s.end+g*.8);s.prec=Math.min(99,s.prec+g*.6);M.gain+=g}
- const days=mgrDays(M);for(const a of ROSTER[M.gender])M.form[a.id]=Math.min(100,M.form[a.id]+M.rec[a.id]*days);
+ const days=mgrDays(M),fRace=M.form[me2];for(const a of ROSTER[M.gender])M.form[a.id]=Math.min(100,M.form[a.id]+M.rec[a.id]*days+(ran.has(a.id)?0:6));
+ M.last={race:Math.round(f0-fBefore),train:Math.round(fRace-f0),rec:Math.round(M.form[me2]-fRace),days,after:Math.round(M.form[me2])};
  M.idx++;M.skip=false;G.mgrAtt=null;
  // les adversaires fatigués sautent parfois une course
- M.rest=ROSTER[M.gender].filter(a=>a.id!==M.athId&&M.form[a.id]<50&&hash2(+a.id.slice(1),M.idx,M.year+3)<.55).map(a=>a.id);mgrSave()}
+ M.rest=ROSTER[M.gender].filter(a=>a.id!==M.athId&&M.form[a.id]<45&&hash2(+a.id.slice(1),M.idx,M.year+3)<.55).map(a=>a.id);mgrSave()}
 const bar=(v,col)=>`<span style="display:inline-block;width:90px;height:9px;background:rgba(255,255,255,.15);vertical-align:middle;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(v)}%;background:${col||(v>70?'#1fd17a':v>45?'#ffd200':'#ff4d5e')}"></i></span>`;
 function fmtShort(f){return f==='SPR'?'SP':f==='PUR'?'PU':f==='IND'?'IN':'MS'}
-async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');return}G.mode='mgr';G.gender=M.gender;G.athId=M.athId;
+async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');return}if(!M.recV3){for(const a of ROSTER[M.gender])M.rec[a.id]=mgrRec(a);M.recV3=1;mgrSave()}G.mode='mgr';G.gender=M.gender;G.athId=M.athId;
  if(M.idx>=M.cal.length){mgrEnd();return}
  const c=M.cal[M.idx],v=VENUES[c.st],a=mgrAth(M.athId),s=M.st[M.athId],f=M.form[M.athId],stg=mgrStand(M,M.tab||'gen'),me=stg.findIndex(x=>x.a.id===M.athId);
  const canRun=!(c.fmt==='PUR'&&M.sprint[c.st]&&!M.sprint[c.st].some(x=>x.id===M.athId))&&!(c.fmt==='PUR'&&!M.sprint[c.st]);
@@ -1560,7 +1564,7 @@ async function mgrHub(){const M=G.mgr;if(!M){G.selFor=1;carousel('mgrPick');retu
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
  <div class="panel"><div style="font-size:20px;font-weight:800;font-style:italic">${flag(a.nat)} ${a.first} ${a.last} <small style="opacity:.7">${M.age[M.athId]} ans</small></div>
   <p class="note" style="margin:6px 0">Objectif : <b>${OBJ[M.obj]}</b> · Général : <b>${me+1}e</b> (${M.pts[M.athId]||0} pts)</p>
-  <div class="note">Fraîcheur ${bar(f)} <b>${Math.round(f)} %</b>${f<40?' <b style="color:#ff4d5e">· risque de jour sans</b>':''}<br>Récupération : <b>${M.rec[M.athId]} %/jour</b><br>
+  <div class="note">Fraîcheur ${bar(f)} <b>${Math.round(f)} %</b>${f<40?' <b style="color:#ff4d5e">· risque de jour sans</b>':''}<br>Récupération : <b>${M.rec[M.athId]} %/jour</b>${M.last?`<br><small>Dernier bilan : course <b style="color:#ff8a95">${M.last.race}%</b> · entraînement <b>${M.last.train>0?'+':''}${M.last.train}%</b> · ${M.last.days} j de récup <b style="color:#7fe3a8">+${M.last.rec}%</b></small>`:''}<br>
   Vitesse ${bar(s.spd,'#4f86ff')} ${s.spd.toFixed(0)} <small>(${a.spd} en forme du jour)</small><br>Précision ${bar(s.prec,'#ff4d5e')} ${s.prec.toFixed(0)} <small>(${a.prec})</small><br>Endurance ${bar(s.end,'#1fd17a')} ${s.end.toFixed(0)} <small>(${a.end})</small></div></div>
  <div class="panel"><div style="font-weight:800">Prochaine course : ${flag(v.cc)} ${v.name} · ${FMT[c.fmt].name}</div><div class="note" id="mgrWx">Prévision météo…</div>
   <div class="note" style="margin-top:8px"><b>Entraînement de la semaine</b><div class="tabs" style="margin:4px 0">${Object.keys(TRAIN).map(k=>`<button class="chip ${M.train===k?'on':''}" data-act="mgrSet" data-k="train" data-v="${k}">${TRAIN[k]}</button>`).join('')}</div>
@@ -1624,7 +1628,7 @@ function mgrEffort(R,r,dt){const z=zoneOf(r.ath),M=R.mgr,hot=r.agg>.11,mid=(z.lo
  else t=r.energy>.6?z.hi:r.energy<.35?mid:z.hi-.02;
  if(r.effEff>z.hi&&r.phase==='ski')r.attT=(r.attT||0)+dt;r.runT=(r.runT||0)+dt;
  r.noise+=(Math.random()-.5)*dt*.2;r.noise=clamp(r.noise,-.03,.03);r.effort+=(t+r.noise-r.effort)*Math.min(1,dt*1.5)}
-function mgrKey(code){const M=R&&R.mgr;if(!M)return false;const m={Digit1:['order','gerer'],Digit2:['order','normal'],Digit3:['order','attaque'],KeyQ:['shoot','calme'],KeyW:['shoot','normal'],KeyE:['shoot','rapide'],Digit7:['speed','1'],Digit8:['speed','2'],Digit9:['speed','3'],Numpad7:['speed','1'],Numpad8:['speed','2'],Numpad9:['speed','3']}[code];
+function mgrKey(code){const M=R&&R.mgr;if(!M)return false;const m={Digit1:['order','gerer'],Digit2:['order','normal'],Digit3:['order','attaque'],KeyQ:['shoot','calme'],KeyW:['shoot','normal'],KeyE:['shoot','rapide'],Digit7:['speed','1'],Digit8:['speed','2'],Digit9:['speed','3'],Numpad7:['speed','1'],Numpad8:['speed','2'],Numpad9:['speed','3'],Digit0:['speed','5'],Numpad0:['speed','5']}[code];
  if(m){mgrOrder(m[0],m[1]);return true}if(code==='KeyS'||code==='ShiftLeft'||code==='ShiftRight'){mgrOrder('sprint');return true}if(code==='KeyF'){mgrOrder('wind');return true}return false}
 const ORD_TXT={gerer:'Consigne : GÉRER',normal:'Consigne : rythme NORMAL',attaque:'Consigne : ATTAQUER !',calme:'Au tir : PRENDRE LE TEMPS',rapide:'Au tir : TIR RAPIDE'};
 function mgrOrder(k,v){const M=R.mgr,p=R.player;if(k==='order'){M.order=v;ticker(ORD_TXT[v]);if(v==='attaque'&&p.energy<.08)ticker('Oreillette : « Il est vide, il ne peut plus attaquer ! »')}
@@ -1991,7 +1995,7 @@ const _bw=buildWorld;buildWorld=function(v){_bw(v);RANGE.aiTex=RANGE.t1.material
 <div id="mgrBar"><div id="mgrInfo"></div>
  <div class="mrow"><span>Rythme</span><button data-mo="order:gerer">GÉRER<small>1</small></button><button data-mo="order:normal">NORMAL<small>2</small></button><button data-mo="order:attaque">ATTAQUER<small>3</small></button><button data-mo="sprint:1">SPRINT<small>S</small></button></div>
  <div class="mrow"><span>Au tir</span><button data-mo="shoot:calme">CALME<small>Q</small></button><button data-mo="shoot:normal">NORMAL<small>W</small></button><button data-mo="shoot:rapide">RAPIDE<small>E</small></button><button data-mo="wind:1">VENT<small>F</small></button></div>
- <div class="mrow"><span>Vitesse</span><button data-mo="speed:1">×1<small>7</small></button><button data-mo="speed:2">×2<small>8</small></button><button data-mo="speed:3">×3<small>9</small></button></div></div>
+ <div class="mrow"><span>Vitesse</span><button data-mo="speed:1">×1<small>7</small></button><button data-mo="speed:2">×2<small>8</small></button><button data-mo="speed:3">×3<small>9</small></button><button data-mo="speed:5">×5<small>0</small></button></div></div>
 <script>document.querySelectorAll('#mgrBar [data-mo]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(!R||!R.mgr)return;const[k,v]=b.dataset.mo.split(':');mgrOrder(k,v)}))</script>
 </body>
 </html>
