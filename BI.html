@@ -215,6 +215,31 @@ body.themed .big:not(.ic){border-radius:16px}
  .carPanel.cir{padding:6px 12px 10px;max-height:calc(100dvh - 16px)}.carPanel.cir .cpName{margin:2px 0}.carPanel.cir .cpName b{font-size:22px}.cgrid{gap:0 10px;margin:2px 0}.cgrid b{font-size:15px}.cgrid small{font-size:9px}.prof{height:30px}.leg{font-size:10px}.wxc{font-size:10.5px;margin:3px 0;padding:2px 6px}.recs .rh{font-size:10.5px;margin-bottom:1px}.rr{font-size:11px;line-height:1.25}.cpDots{margin-top:4px}.carPanel.cir .row2{margin:4px -12px -10px;padding:5px 12px 6px}.carPanel.cir .row2 .btn{font-size:13px;padding:6px 14px}
  body.home .title{margin:0 0 6px}body.home .title h1{font-size:30px;display:flex;gap:10px}body.home .title h1 br{display:none}body.home .title .sub{font-size:10px;padding:2px 8px}body.home .grid{gap:7px}body.home .big{padding:8px 10px;gap:9px}body.home .big b{font-size:14px}body.home .big span{font-size:11px}.ic{width:36px;height:36px;font-size:19px}body.home .row2{margin-top:7px}body.home .row2 .note{display:none}body.home .row2 .btn{font-size:12px;padding:6px 12px}table.keys{font-size:11px}table.keys td{padding:2px 5px}
  .troph .glb.g1 .sph{width:80px;height:80px}.troph .glb.g1 .ped{width:52px;height:24px}.troph .glb.g2 .sph{width:56px;height:56px}.troph .glb.g2 .ped{width:36px;height:18px}.troph .thn{font-size:20px;margin:2px}.troph .th1{font-size:14px}.troph .medals span{padding:3px 9px;font-size:12px}.troph .grade{padding:3px 16px}.troph .grade b{font-size:28px}}
+/* ===== thème cartoon « village » pour le HUD de course ===== */
+body.toon .tvbar{background:linear-gradient(90deg,#2b2f73 0%,#4b3f8f 60%,#6a4aa0 100%);border-radius:12px;clip-path:none!important;box-shadow:0 3px 12px rgba(20,10,60,.35);border:1px solid rgba(255,255,255,.25)}
+body.toon #lapbar{padding:3px 16px 3px 12px}
+body.toon #ev{border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(20,10,60,.3)}body.toon #ev .lv{background:linear-gradient(135deg,#ff9a3c,#e4002b)}body.toon #ev .nm{background:rgba(30,26,80,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.toon #wx,body.toon .sb2{background:rgba(30,26,80,.6)!important;border-radius:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3)!important}
+body.toon .sb2.on{background:linear-gradient(135deg,#ffb44a,#ff7a2e)!important;color:#fff}
+body.toon #board .bh{border-radius:10px;clip-path:none}
+body.toon .rk-row{border-radius:9px;overflow:hidden;background:rgba(255,253,248,.93);box-shadow:0 2px 6px rgba(20,10,60,.2)}body.toon .rk-row .n{background:linear-gradient(135deg,#ffb44a,#ff7a2e)}body.toon .rk-row.me{background:#ffe9a8}body.toon .rk-row .m{color:#e4602b}
+body.toon #lower{filter:drop-shadow(0 4px 10px rgba(20,10,60,.35))}
+body.toon #me{border-radius:12px 12px 0 0;overflow:hidden;background:rgba(255,253,248,.95)}body.toon #me .bib{background:linear-gradient(135deg,#ff9a3c,#e4002b)}body.toon #me .pos{color:#e4602b}
+body.toon #meBar{border-radius:0}body.toon #gauges{border-radius:0 0 12px 12px;background:rgba(30,26,80,.75);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+body.toon .gbar{border-radius:6px;overflow:hidden}
+body.toon #ticker{border-radius:12px;overflow:hidden;box-shadow:0 3px 10px rgba(20,10,60,.3)}
+body.toon #pop{border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(20,10,60,.4)}
+body.toon #big{color:#fff;text-shadow:0 0 0 #fff,3px 3px 0 #ff7a2e,0 6px 18px rgba(40,10,80,.55);letter-spacing:.02em}
+body.toon #push{background:radial-gradient(circle at 38% 32%,#ffd08a,#ff8a3c 55%,#e4572b);border:3px solid #fff;box-shadow:0 6px 16px rgba(228,87,43,.45),inset 0 3px 0 rgba(255,255,255,.45)}
+body.toon #tuck{background:radial-gradient(circle at 38% 32%,#a9a6ff,#5b55c9 60%,#3d3a99);border:3px solid #fff;box-shadow:0 5px 14px rgba(40,30,120,.45)}
+body.toon #sprint{border-radius:24px;border:3px solid #fff}
+body.toon .steer{background:radial-gradient(circle at 38% 32%,#a9a6ff,#5b55c9 60%,#3d3a99)!important;border:3px solid #fff!important}
+body.toon #eff{border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.7);background:rgba(30,26,80,.6)}
+body.toon #map{border-radius:14px;background:rgba(30,26,80,.55)!important;border:1px solid rgba(255,255,255,.3)}
+body.toon #mgrBar button{border-radius:12px;background:rgba(30,26,80,.75)}body.toon #mgrBar button.on{background:linear-gradient(135deg,#ffb44a,#ff7a2e)}body.toon #mgrBar button[data-mo="order:attaque"].on,body.toon #mgrBar button.fin{background:linear-gradient(135deg,#ff6b6b,#e4002b)}
+body.toon .carPanel{border-radius:16px;background:linear-gradient(160deg,rgba(43,47,115,.9),rgba(30,26,80,.94));border-left-color:#ffb44a;border-top:1px solid rgba(255,255,255,.2)}body.toon .carArr{background:radial-gradient(circle at 38% 32%,#a9a6ff,#5b55c9 60%,#3d3a99);border-color:#fff}body.toon .cpNat strong{border-radius:8px;transform:none}
+body.toon #mgrInfo{border-radius:10px;background:rgba(30,26,80,.75)}
+body.toon #mgrTgt .mt{border-radius:10px 10px 0 0;background:linear-gradient(90deg,#2b2f73,#6a4aa0)}body.toon #mgrTgt .mc{border-radius:14px;border-color:#6a4aa0}
 #mgrTech{margin-top:8px;background:linear-gradient(90deg,#ffd200,#ffb000);color:#111;padding:8px 12px;border-left:6px solid #e4002b;font-size:clamp(13px,1.8vw,15px);box-shadow:0 3px 12px rgba(0,0,0,.35)}
 #mgrTech .tchd{font-weight:800;font-style:italic;text-transform:uppercase;font-size:.85em;margin-bottom:2px}
 #mgrTech .tcok{margin-top:4px;font-weight:800;font-size:.9em}#mgrTech .tcok.ok{color:#0a6b2e}#mgrTech .tcok.ko{color:#b00020}
@@ -791,7 +816,7 @@ function buildStadiumPaths(){const m=trackMat;
  for(let i=0;i<n;i++)im.setMatrixAt(i,M.makeTranslation(pos[i*3],pos[i*3+1],pos[i*3+2]));world.add(im)}
 function buildWorld(v){setTimeout(()=>{if(TOON.on)toonify(scene)},0);
  if(world){scene.remove(world);disposeDeep(world)}world=new THREE.Group();scene.add(world);
- TR=makeTrack(v);buildRangePaths();buildTerrain();buildTrackMesh();buildStadiumPaths();buildStadium();buildRange();buildTrees();buildLights();buildLandmarks(v);buildFans();
+ TR=makeTrack(v);buildRangePaths();buildTerrain();buildTrackMesh();buildStadiumPaths();buildStadium();buildRange();buildTrees();buildLights();buildLandmarks(v);buildVillage(v);buildFans();
 }
 // Conditions visuelles : météo + jour/nuit
 let COND={cond:'soleil',night:false,wind:{spd:0,dir:0,gust:0},temp:-3};
@@ -803,7 +828,7 @@ function applyConditions(c){COND=c;const n=c.night,w=c.cond;
  hemiL.intensity=n?.5:{soleil:.5,nuageux:.72,neige:.76,brouillard:.82}[w];hemiL.color.setHex(n?0x8aa0d8:0xe6f0ff);hemiL.groundColor.setHex(n?0x202838:0x6f7f99);
  pLight.intensity=n?.6:0;stars.visible=n&&w==='soleil';snow.visible=w==='neige';
  if(lightMasts)lightMasts.visible=n;
- if(TOON.on){if(!n){const tt={soleil:[0x1e7fff,0x92d2ff],nuageux:[0x6fa4e0,0xdbe9f7],neige:[0x9fb3d6,0xe2e9f4],brouillard:[0xc9d4e6,0xe9eef5]}[w];ct.setHex(tt[0]);cb.setHex(tt[1]);scene.fog.color.copy(cb);sunL.intensity*=1.25;hemiL.intensity*=.9;hemiL.groundColor.setHex(0x7d8fc4)}else{ct.setHex(0x0a1448);cb.setHex(0x23306a);scene.fog.color.copy(cb);hemiL.intensity=.62}}
+ if(TOON.on){if(!n){const tt={soleil:[0x3f7fe6,0xffd9b4],nuageux:[0x7a92cf,0xf1d9cc],neige:[0x9aa6d0,0xe9e0ee],brouillard:[0xc4c4e0,0xeee6ee]}[w];ct.setHex(tt[0]);cb.setHex(tt[1]);scene.fog.color.copy(cb);sunL.color.setHex(0xfff0d6);sunL.intensity*=1.2;hemiL.intensity*=.9;hemiL.groundColor.setHex(0x9a8fd0)}else{ct.setHex(0x16224f);cb.setHex(0x5a3f7a);scene.fog.color.copy(cb);hemiL.intensity=.62}}
 if(trackMat){trackMat.emissive.setHex(n?0x1e2432:0x000000);trackMat.color.setHex(TOON.on?0xaec3e4:0xd3def0)}if(XB.mat)XB.mat.specular.setHex(n?0x141414:0x2c2c2c);
 }
 
@@ -1229,7 +1254,7 @@ function buildClouds(){const g=new THREE.Group(),m=new THREE.MeshToonMaterial({c
   for(let j=0;j<n;j++){const b=new THREE.Mesh(geo,m),sc=k*(.55+R()*.6);b.scale.set(sc*1.25,sc*.8,sc);b.position.set(cx+(j-n/2)*k*.75,cy+R()*k*.35,cz+(R()-.5)*k*.6);b.userData.tn=1;g.add(b)}}
  g.visible=false;scene.add(g);return g}
 function applyStyle(force){const on=OPT.style==='toon';if(on===TOON.on&&!force)return;TOON.on=on;document.body.classList.toggle('toon',on);
- if(!TOON.clouds)TOON.clouds=buildClouds();toonify(scene);if(SHOW.scene)toonify(SHOW.scene);if(COND)applyConditions(COND)}
+ if(!TOON.clouds)TOON.clouds=buildClouds();if(SHOW.bd)SHOW.bd.visible=on;toonify(scene);if(SHOW.scene)toonify(SHOW.scene);if(COND)applyConditions(COND)}
 function styleTick(dt){if(TOON.clouds){TOON.clouds.visible=TOON.on&&!COND.night&&COND.cond==='nuageux';TOON.clouds.position.set(camera.position.x,0,camera.position.z)}
  if(!TOON.on)return;TOON.t+=dt;if(TOON.t>.5){TOON.t=0;toonify(scene);if(SHOW.scene&&SHOW.on)toonify(SHOW.scene)}toonSync(scene);if(SHOW.on&&SHOW.scene)toonSync(SHOW.scene)}
 // --- animations ---
@@ -1374,7 +1399,7 @@ function initShow(){if(SHOW.scene)return;const sc=new THREE.Scene();
  const cam=new THREE.PerspectiveCamera(32,1,.1,200);Object.assign(SHOW,{scene:sc,cam,flag,base:fg.attributes.position.array.slice(),snow:sn,tex:{}})}
 function showFlagTex(nat){if(!SHOW.tex[nat])SHOW.tex[nat]=canvasTex(480,300,(g,w,h)=>flagDraw(g,nat,w,h));return SHOW.tex[nat]}
 function showAthlete(a,dir){initShow();const fake={ath:a,bib:ROSTER[a.g].indexOf(a)+1,yellow:false,phase:'ski',speed:4.4,pushing:true,tuck:false,slope:0,anim:0,effEff:.62,type:'S'};
- const m=buildHi(fake),holder=new THREE.Group();holder.add(m);SHOW.scene.add(holder);if(TOON.on)toonify(SHOW.scene);
+ const m=buildHi(fake),holder=new THREE.Group();holder.add(m);SHOW.scene.add(holder);showBackdrop();if(TOON.on)toonify(SHOW.scene);
  if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
  SHOW.mode='ath';SHOW.cur={g:holder,BU:m.userData,J:m.userData.J,r:fake,t:0,dir:dir||0,kind:'ath'};SHOW.flag.material.map=showFlagTex(a.nat);SHOW.flag.material.needsUpdate=true;SHOW.fade=0}
 function showClear(){SHOW.on=false;for(const k of['cur','old'])if(SHOW[k]){SHOW.scene.remove(SHOW[k].g);disposeDeep(SHOW[k].g);SHOW[k]=null}$('#menu').classList.remove('car-on')}
@@ -1432,7 +1457,7 @@ function circuitModel(v){const T=makeTrack(v),st=trackStats(T),g=new THREE.Group
  // quelques sapins
  const R=rng32(v.seed+5),tr=new THREE.ConeGeometry(.07,.26,6);tr.translate(0,.13,0);const tm=new THREE.MeshLambertMaterial({color:0x1e4a32});for(let i=0;i<70;i++){const a=R()*6.28,r=.6+R()*2.4,x=Math.cos(a)*r,z=Math.sin(a)*r;let ok=true;for(const p of pts)if((p.x-x)**2+(p.z-z)**2<.06){ok=false;break}if(!ok)continue;const t=new THREE.Mesh(tr,tm);t.position.set(x,0,z);t.scale.setScalar(.7+R()*.8);g.add(t)}
  g.traverse(o=>{if(o.isMesh)o.castShadow=true});return{g,T,st}}
-function showCircuit(v,dir){initShow();const m=circuitModel(v),holder=new THREE.Group();holder.add(m.g);SHOW.scene.add(holder);if(TOON.on)toonify(SHOW.scene);
+function showCircuit(v,dir){initShow();const m=circuitModel(v),holder=new THREE.Group();holder.add(m.g);SHOW.scene.add(holder);showBackdrop();if(TOON.on)toonify(SHOW.scene);
  if(SHOW.cur){if(SHOW.old){SHOW.scene.remove(SHOW.old.g);disposeDeep(SHOW.old.g)}SHOW.old={g:SHOW.cur.g,dir}}
  SHOW.mode='circuit';SHOW.cur={g:holder,t:0,dir:dir||0,kind:'cir',v};SHOW.flag.material.map=showFlagTex(v.cc);SHOW.flag.material.needsUpdate=true;return m}
 const RECK=(f,g)=>`${f}_${g}_${OPT.dist}`;
@@ -1473,7 +1498,7 @@ function home(){G.state='menu';chaletInit();G.homeNow=true;document.body.classLi
  <button class="big" data-act="mode" data-v="cdm"><i class="ic c4">🏆</i><div class="btxt"><b>Coupe du monde</b><span>${s?`Saison en cours : course ${s.idx+1}/${s.cal.length}`:'Les 10 étapes, classement général'}</span></div></button>
  <button class="big" data-act="mgrMenu"><i class="ic c5">📋</i><div class="btxt"><b>Manager</b><span>${G.mgr?`Saison ${G.mgr.year}-${String(G.mgr.year+1).slice(2)} : course ${Math.min(G.mgr.idx+1,G.mgr.cal.length)}/${G.mgr.cal.length}`:"Gère un biathlète sur toute une saison"}</span></div></button>
  <button class="big" data-act="opts"><i class="ic c6">⚙️</i><div class="btxt"><b>Options</b><span>Météo, jour/nuit, vent, vue, son, style</span></div></button>
- </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v9.1</span></div>`)}
+ </div><div class="row2"><button class="btn ghost" data-act="fs"><span>Plein écran</span></button><span class="note">Clavier : ↑ pousser · ↓ accroupi · ←/→ effort · Espace tir · C caméra — toutes les commandes dans Options</span><span class="ver">v9.2</span></div>`)}
 function athletes(next){return carousel(next);const g=G.gender;menu(`<div class="bar">Choix du biathlète</div>
  <div class="tabs"><button class="chip ${g==='M'?'on':''}" data-act="gender" data-v="M" data-n="${next}">Hommes</button><button class="chip ${g==='F'?'on':''}" data-act="gender" data-v="F" data-n="${next}">Femmes</button></div>
  <div class="grid g2">${ROSTER[g].map(a=>`<button class="card ${G.athId===a.id?'sel':''}" data-act="ath" data-v="${a.id}" data-n="${next}"><div class="nm">${flag(a.nat)}${a.last} <small>${a.first} · ${a.nat}</small></div>${statBar('Ski',a.spd)}${statBar('Tir',a.prec)}${statBar('Endurance',a.end)}</button>`).join('')}</div>
@@ -1752,6 +1777,28 @@ function chaletSVG(){const R=rng32(2026),W=1600,H=900;let s=`<svg viewBox="0 0 $
  for(const x of[680,900,1240])s+=`<rect x="${x}" y="690" width="5" height="80" fill="#2a2a3a"/><circle cx="${x+2}" cy="688" r="40" fill="url(#glw)" opacity=".6"/><circle cx="${x+2}" cy="688" r="7" fill="#ffe6a0"/>`;
  return s+`</svg>`}
 function chaletInit(){if(document.querySelector('#chalet'))return;const d=document.createElement('div');d.id='chalet';d.innerHTML=chaletSVG()+`<div class="flk">${Array.from({length:70},(_,i)=>`<i style="left:${(i*53)%100}%;animation-duration:${6+(i%7)}s;animation-delay:-${(i*.37)%8}s;width:${2+(i%4)}px;height:${2+(i%4)}px"></i>`).join('')}</div>`;document.body.insertBefore(d,document.querySelector('#menu'))}
+
+/* ---------------------------- VILLAGES 3D autour du stade et le long de la piste ---------------------------- */
+function buildVillage(v){const T=TR,R=rng32(v.seed+909),g=new THREE.Group(),samp=T.P.filter((p,i)=>i%6===0);
+ const farFromTrack=(x,z,d)=>{for(const p of samp){const dx=p.x-x,dz=p.z-z;if(dx*dx+dz*dz<d*d)return false}return true};
+ const wood=[0x8a5432,0x7a4a2c,0x955f38,0x6f4428,0xa0663c],roofM=lam(0x4a2c1c),snowM=lam(0xf4f7ff),winM=new THREE.MeshBasicMaterial({color:0xffc95a}),doorM=lam(0x4d2f1d),chimM=lam(0x5a3a26);
+ const spots=[];
+ // hameau derrière les tribunes + quelques chalets isolés le long du parcours
+ for(let k=0;k<26&&spots.length<16;k++){let x,z;if(k<10){x=-60+R()*150;z=55+R()*45}else{const p=samp[Math.floor(R()*samp.length)];const a=R()*6.283,d=26+R()*30;x=p.x+Math.cos(a)*d;z=p.z+Math.sin(a)*d}
+  if(stadDist(x,z)<18||!farFromTrack(x,z,15)||spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<14))continue;spots.push([x,z])}
+ for(const[x,z]of spots){const w=6+R()*4,d=5+R()*3,h=3.2+R()*1.6,c=new THREE.Group(),y=groundH(x,z);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lam(wood[Math.floor(R()*wood.length)]));body.position.y=h/2;c.add(body);
+  const roofG=new THREE.CylinderGeometry(.01,1,1,4,1);roofG.rotateY(Math.PI/4);const roof=new THREE.Mesh(roofG,roofM);roof.scale.set(w*.82,h*.75,d*.82);roof.position.y=h+h*.37;c.add(roof);
+  const sn=new THREE.Mesh(roofG,snowM);sn.scale.set(w*.8,h*.4,d*.8);sn.position.y=h+h*.56;c.add(sn);
+  for(const sx of[-1,1]){const wn=new THREE.Mesh(new THREE.PlaneGeometry(w*.16,h*.26),winM);wn.position.set(sx*w*.26,h*.58,d/2+.02);c.add(wn)}
+  const door=new THREE.Mesh(new THREE.PlaneGeometry(w*.16,h*.5),doorM);door.position.set(0,h*.25,d/2+.02);c.add(door);
+  const ch=new THREE.Mesh(new THREE.BoxGeometry(.6,1.6,.6),chimM);ch.position.set(w*.25,h+h*.6,0);c.add(ch);
+  c.position.set(x,y-.2,z);c.rotation.y=Math.atan2(T.cx-x,T.cz-z)+(R()-.5)*.6;c.traverse(o=>{if(o.isMesh)o.castShadow=true});g.add(c)}
+ world.add(g)}
+/* ---------------------------- carrousel : décor village en mode cartoon ---------------------------- */
+function showBackdrop(){if(!SHOW.scene)return;if(!SHOW.bdTex){const cv=document.createElement('canvas');cv.width=1600;cv.height=900;const tex=new THREE.CanvasTexture(cv);
+  const img=new Image();img.onload=()=>{cv.getContext('2d').drawImage(img,0,0,1600,900);tex.needsUpdate=true};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(chaletSVG());SHOW.bdTex=tex;SHOW.sky=SHOW.scene.children.find(o=>o.material&&o.material.isShaderMaterial)}
+ SHOW.scene.background=TOON.on?SHOW.bdTex:null;if(SHOW.sky)SHOW.sky.visible=!TOON.on;SHOW.bd={set visible(v){SHOW.scene.background=v?SHOW.bdTex:null;if(SHOW.sky)SHOW.sky.visible=!v}}}
 
 /* ---------------------------- DÉMARRAGE D'UNE COURSE ---------------------------- */
 function startRace(){applyMap();
