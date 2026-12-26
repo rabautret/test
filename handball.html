@@ -20,14 +20,15 @@ h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}
 #stage{position:relative;background:var(--deep)}
 #view{display:block;width:100%;max-width:1240px;margin:auto;max-height:78vh;object-fit:contain;touch-action:manipulation}
 #view.pick{touch-action:none;cursor:crosshair}
-#msg{position:absolute;left:12px;right:12px;bottom:12px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#081420e8;padding:9px 14px;border-radius:8px;font-size:15px}
+#tip{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--o);color:#1b1500;padding:12px 16px;font-size:16px}#tip div{flex:1 1 240px}#tip button{background:#10202f;color:#fff;border-color:#10202f}
 #video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}
 #bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1240px;margin:auto;padding:12px 16px}
 .file{display:inline-flex;align-items:center;background:var(--o);color:#1b1500;border-color:var(--o);position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
 #seek{flex:1 1 180px;height:44px;accent-color:var(--o)}
 </style>
 <header><h1>Analyse handball</h1><span id="perf"></span></header>
-<div id="stage"><canvas id="view" width="1280" height="720" aria-label="Vidéo analysée"></canvas><div id="msg" role="status" hidden></div><video id="video" muted playsinline preload="auto"></video></div>
+<div id="stage"><canvas id="view" width="1280" height="720" aria-label="Vidéo analysée"></canvas><video id="video" muted playsinline preload="auto"></video></div>
+<div id="tip" hidden><div id="msg" role="status"></div><button id="hand">Caler le terrain</button></div>
 <div id="bar">
 <label class="file"><span id="fl">Choisir une vidéo</span><input id="file" type="file" accept="video/*"></label>
 <button id="play">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position dans la vidéo" disabled hidden>
@@ -68,7 +69,7 @@ textarea,input[type=text]{width:100%;font:16px/1.4 Barlow,system-ui,sans-serif;c
 #noms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}#noms label{font-size:15px;color:var(--soft)}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
 @media(max-width:760px){#an{grid-template-columns:minmax(0,1fr)}#sum{grid-template-columns:repeat(3,minmax(0,1fr))}#sum b{font-size:34px}}
 </style>
-<section class="w"><h2>Attaques de mon équipe</h2><div id="sum"></div><div class="row" id="flt" style="margin-bottom:14px"></div>
+<section class="w" id="journal"><h2>Attaques de mon équipe</h2><div id="sum"></div><div class="row" id="flt" style="margin-bottom:14px"></div>
 <div id="an"><div><canvas id="net" aria-label="Réseau de passes par poste"></canvas></div><div><table class="tb"><thead><tr><th>Passes par attaque</th><th>Attaques</th><th>Buts</th><th>Réussite</th></tr></thead><tbody id="tp"></tbody></table><table class="tb"><thead><tr><th>Échanges les plus fréquents</th><th>Passes</th><th>Attaques à but</th></tr></thead><tbody id="tx"></tbody></table></div></div>
 <ol id="li"></ol>
 <div class="row"><button id="csv">Exporter les attaques (CSV)</button><button id="csv2">Exporter les passes (CSV)</button><button id="wipe">Tout effacer</button></div>
@@ -77,15 +78,15 @@ textarea,input[type=text]{width:100%;font:16px/1.4 Barlow,system-ui,sans-serif;c
 <style>
 main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px 28px;max-width:1240px;margin:26px auto 0;padding:4px 16px 28px}
 #map{display:block;width:100%;aspect-ratio:42/22;border-radius:8px;background:#1f5f92}#map.pick{cursor:pointer;touch-action:none}
-#calib{background:#1b3349;border-radius:8px;padding:12px 14px;margin-top:10px}#calib p{margin:0 0 10px}
+.cal #bar,.cal #tip,.cal #who,.cal #now,.cal #rev,.cal #journal,.cal .note,.cal main>section:last-child,.cal #ground h2,.cal #gb,.cal header{display:none}.cal main{margin-top:0;padding-top:10px}.cal #ground{display:flex;flex-direction:column}.cal #calib{order:-1;margin:0 0 10px}.cal #view{max-height:52vh}#calib{background:#1b3349;border-radius:8px;padding:12px 14px;margin-top:10px}#calib p{margin:0 0 10px}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;padding:7px 0 3px}.vs b{font:700 28px/1 "Barlow Condensed","Arial Narrow",sans-serif}.vs b small{font:500 14px Barlow,sans-serif;color:var(--soft);margin-left:3px}.vs b:last-of-type{text-align:right}.vs span{color:var(--soft);font-size:15px}.vs i{grid-column:1/-1;height:5px;margin-top:6px;border-radius:3px;background:linear-gradient(90deg,var(--a) calc(var(--p)*1% - 1px),var(--bg) 0 calc(var(--p)*1% + 1px),var(--b) 0)}
 .note{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--soft);font-size:15px}.note p{max-width:75ch;margin:0 0 10px}.note strong{color:var(--ink)}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
 </style>
-<main><section><h2>Terrain</h2><canvas id="map" aria-label="Terrain vu de dessus"></canvas><div class="row" style="margin-top:10px"><button id="auto">Recaler auto</button><button id="hand">Caler à la main</button><button id="flip" hidden></button></div>
-<div id="calib" hidden><p id="ctext"></p><div class="row"><button id="cundo">Retirer le dernier</button><button id="cok" disabled>Valider</button><button id="cno">Annuler</button></div></div></section>
+<main><section id="ground"><h2>Terrain</h2><canvas id="map" aria-label="Terrain vu de dessus"></canvas><div class="row" id="gb" style="margin-top:10px"><button id="auto">Recaler auto</button><button id="hand2">Caler le terrain à la main</button><button id="flip" hidden></button></div>
+<div id="calib" hidden><p id="ctext" role="status"></p><div class="row"><button id="cb">Reculer 1 s</button><button id="cf">Avancer 1 s</button><button id="cundo">Retirer le dernier</button><button id="cok" disabled>Valider</button><button id="cno">Annuler</button></div></div></section>
 <section><h2>Mon équipe et l’adversaire</h2><div id="stats"></div><div class="row" id="layers" style="margin-top:14px"></div></section></main>
-<div class="note"><p><strong>Ta vidéo reste sur ton appareil.</strong> Les attaques notées aussi : rouvre la même vidéo dans ce navigateur pour les retrouver et reprendre où tu en étais.</p><p>Filme de la tribune, au milieu du terrain, assez large pour voir la zone et toutes les attaquantes. Un contour en pointillés signale un résultat proposé par l’appli, que tu n’as pas confirmé. Touche une joueuse mal classée pour la changer d’équipe.</p></div>
+<div class="note"><p><strong>Ta vidéo reste sur ton appareil.</strong> Les attaques notées aussi : rouvre la même vidéo dans ce navigateur pour les retrouver et reprendre où tu en étais.</p><p>Le mieux est de filmer de la tribune, au milieu du terrain, assez large pour voir la zone et toutes les attaquantes. Un contour en pointillés signale un résultat proposé par l’appli, que tu n’as pas confirmé. Touche une joueuse mal classée pour la changer d’équipe.</p></div>
 <script>
 // Vision du terrain : calage par les lignes blanches, suivi de caméra, équipes, suivi des joueurs.
 // Repère terrain en mètres : x 0..40 (gauche → droite), y 0..20 (touche éloignée → touche proche).
@@ -133,20 +134,23 @@ for (const r of [6, 9]) { const L = []; // zone (6 m) et jet franc (9 m) : quart
 
 /* ---------- masque des lignes sur le sol de la salle ---------- */
 // Le sol est appris sur l'image (une ou deux teintes dominantes). any = accepte des lignes de n'importe quelle couleur.
-const chroma = (r, g, b) => [(r-g)*1.5, (b-g)*1.5, (r+g+b)/3*.45];
+// teinte rapportée à la luminosité : un sol éclairé inégalement reste une seule couleur
+const chroma = (r, g, b) => { const s = r+g+b, k = 280/Math.max(s, 90); return [(r-g)*k, (b-g)*k, s*.13]; };
 function floorColors(rgba, W, H, boxes) { const S = new Map(); let n = 0;
   for (let y = H*.4|0; y < H*.96; y += 4) for (let x = W*.12|0; x < W*.88; x += 4) { if (boxes.some(q => x > q[0] && x < q[0]+q[2] && y > q[1] && y < q[1]+q[3])) continue; const p = (y*W+x)*4, c = chroma(rgba[p], rgba[p+1], rgba[p+2]), k = c.map(v => Math.round(v/14)).join(), e = S.get(k) || [0,0,0,0]; for (let i = 0; i < 3; i++) e[i] += c[i]; e[3]++; S.set(k, e); n++; }
   const out = []; let B = [...S.values()].map(e => ({ c: [e[0]/e[3], e[1]/e[3], e[2]/e[3]], n: e[3] })).sort((a, b) => b.n-a.n);
-  while (out.length < 3 && B.length) { const c = B[0].c, near = B.filter(b => Math.hypot(b.c[0]-c[0], b.c[1]-c[1], b.c[2]-c[2]) < 26), m = near.reduce((s, b) => s+b.n, 0); if (m < n*.1) break; out.push(c); B = B.filter(b => !near.includes(b)); }
+  while (out.length < 3 && B.length) { const c = B[0].c, near = B.filter(b => Math.hypot(b.c[0]-c[0], b.c[1]-c[1], b.c[2]-c[2]) < 30), m = near.reduce((s, b) => s+b.n, 0); if (m < n*.1) break; out.push(c); B = B.filter(b => !near.includes(b)); }
   return out; }
 function lineMask(rgba, W, H, boxes, any = false) {
   const N = W*H, m = new Uint8Array(N), g = new Uint8Array(N), out = new Uint8Array(N), FC = floorColors(rgba, W, H, boxes || []);
-  for (let i = 0, p = 0; i < N; i++, p += 4) { const r = rgba[p], v = rgba[p+1], b = rgba[p+2]; m[i] = r < v ? (r < b ? r : b) : (v < b ? v : b); const c0 = (r-v)*1.5, c1 = (b-v)*1.5, c2 = (r+v+b)*.15;
-    for (const f of FC) if ((c0-f[0])**2+(c1-f[1])**2+(c2-f[2])**2 < 1000) { g[i] = 1; break; } }
+  for (let i = 0, p = 0; i < N; i++, p += 4) { const r = rgba[p], v = rgba[p+1], b = rgba[p+2]; m[i] = r < v ? (r < b ? r : b) : (v < b ? v : b); const sm = r+v+b, kc = 280/(sm > 90 ? sm : 90), c0 = (r-v)*kc, c1 = (b-v)*kc, c2 = sm*.13;
+    let bd = 1150; for (let q = 0; q < FC.length; q++) { const f = FC[q], d = (c0-f[0])**2+(c1-f[1])**2+(c2-f[2])**2; if (d < bd) { bd = d; g[i] = q+1; } } }
   const cd = (i, j) => { i *= 4; j *= 4; return Math.abs(rgba[i]-rgba[j])+Math.abs(rgba[i+1]-rgba[j+1])+Math.abs(rgba[i+2]-rgba[j+2]); };
+  // zone peinte sans ligne : la frontière nette entre deux couleurs de sol compte comme une ligne
+  const edge = (i, s) => g[i-s] !== g[i+s] && cd(i-s, i+s) > 12;
   // zone de sol : grille grossière de cellules de la bonne teinte, plus grand bloc connexe
   const C = 12, gw = Math.floor(W/C), gh = Math.floor(H/C), G = new Uint8Array(gw*gh);
-  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0; for (let j = 0; j < C; j += 2) for (let i = 0; i < C; i += 2) s += g[(y*C+j)*W + x*C+i]; G[y*gw+x] = s > 20 ? 1 : 0; }
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0; for (let j = 0; j < C; j += 2) for (let i = 0; i < C; i += 2) s += g[(y*C+j)*W + x*C+i] ? 1 : 0; G[y*gw+x] = s > 20 ? 1 : 0; }
   const lab = new Int32Array(gw*gh); let best = 0, bl = 0, id = 0;
   for (let s = 0; s < G.length; s++) if (G[s] && !lab[s]) { id++; let n = 0; const st = [s]; lab[s] = id;
     while (st.length) { const c = st.pop(), x = c%gw; n++; for (const d of [c-1, c+1, c-gw, c+gw]) if (d >= 0 && d < G.length && G[d] && !lab[d] && !(d === c-1 && !x) && !(d === c+1 && x === gw-1)) { lab[d] = id; st.push(d); } }
@@ -158,7 +162,7 @@ function lineMask(rgba, W, H, boxes, any = false) {
       if (!F[c] && !(gx && F[c-1]) && !(gx < gw-1 && F[c+1]) && !(gy && F[c-gw]) && !(gy < gh-1 && F[c+gw])) continue;
       const i = y*W+x, v = m[i], L = i-k, R = i+k, U = i-k*W, D = i+k*W;
       const a = g[L] && g[R] ? v - Math.max(m[L], m[R]) : 0, b = g[U] && g[D] ? v - Math.max(m[U], m[D]) : 0;
-      if (a > 16 || b > 16) out[i] = 1; else if (any && !g[i] && (g[L] && g[R] && Math.min(cd(i, L), cd(i, R)) > 70 && cd(L, R) < 40 || g[U] && g[D] && Math.min(cd(i, U), cd(i, D)) > 70 && cd(U, D) < 40)) out[i] = 1; } }
+      if (a > 16 || b > 16) out[i] = 1; else if (any && (g[L] && g[R] && g[L] !== g[R] && cd(L, R) > 40 && edge(i, 1) || g[U] && g[D] && g[U] !== g[D] && cd(U, D) > 40 && edge(i, W))) out[i] = 1; else if (any && !g[i] && (g[L] && g[R] && Math.min(cd(i, L), cd(i, R)) > 70 && cd(L, R) < 40 || g[U] && g[D] && Math.min(cd(i, U), cd(i, D)) > 70 && cd(U, D) < 40)) out[i] = 1; } }
   for (const q of boxes || []) { const x0 = Math.max(0, q[0]-3|0), x1 = Math.min(W-1, q[0]+q[2]+3|0), y0 = Math.max(0, q[1]-3|0), y1 = Math.min(H-1, q[1]+q[3]+4|0);
     for (let y = y0; y <= y1; y++) out.fill(0, y*W+x0, y*W+x1+1); }
   // retire les petits points isolés
@@ -269,7 +273,8 @@ async function autoOnce(M, { tries = 220000, pause, seed = 7 } = {}) {
 }
 // l'homographie garde-t-elle un sens physique ? (orientation, échelle)
 function sane(Hpi, W, H) { const I = inv(Hpi), a = ap(I, W*.3, H*.6), b = ap(I, W*.7, H*.6), c = ap(I, W*.5, H*.9), d = ap(I, W*.5, H*.55);
-  if (!Hpi.every(isFinite)) return false; const w = Math.hypot(b[0]-a[0], b[1]-a[1]), cross = (b[0]-a[0])*(c[1]-d[1]) - (b[1]-a[1])*(c[0]-d[0]);
+  if (!Hpi.every(isFinite)) return false; let inn = 0; for (let y = 1; y < 12; y++) for (let x = 0; x < 16; x++) { const p = ap(I, (x+.5)/16*W, y/12*H); if (p[2]*a[2] > 0 && p[0] > 0 && p[0] < 40 && p[1] > 0 && p[1] < 20) inn++; } if (inn < 24) return false; // le terrain doit occuper une vraie part de l'image
+  const w = Math.hypot(b[0]-a[0], b[1]-a[1]), cross = (b[0]-a[0])*(c[1]-d[1]) - (b[1]-a[1])*(c[0]-d[0]);
   return a[2]*b[2] > 0 && a[2]*c[2] > 0 && w > 2 && w < 60 && cross > 0 && Math.abs(a[0]-20) < 40 && Math.abs(b[0]-20) < 40; }
 
 /* ---------- mouvement de caméra (Lucas-Kanade pyramidal + RANSAC) ---------- */
@@ -312,7 +317,7 @@ function lk(A, B, pts, g0 = [0, 0], r = 6) {
 }
 let seedR = rng(3);
 function cameraMotion(A, B, pts, sc) { // → homographie image A → image B, en pixels de travail
-  const run = g => tryMotion(lk(A, B, pts, g), sc); const a = run([0, 0]); if (a && a.inliers > pts.length*.45) return a;
+  const run = g => { const q = tryMotion(lk(A, B, pts, g), sc); if (q) q.part = q.inliers/pts.length; return q && q.part > .2 ? q : null; }; const a = run([0, 0]); if (a && a.inliers > pts.length*.45) return a;
   const b = run(coarse(A[3], B[3])); return b && (!a || b.inliers > a.inliers) ? b : a; }
 function tryMotion(m, sc) { if (m.length < 14) return null;
   let best = [], N = 220;
@@ -322,9 +327,9 @@ function tryMotion(m, sc) { if (m.length < 14) return null;
   if (best.length < 12 || best.length < m.length*.25) return null;
   const h = fitH(best.map(q => [q[0], q[1]]), best.map(q => [q[2], q[3]])); if (!h) return null;
   const U = [1/sc,0,0, 0,1/sc,0, 0,0,1];
-  return { H: norm(mul(U, mul(h, inv(U)))), inliers: best.length, total: m.length };
+  return { H: norm(mul(U, mul(h, inv(U)))), inliers: best.length, total: m.length, part: 0 };
 }
-return { PL, PW, SEG, LINES, ap, mul, inv, norm, fitH, lineMask, distance, lineLength, score, quality, refine, autoCalibrate, camH, sane, orient, gray, corners, cameraMotion, rng };
+return { PL, PW, SEG, LINES, floorColors, ap, mul, inv, norm, fitH, lineMask, distance, lineLength, score, quality, refine, autoCalibrate, camH, sane, orient, gray, corners, cameraMotion, rng };
 })();
 if (typeof module !== 'undefined') module.exports = Vision;
 
@@ -376,10 +381,10 @@ const POSTES = ['GB', 'ALG', 'ARG', 'DC', 'ARD', 'ALD', 'PIV'];
 function poste(x, y) { const d = 40-x, g = Math.hypot(d, Math.max(0, Math.abs(y-10)-1.5)); if (d < 9.5 && y < 4.2) return 1; if (d < 9.5 && y > 15.8) return 5; if (g < 8.1) return 6; return y < 7.6 ? 2 : y > 12.4 ? 4 : 3; }
 const E = class {
   constructor() { this.reset(); this.rnd = V.rng(11); }
-  reset() { this.tracks = []; this.next = 1; this.journal(); this.samples = []; this.teams = null; this.nextFit = 45; this.H = null; this.prev = null; this.t = null; this.bad = 0; this.side = 0; this.lock = false; this.any = false; this.reg = [0,0,0,0,0];
+  reset() { this.first = true; this.kept = false; this.rt = 0; this.away = 0; this.tracks = []; this.next = 1; this.journal(); this.samples = []; this.teams = null; this.nextFit = 45; this.H = null; this.prev = null; this.t = null; this.bad = 0; this.side = 0; this.lock = false; this.any = false; this.manual = false; this.kf = []; this.kt = -9; this.floor = null; this.reg = [0,0,0,0,0];
     this.S = [0,1].map(() => ({ dist: 0, top: 0, sprints: 0, space: 0, spaceN: 0 })); this.heat = [new Float32Array(CW*CH), new Float32Array(CW*CH)]; this.ball = null; this.conf = 0; this.last = null; }
   cut() { this.closeAll(); this.tracks = []; this.H = null; this.prev = null; this.ball = null; this.bad = 0; this.conf = 0; }
-  setH(H, q) { this.H = H; this.conf = q ?? .6; this.bad = 0; for (const k of this.tracks) k.hist = []; }
+  setH(H, q, manual) { if (manual) { this.manual = true; this.kf = []; this.kt = -9; this.floor = null; } if (this.first !== false) { this.samples = []; this.teams = this.teams && this.kept ? this.teams : null; this.nextFit = 45; this.first = false; } this.H = H; this.conf = q ?? .6; this.bad = 0; for (const k of this.tracks) k.hist = []; }
   toPitch(x, y) { return V.ap(this.Hi, x, y); }
 
   // work: {rgba,W,H} image de travail ; col: {rgba,W,H} image plus fine pour les couleurs ; P: [x,y,w,h,score] en pixels de travail
@@ -388,10 +393,11 @@ const E = class {
     const boxes = P.filter(p => p[4] > .2), g = V.gray(work.rgba, W, H); let mo = null;
     if (this.prev) { mo = V.cameraMotion(this.prev.g, g, this.prev.pts, .5); if (!mo && !this.near(work, boxes)) { this.cut(); out.cut = true; } }
     this.prev = { g, pts: V.corners(g, boxes, .5) };
+    if (!this.H && this.kf.length && t > (this.rt || 0)) { this.rt = t+.35; const h = this.relocate(g, W, H, work); if (h) { this.H = h; this.conf = .3; this.bad = 0; mo = null; for (const k of this.tracks) k.hist = []; } }
     this.M = null;
     if (this.H) { let h = mo ? V.orient(V.mul(mo.H, this.H), W, H) : this.H; const M = this.M = V.lineMask(work.rgba, W, H, boxes, this.any), D = V.distance(M), r = V.refine(h, D, W, H, { R: W/120, iters: 3, anchor: .35 });
-      if (r.n >= 14 && V.sane(r.H, W, H)) h = r.H; this.H = h; const q = V.score(h, D, W, H, V.lineLength(M), W/160); this.conf += (q-this.conf)*.2;
-      this.bad = q < .1 || !V.sane(h, W, H) ? this.bad+1 : 0; if (this.bad > 9) { this.H = null; this.conf = 0; } }
+      if (r.n >= 14 && V.sane(r.H, W, H) && (!this.manual || V.score(r.H, D, W, H, 1, W/240) >= V.score(h, D, W, H, 1, W/240))) h = r.H; this.H = h; const q = V.score(h, D, W, H, V.lineLength(M), W/160); this.conf += (q-this.conf)*.2;
+      this.bad = (!this.manual && q < .1) || !V.sane(h, W, H) ? this.bad+1 : 0; if (this.bad > 9) { this.H = null; this.conf = 0; } if (this.H) this.keep(g, W, H, work); }
     this.Hi = this.H && V.inv(this.H);
     this.track(P, mo && mo.H, dt, col, W); this.fitTeams(); this.measure(dt, W, H);
     this.trackBall(B, mo && mo.H, dt, W); this.sides(); this.holder(dt); this.attack(dt);
@@ -414,7 +420,7 @@ const E = class {
   setDir(team, right) { this.side = (team === 0) === right ? 14 : -14; this.lock = true; }
 
   // calage douteux : dit s'il faut retenter un calage automatique (de plus en plus rarement en cas d'échec)
-  doubt() { if (!this.H || this.conf > .36 || this.t < (this.healAt || 0) || !this.M) return false; return V.lineLength(this.M) > this.M.W*1.6; }
+  doubt() { if (!this.H || this.manual || this.conf > .36 || this.t < (this.healAt || 0) || !this.M) return false; return V.lineLength(this.M) > this.M.W*1.6; }
   heal(c) { const D = V.distance(this.M), W = this.M.W, now = V.score(this.H, D, W, this.M.H, V.lineLength(this.M), W/240); if (c && c.score > now+.12) { this.setH(c.H, c.score); this.Hi = V.inv(this.H); this.healGap = 3; this.healAt = this.t+3; return true; } this.healGap = Math.min(60, (this.healGap || 3)*2); this.healAt = this.t+this.healGap; return false; }
 
   /* ---------- porteuse du ballon ---------- */
@@ -471,6 +477,15 @@ const E = class {
     if (s) { const [x, y] = F(s.x, s.y); tir = { t: r(s.t), x: r(x), y: r(y), p: role(s.id, x, y) }; } if (l) { const [x, y] = F(l.x, l.y); der = { t: r(l.t1), x: r(x), y: r(y), p: role(l.id, x, y) }; }
     const fr = f.map(q => ({ t: r(q.t), b: q.b && F(...q.b).map(v => +v.toFixed(1)), L: q.L.map(([id, k, x, y]) => { const [X, Y] = F(x, y); return [id, k === c.team ? 0 : k === 2 ? 2 : 1, +X.toFixed(1), +Y.toFixed(1)]; }) }));
     return { team: c.team, t0: r(Math.max(0, c.t0)), t1: r(t1), dir: c.dir, pass, tir, der, f: fr }; }
+  // images repères : gardées à chaque nouvelle orientation, elles rendent le calage après une coupure et corrigent la dérive
+  vue(H, W, Hh) { const I = V.inv(H), a = V.ap(I, W/2, Hh*.62), b = V.ap(I, W*.3, Hh*.62), c = V.ap(I, W*.7, Hh*.62); return [a[0], a[1], Math.hypot(c[0]-b[0], c[1]-b[1])]; }
+  onFloor(H, W, Hh, work, fc) { let n = 0, k = 0; const I = V.inv(H); for (let y = 6; y < 20; y++) for (let x = 1; x < 20; x++) { const u = x/20*W|0, v = y/20*Hh|0, p = V.ap(I, u, v); if (p[0] < 0 || p[0] > 40 || p[1] < 0 || p[1] > 20) continue; n++; const i = (v*W+u)*4, r = work.rgba[i], g = work.rgba[i+1], b = work.rgba[i+2], s = r+g+b, q = 280/Math.max(s, 90), c = [(r-g)*q, (b-g)*q, s*.13]; if (fc.some(f => Math.hypot(c[0]-f[0], c[1]-f[1], c[2]-f[2]) < 36)) k++; } return n > 15 ? k/n : 0; }
+  keep(g, W, H, work) { const v = this.vue(this.H, W, H), t = this.t; if (!this.floor) { this.floor = V.floorColors(work.rgba, W, H, []); this.fr = this.onFloor(this.H, W, H, work, this.floor); }
+    if (this.fr > .3) { const f = this.onFloor(this.H, W, H, work, this.floor); this.away = f < this.fr*.45 ? (this.away || 0)+1 : 0; if (this.away > 2) { this.away = 0; this.cut(); return; } }
+    if (!this.manual && this.conf < .3) return; let best = null, bd = 9; for (const k of this.kf) { const d = Math.hypot(k.v[0]-v[0], k.v[1]-v[1])/v[2]+Math.abs(Math.log(k.v[2]/v[2])); if (d < bd) { bd = d; best = k; } }
+    if (bd > .13 && this.kf.length < 30) this.kf.push({ g, pts: this.prev.pts, H: this.H, v, t });
+    else if (best && t-best.t > 2 && t-this.kt > 1 && (this.manual || this.conf < .36)) { this.kt = t; const m = V.cameraMotion(best.g, g, best.pts, .5); if (m && m.inliers > 24 && m.part > .3) { const h = V.orient(V.mul(m.H, best.H), W, H), a = this.vue(h, W, H); if (V.sane(h, W, H) && Math.hypot(a[0]-v[0], a[1]-v[1]) < 3) this.H = h; } } }
+  relocate(g, W, H, work) { let best = null; for (const k of this.kf) { const m = V.cameraMotion(k.g, g, k.pts, .5); if (m && m.inliers > 24 && m.part > .3 && (!best || m.inliers > best.n)) { const h = V.orient(V.mul(m.H, k.H), W, H); if (V.sane(h, W, H) && this.onFloor(h, W, H, work, this.floor) > this.fr*.6) best = { n: m.inliers, h }; } } return best && best.h; }
   // sans mouvement mesurable, on garde le calage s'il colle encore aux lignes
   near(work, boxes) { if (!this.H) return false; const { W, H } = work, M = V.lineMask(work.rgba, W, H, boxes, this.any), D = V.distance(M), r = V.refine(this.H, D, W, H, { R: W/40, iters: 8, anchor: .05 }); if (V.score(r.H, D, W, H, V.lineLength(M), W/160) < .25) return false; this.H = r.H; return true; }
   track(P, mo, dt, col, W) {
@@ -487,7 +502,7 @@ const E = class {
   }
   join(k, d, dt) {
     k.x = d.x; k.y = d.y; k.w = d.w; k.h = k.h ? k.h*.7+d.h*.3 : d.h; { const G = this.reg; if (G[0] > 3000) for (let i = 0; i < 5; i++) G[i] *= .9; G[0]++; G[1] += d.y; G[2] += d.h; G[3] += d.y*d.y; G[4] += d.y*d.h; } k.hits++; k.miss = 0; k.lost = 0; k.s = d.s;
-    if (d.k) { if (!k.col) { k.col = d.k.c; k.rgb = d.k.rgb; } else { const a = Math.max(.08, 1/k.hits); k.col = k.col.map((v, i) => v+(d.k.c[i]-v)*a); k.rgb = k.rgb.map((v, i) => v+(d.k.rgb[i]-v)*a); } if (this.samples.length < 900 && d.s > .3) this.samples.push(d.k); }
+    if (d.k) { if (!k.col) { k.col = d.k.c; k.rgb = d.k.rgb; } else { const a = Math.max(.08, 1/k.hits); k.col = k.col.map((v, i) => v+(d.k.c[i]-v)*a); k.rgb = k.rgb.map((v, i) => v+(d.k.rgb[i]-v)*a); } if (this.Hi && this.samples.length < 900 && d.s > .3) this.samples.push(d.k); }
     if (!this.Hi) return; const p = d.p; k.hist.push([this.t, p[0], p[1]]); while (k.hist.length && this.t-k.hist[0][0] > .9) k.hist.shift();
     // position et vitesse par droite des moindres carrés sur 0,9 s
     const h = k.hist, n = h.length, tm = h.reduce((s, q) => s+q[0], 0)/n, xm = h.reduce((s, q) => s+q[1], 0)/n, ym = h.reduce((s, q) => s+q[2], 0)/n; let tt = 0, tx = 0, ty = 0; for (const q of h) { tt += (q[0]-tm)**2; tx += (q[0]-tm)*(q[1]-xm); ty += (q[0]-tm)*(q[2]-ym); }
@@ -583,7 +598,7 @@ const PAL = ['#2cc6f4', '#ff4f7b', '#ffc928'], eng = new Engine(), view = $('vie
 let mine = null; const tint = t => PAL[t === 2 || mine === null ? t : t === mine ? 0 : 1]; // mon équipe est toujours en bleu clair
 const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const [cap, cx] = mk(), [wk, wx] = mk(); // image capturée (1280 px max) et image de travail (960 px)
-let mode = 'demo', run = true, demo = null, sess = null, sessName = '', gpu = '', ms = 0, fps = 0, busy = false, WH = 540, picks = null, saveH = null, sel = null, dur = 0, stepMode = false, lastT = -1, gen = 0, autoAt = 0, cnt = 0, autoGap = 1500;
+let mode = 'demo', run = true, demo = null, sess = null, sessName = '', gpu = '', ms = 0, fps = 0, busy = false, WH = 540, picks = null, saveH = null, sel = null, dur = 0, stepMode = false, lastT = -1, gen = 0, autoAt = 0, cnt = 0, autoGap = 1500, fails = 0;
 
 /* ---------- calques ---------- */
 const LAY = [['space','Espace'],['heat','Chaleur'],['shape','Forme'],['trail','Traînées'],['speed','Vitesse'],['lines','Lignes']], on = { space: 0, heat: 0, shape: 0, trail: 1, speed: 1, lines: 0 };
@@ -592,7 +607,7 @@ $('layers').innerHTML = LAY.map(([k, n]) => `<button class="tog" data-k="${k}" a
 $('layers').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; on[k] = on[k] ? 0 : 1; if (k === 'heat' && on.heat) on.space = 0; if (k === 'space' && on.space) on.heat = 0;
   for (const q of $('layers').children) q.setAttribute('aria-pressed', !!on[q.dataset.k]); try { localStorage.setItem('calques-hand', JSON.stringify(on)); } catch {} render(); };
 
-const say = t => { $('msg').hidden = !t; $('msg').textContent = t || ''; };
+const say = (t, cal) => { $('tip').hidden = !t; $('msg').textContent = t || ''; $('hand').hidden = !cal; };
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /* ---------- modèle ---------- */
@@ -623,8 +638,8 @@ async function zoomBall(P) { let x, y; if (eng.ball) { x = eng.ball.x; y = eng.b
 
 /* ---------- boucle ---------- */
 function sizes(w, h) { const k = Math.min(1, 1280/w, 1280/h), cw = Math.round(w*k), ch = Math.round(h*k); if (cap.width !== cw || cap.height !== ch) { cap.width = cw; cap.height = ch; WH = Math.round(WW*ch/cw/2)*2; wk.width = WW; wk.height = WH; view.width = cw; view.height = ch; } }
-async function calibrate(work, P) { autoAt = performance.now(); const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2)); if (M.grass < .1) return false; const g = gen;
-  if (mode === 'video') { video.pause(); say('Repérage du terrain…'); } await tick(); let c = await V.autoCalibrate(M, { pause: tick }), any = false; if (g !== gen) return false;
+async function calibrate(work, P) { autoAt = performance.now(); if (eng.manual && eng.kf.length) return false; const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2)); if (M.grass < .1) return false; const g = gen;
+  if (mode === 'video') { video.pause(); say('Repérage du terrain…', fails > 0); } await tick(); let c = await V.autoCalibrate(M, { pause: tick }), any = false; if (g !== gen) return false;
   if (!(c && c.score > .42)) { const M2 = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2), true); c = await V.autoCalibrate(M2, { pause: tick }); any = true; } say(''); if (g !== gen) return false; if (c && c.score > .42) { eng.any = any; eng.setH(c.H, c.score); return true; } return false; }
 async function analyse(t, src) { const t0 = performance.now(); let P, B, h0 = null;
   if (src === 'demo') { sizes(Demo.W, Demo.H); const d = Demo.draw(cx), k = WW/Demo.W; P = d.P.map(q => q.map((v, i) => i < 4 ? v*k : v)); B = d.B.map(q => q.map((v, i) => i < 4 ? v*k : v)); h0 = V.mul([k,0,0, 0,k,0, 0,0,1], d.H); }
@@ -633,7 +648,9 @@ async function analyse(t, src) { const t0 = performance.now(); let P, B, h0 = nu
   if (src !== 'demo') { ({ P, B } = await detect(im)); if (!B.some(b => b[4] > .3)) B.push(...await zoomBall(P)); } if (src !== mode) return;
   const r = eng.step({ work, col: { rgba: im.data, W: cap.width, H: cap.height }, P, B, t }); cnt++; ms += (performance.now()-t0-ms)*(cnt > 5 ? .15 : cnt < 3 ? 1 : .5);
   if (!r.need && !h0 && eng.doubt()) { video.pause(); eng.heal(await V.autoCalibrate(eng.M, { pause: tick })); }
-  if (r.need && !picks) { if (h0) { eng.setH(h0, .8); } else if (performance.now()-autoAt > autoGap || r.cut) { const ok = await calibrate(work, P); autoGap = ok ? 1500 : Math.min(8000, autoGap*1.6); if (!ok && mode === 'video') say('Terrain non reconnu. Mets la vidéo sur une image où la zone des 6 m est bien visible, puis « Caler à la main » : quatre points suffisent.'); else say(''); } }
+  if (r.need && !picks) { if (h0) { eng.setH(h0, .8); } else if (performance.now()-autoAt > autoGap || r.cut) { const ok = await calibrate(work, P); autoGap = ok ? 1500 : Math.min(8000, autoGap*1.6); if (!ok && mode === 'video') say(eng.kf.length ? 'Plan serré, ralenti ou coupure : l’analyse reprendra au retour du plan large.' : ASK, !eng.kf.length); else if (ok) say('');
+    // inutile de dérouler tout le match sans terrain : on s'arrête et on demande
+    if (ok) fails = 0; else if (!eng.kf.length && ++fails > 2 && mode === 'video') { fails = 1; stop(); say(ASK, true); } } }
   analyse.last = { work, P }; if (analyse.pt) { const e = performance.now()-analyse.pt; fps += (1000/e-fps)*(fps ? .15 : 1); } analyse.pt = performance.now(); collect(); render(); stats(); }
 let demoT = 0;
 async function loop() { for (;;) { await new Promise(r => document.hidden ? setTimeout(r, 300) : requestAnimationFrame(r)); if (!run || picks || busy || clip) { analyse.pt = 0; continue; }
@@ -645,15 +662,16 @@ async function loop() { for (;;) { await new Promise(r => document.hidden ? setT
       if (!run || mode !== 'video') continue; lastT = video.currentTime; await analyse(lastT, 'video'); if (dur) $('seek').value = lastT/dur*1000; }
   } catch (e) { console.error(e); if (mode === 'video') { say('L’analyse s’est arrêtée : '+(e.message || e)); stop(); } } } }
 const seek = t => new Promise(r => { const f = () => { clearTimeout(k); video.removeEventListener('seeked', f); r(); }, k = setTimeout(f, 1500); video.addEventListener('seeked', f); video.currentTime = Math.min(t, dur || t); });
-function fin() { eng.closeAll(); collect(); stats(); stop(); say('Fin de la vidéo : le journal des attaques est complet.'); }
+const ASK = 'Je ne reconnais pas le terrain tout seul. Montre-moi quatre points et l’analyse démarre.';
+function fin() { if (!eng.H && !eng.kf.length) { stop(); return say(ASK, true); } eng.closeAll(); collect(); stats(); stop(); say('Fin de la vidéo : le journal des attaques est complet.'); }
 function stop() { run = false; video.pause(); $('play').textContent = 'Lecture'; }
 $('play').onclick = async () => { if (run) return stop(); if (rev) await closeRev(); if (mode === 'video' && video.currentTime >= dur-.15) { eng.cut(); await seek(0); lastT = -1; } say(''); run = true; $('play').textContent = 'Pause'; };
 $('seek').oninput = async e => { if (mode !== 'video' || clip) return; const v = e.target.value/1000*dur; await seek(v); lastT = -1; if (!run && !busy) { busy = true; try { await analyse(video.currentTime, 'video'); lastT = video.currentTime; } catch (x) { console.error(x); } busy = false; } };
-async function open(f) { if (!f) return; gen++; mode = 'video'; busy = true; stop(); if (rev) await closeRev(); eng.reset(); endPick(); atts = []; mine = null; key = f.name+'|'+f.size; ms = fps = 0; lastT = -1; stepMode = true; cnt = 0; stats(); if (open.u) URL.revokeObjectURL(open.u); video.src = open.u = URL.createObjectURL(f); video.load();
+async function open(f) { if (!f) return; gen++; fails = 0; mode = 'video'; busy = true; stop(); if (rev) await closeRev(); eng.reset(); endPick(); atts = []; mine = null; key = f.name+'|'+f.size; ms = fps = 0; lastT = -1; stepMode = true; cnt = 0; stats(); if (open.u) URL.revokeObjectURL(open.u); video.src = open.u = URL.createObjectURL(f); video.load();
   // démarre la lecture dans le geste de l'utilisateur, exigé par iOS
   video.play().then(() => video.pause()).catch(() => {});
   try { await new Promise((r, j) => { if (video.readyState >= 2) r(); video.onloadeddata = r; video.onerror = () => j(Error('ce format de vidéo ne se lit pas dans ce navigateur (essaie un MP4 H.264)')); });
-    dur = video.duration; sizes(video.videoWidth, video.videoHeight); vx.drawImage(video, 0, 0, view.width, view.height); const old = await dbGet(key); if (old) { atts = old.atts || []; mine = old.mine ?? null; noms = old.noms || noms; eng.teams = old.teams || null; eng.side = old.side || 0; showNoms(); } who(); refresh(); await loadModel($('model').value); await seek(old && old.pos < dur-1 ? old.pos : 0); $('seek').disabled = false; $('seek').hidden = false; $('fl').textContent = 'Autre vidéo'; run = true; $('play').textContent = 'Pause'; autoAt = 0; }
+    dur = video.duration; sizes(video.videoWidth, video.videoHeight); vx.drawImage(video, 0, 0, view.width, view.height); const old = await dbGet(key); if (old) { atts = old.atts || []; mine = old.mine ?? null; noms = old.noms || noms; eng.teams = old.teams || null; eng.kept = !!old.teams; eng.side = old.side || 0; showNoms(); } who(); refresh(); await loadModel($('model').value); await seek(old && old.pos < dur-1 ? old.pos : 0); $('seek').disabled = false; $('seek').hidden = false; $('fl').textContent = 'Autre vidéo'; run = true; $('play').textContent = 'Pause'; autoAt = 0; }
   catch (e) { console.error(e); say('Impossible de lancer l’analyse : '+(e.message || e)); } busy = false; }
 $('file').onchange = e => open(e.target.files[0]);
 $('model').onchange = async () => { if (mode !== 'video') return; busy = true; const r = run; run = false; await new Promise(q => setTimeout(q, 400)); try { await loadModel($('model').value); ms = 0; } catch (e) { say('Modèle indisponible : '+e.message); } run = r; busy = false; };
@@ -676,14 +694,16 @@ function render() { const k = view.width/WW, L = eng.live(), H = eng.H, c = vx; 
   drawMap(L); }
 
 /* ---------- terrain vu de dessus ---------- */
-const MK = [[0,0],[0,20],[40,0],[40,20],[20,0],[20,20],[0,2.5],[0,17.5],[40,2.5],[40,17.5],[0,8.5],[0,11.5],[40,8.5],[40,11.5],[6,8.5],[6,11.5],[34,8.5],[34,11.5],[9,8.5],[9,11.5],[31,8.5],[31,11.5],[7,10],[33,10]];
+const MK = [[0,0],[0,20],[40,0],[40,20],[20,0],[20,20],[0,2.5],[0,17.5],[40,2.5],[40,17.5],[0,8.5],[0,11.5],[40,8.5],[40,11.5],[6,8.5],[6,11.5],[34,8.5],[34,11.5],[9,8.5],[9,11.5],[31,8.5],[31,11.5],[7,10],[33,10],[2.96,0],[2.96,20],[37.04,0],[37.04,20]];
+// avant le 4e point, on ne propose pas un repère aligné avec deux autres : il n'apporterait rien
+const okMK = i => !picks.some(p => p.m === i) && (picks.length > 3 || !picks.some((p, a) => picks.some((q, b) => { if (b <= a) return false; const A = MK[p.m], B = MK[q.m], C = MK[i]; return Math.abs((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0]))/Math.hypot(B[0]-A[0], B[1]-A[1]) < 1; })));
 function court(c, w, h, x0, wide) { const s = w/wide; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a5078'; c.fillRect(0, 0, w, h); c.setTransform(s, 0, 0, s, (1-x0)*s, s); c.fillStyle = '#1f5f92'; c.fillRect(0, 0, 40, 20); c.fillStyle = '#c98235'; for (const i of [7, 8]) { c.beginPath(); for (const p of V.LINES[i]) c.lineTo(p[0], p[1]); const x = i === 7 ? 0 : 40; c.lineTo(x, 17.5); c.lineTo(x, 2.5); c.fill(); }
   c.strokeStyle = '#fff'; c.lineWidth = .09; V.LINES.forEach((l, i) => { c.setLineDash(i > 8 ? [.5, .4] : []); c.beginPath(); for (const p of l) c.lineTo(p[0], p[1]); c.stroke(); }); c.setLineDash([]); c.fillStyle = '#fff'; c.fillRect(-.45, 8.5, .45, 3); c.fillRect(40, 8.5, .45, 3); return s; }
 const fit = (cv, ratio) => { const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(200, Math.round(cv.clientWidth*dpr)), h = Math.round(w/ratio); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return [cv.getContext('2d'), w, h]; };
 function drawMap(L) { const [c, w, h] = fit(map, 42/22); court(c, w, h, 0, 42);
   if (eng.H && on.space && eng.space && !picks) for (let j = 0; j < 20; j++) for (let i = 0; i < 40; i++) { const t = eng.space[j*40+i]; if (t >= 0) { c.fillStyle = tint(t)+'70'; c.fillRect(i, j, 1.02, 1.02); } }
   if (on.heat && !picks) for (const t of [0, 1]) { const m = Math.max(.5, ...eng.heat[t]); c.fillStyle = tint(t); for (let j = 0; j < 20; j++) for (let i = 0; i < 40; i++) { const v = eng.heat[t][j*40+i]/m; if (v > .03) { c.globalAlpha = Math.min(.85, Math.sqrt(v)*.8); c.fillRect(i, j, 1.02, 1.02); } } c.globalAlpha = 1; }
-  if (picks) { for (let i = 0; i < MK.length; i++) { const u = picks.some(p => p.m === i); c.beginPath(); c.arc(MK[i][0], MK[i][1], i === sel ? .85 : .5, 0, 7); c.fillStyle = u ? '#7f95a8' : i === sel ? '#ffc928' : '#fff'; c.fill(); c.strokeStyle = '#081420'; c.lineWidth = .12; c.stroke(); } return; }
+  if (picks) { for (let i = 0; i < MK.length; i++) { const u = picks.some(p => p.m === i); if (!u && !okMK(i)) continue; c.beginPath(); c.arc(MK[i][0], MK[i][1], i === sel ? .85 : .5, 0, 7); c.fillStyle = u ? '#7f95a8' : i === sel ? '#ffc928' : '#fff'; c.fill(); c.strokeStyle = '#081420'; c.lineWidth = .12; c.stroke(); } return; }
   if (!eng.H) return; if (on.shape) for (const i of [0, 1]) if (eng.hulls && eng.hulls[i]) { c.beginPath(); for (const p of eng.hulls[i]) c.lineTo(p[0], p[1]); c.closePath(); c.strokeStyle = tint(i); c.lineWidth = .14; c.stroke(); }
   if (on.trail) for (const t of L) if (t.team >= 0) { c.strokeStyle = tint(t.team)+'a0'; c.lineWidth = .16; c.beginPath(); for (const p of t.trail) c.lineTo(p[1], p[2]); c.stroke(); }
   for (const t of L) if (t.p) { c.beginPath(); c.arc(t.p[0], t.p[1], .55, 0, 7); c.fillStyle = t.team < 0 ? '#e8eef3' : tint(t.team); c.fill(); c.strokeStyle = eng.h && eng.h.id === t.id ? '#fff' : '#081420'; c.lineWidth = eng.h && eng.h.id === t.id ? .25 : .12; c.stroke(); } }
@@ -700,16 +720,18 @@ function stats() { [...$('stats').children].forEach((el, j) => { const [, u, f, 
 $('auto').onclick = async () => { if (busy || !analyse.last) return; busy = true; const r = run; run = false; await new Promise(q => setTimeout(q, 250)); say('Repérage du terrain…'); await tick(); const ok = await calibrate(analyse.last.work, analyse.last.P); say(ok ? '' : 'Terrain non reconnu ici. Essaie sur une image avec plus de lignes, ou cale à la main.'); eng.Hi = eng.H && V.inv(eng.H); render(); run = r; busy = false; };
 $('flip').onclick = () => { if (mine === null) return; eng.setDir(mine, eng.left !== mine); who(); };
 let loupe = null;
-const txt = () => { $('ctext').textContent = sel === null && picks.length > 3 && eng.H ? 'Si les lignes jaunes collent à celles du terrain, valide. Sinon, ajoute un repère ou retire le dernier.' : sel === null ? `${picks.length} repère${picks.length > 1 ? 's' : ''} placé${picks.length > 1 ? 's' : ''} sur 4. Touche un point du petit terrain que tu vois aussi dans la vidéo.` : 'Maintenant, touche ce même point dans la vidéo. Garde le doigt appuyé pour viser à la loupe.'; $('cok').disabled = picks.length < 4 || !eng.H; };
-$('hand').onclick = () => { if (picks) return; saveH = eng.H; stop(); picks = []; sel = null; eng.H = null; say(''); $('calib').hidden = false; view.classList.add('pick'); map.classList.add('pick'); txt(); render(); };
-function endPick() { picks = null; sel = null; loupe = null; $('calib').hidden = true; view.classList.remove('pick'); map.classList.remove('pick'); }
+const txt = () => { const n = picks.length; $('ctext').textContent = sel !== null ? 'Touche ce même point dans la vidéo. Garde le doigt appuyé : une loupe aide à viser.' : warn ? warn : n > 3 && eng.H ? 'Les lignes jaunes collent au terrain ? Valide. Sinon, ajoute un point ou retire le dernier.' : `${n} point${n > 1 ? 's' : ''} sur 4. Touche un point blanc du terrain bleu, que tu vois aussi dans la vidéo : pied de poteau, coin, bout de la zone.`; $('cundo').disabled = !n && sel === null; $('cok').disabled = picks.length < 4 || !eng.H; };
+$('hand').onclick = $('hand2').onclick = () => { if (picks) return; saveH = eng.H; stop(); picks = []; sel = null; eng.H = null; say(''); $('calib').hidden = false; document.body.classList.add('cal'); for (const b of ['cb', 'cf']) $(b).hidden = mode !== 'video'; view.classList.add('pick'); map.classList.add('pick'); txt(); render(); $('stage').scrollIntoView({ block: 'start' }); };
+const move = async d => { await seek(Math.max(0, video.currentTime+d)); cx.drawImage(video, 0, 0, cap.width, cap.height); wx.drawImage(cap, 0, 0, WW, WH); analyse.last = { work: { rgba: wx.getImageData(0, 0, WW, WH).data, W: WW, H: WH }, P: [] }; picks = []; sel = null; saveH = null; eng.prev = null; solve(); }; $('cb').onclick = () => move(-1); $('cf').onclick = () => move(1);
+function endPick() { picks = null; sel = null; loupe = null; $('calib').hidden = true; document.body.classList.remove('cal'); view.classList.remove('pick'); map.classList.remove('pick'); }
 $('cno').onclick = () => { eng.H = saveH; endPick(); render(); };
 $('cundo').onclick = () => { sel === null ? picks.pop() : sel = null; solve(); };
-$('cok').onclick = () => { const H = eng.H; eng.setH(H, .6); eng.Hi = V.inv(H); endPick(); say(''); render(); run = true; $('play').textContent = 'Pause'; };
-function solve() { eng.H = null; if (picks.length >= 4) { let H = V.fitH(picks.map(p => MK[p.m]), picks.map(p => [p.x, p.y])); if (H) { H = V.orient(H, WW, WH); if (V.sane(H, WW, WH)) { const { work, P } = analyse.last || {}; let any = false; if (work) { let bn = 0, H0 = H; for (const a of [false, true]) { const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2), a), r = V.refine(H0, V.distance(M), WW, WH, { R: 12, iters: 8, anchor: .15 }); if (V.sane(r.H, WW, WH) && r.n > bn*1.3) { bn = r.n; H = r.H; any = a; } } } eng.H = H; eng.any = any; say(''); } else say('Ces points ne forment pas un terrain cohérent : trois points alignés, ou une erreur de repère. Retire le dernier.'); } } else say(''); txt(); render(); }
-map.onpointerdown = e => { if (!picks) return; const r = map.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*42-1, y = (e.clientY-r.top)/r.height*22-1; let b = -1, m = 3; MK.forEach((q, i) => { const d = Math.hypot(q[0]-x, q[1]-y); if (d < m && !picks.some(p => p.m === i)) { m = d; b = i; } }); if (b < 0) return; sel = b; txt(); render(); if (innerWidth < 760) view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+$('cok').onclick = () => { const H = eng.H; eng.setH(H, .6, true); eng.Hi = V.inv(H); lastT = -1; endPick(); $('stage').scrollIntoView({ block: 'start' }); say(''); render(); run = true; $('play').textContent = 'Pause'; };
+let warn = '';
+function solve() { eng.H = null; warn = ''; if (picks.length >= 4) { let H = V.fitH(picks.map(p => MK[p.m]), picks.map(p => [p.x, p.y])); if (H) { H = V.orient(H, WW, WH); if (V.sane(H, WW, WH)) { const { work, P } = analyse.last || {}; let any = false; if (work) { let bn = 0, H0 = H; for (const a of [false, true]) { const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2), a), r = V.refine(H0, V.distance(M), WW, WH, { R: 12, iters: 8, anchor: .15 }); if (V.sane(r.H, WW, WH) && r.n > bn*1.3 && picks.every(p => { const q = V.ap(r.H, ...MK[p.m]); return Math.hypot(q[0]-p.x, q[1]-p.y) < 9; })) { bn = r.n; H = r.H; any = a; } } } eng.H = H; eng.any = any; say(''); } else warn = 'Ces points ne vont pas ensemble : l’un d’eux est sans doute mal placé. Retire le dernier et recommence-le.'; } } else say(''); txt(); render(); }
+map.onpointerdown = e => { if (!picks) return; const r = map.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*42-1, y = (e.clientY-r.top)/r.height*22-1; let b = -1, m = 3; MK.forEach((q, i) => { const d = Math.hypot(q[0]-x, q[1]-y); if (d < m && okMK(i)) { m = d; b = i; } }); if (b < 0) return; sel = b; txt(); render();  };
 const at = e => { const r = view.getBoundingClientRect(), k = Math.min(r.width/view.width, r.height/view.height), w = view.width*k, h = view.height*k; return { x: (e.clientX-r.left-(r.width-w)/2)/w*WW, y: (e.clientY-r.top-(r.height-h)/2)/h*WH }; };
-view.onpointerdown = e => { const p = at(e); if (picks) { if (sel === null) return say('Choisis d’abord un point sur le petit terrain.'); view.setPointerCapture(e.pointerId); loupe = p; render(); return; }
+view.onpointerdown = e => { const p = at(e); if (picks) { if (sel === null) return ($('ctext').textContent = 'Touche d’abord un point blanc du terrain bleu, puis la vidéo.'); view.setPointerCapture(e.pointerId); loupe = p; render(); return; }
   let b = null, m = 26; for (const t of eng.live()) { const d = Math.hypot(t.x-p.x, (t.y-t.h/2-p.y)*.7); if (d < m) { m = d; b = t; } } if (b) { b.forced = b.team = (Math.max(0, b.team)+1)%3; b.hist.length = Math.min(b.hist.length, 9); render(); } };
 view.onpointermove = e => { if (loupe) { loupe = at(e); render(); } };
 view.onpointerup = () => { if (loupe && sel !== null) { picks.push({ m: sel, ...loupe }); sel = null; loupe = null; solve(); } }; view.onpointercancel = () => { loupe = null; render(); };
