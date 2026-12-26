@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyse handball</title>
+<meta name="claude:search" content="Outil d'analyse vidéo de handball qui tourne dans le navigateur avec YOLO26. On choisit son équipe ; la page découpe le match en attaques, note le résultat de chacune (but, tir arrêté, tir raté, perte de balle) et la suite des passes par poste. Chaque attaque se rejoue, se corrige et s'exporte. Fond sombre, vidéo, demi-terrain et liste des possessions. Handball analytics, possession tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10202f;--deep:#081420;--ink:#f3f7fa;--soft:#a9bccd;--a:#2cc6f4;--b:#ff4f7b;--o:#ffc928;--line:#2b4562}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,.num,.vs b{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+button,select,.file{font:600 15px/1.1 Barlow,system-ui,sans-serif;color:var(--ink);background:#1b3349;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,.file:focus-within{outline:3px solid var(--o);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;max-width:1240px;margin:auto;padding:14px 16px 10px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}
+#perf{color:var(--soft);font-size:14px;margin-left:auto}#perf b{color:var(--o);font-variant-numeric:tabular-nums}
+#stage{position:relative;background:var(--deep)}
+#view{display:block;width:100%;max-width:1240px;margin:auto;max-height:78vh;object-fit:contain;touch-action:manipulation}
+#view.pick{touch-action:none;cursor:crosshair}
+#msg{position:absolute;left:12px;right:12px;bottom:12px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#081420e8;padding:9px 14px;border-radius:8px;font-size:15px}
+#video{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0}
+#bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:1240px;margin:auto;padding:12px 16px}
+.file{display:inline-flex;align-items:center;background:var(--o);color:#1b1500;border-color:var(--o);position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
+#seek{flex:1 1 180px;height:44px;accent-color:var(--o)}
+</style>
+<header><h1>Analyse handball</h1><span id="perf"></span></header>
+<div id="stage"><canvas id="view" width="1280" height="720" aria-label="Vidéo analysée"></canvas><div id="msg" role="status" hidden></div><video id="video" muted playsinline preload="auto"></video></div>
+<div id="bar">
+<label class="file"><span id="fl">Choisir une vidéo</span><input id="file" type="file" accept="video/*"></label>
+<button id="play">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position dans la vidéo" disabled hidden>
+<select id="model" aria-label="Modèle de détection"><option value="s">Précis · YOLO26-S, 19 Mo</option><option value="n">Rapide · YOLO26-N, 5 Mo</option></select>
+</div>
+<style>
+.w{max-width:1240px;margin:auto;padding:0 16px}h2{font:700 25px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row button{padding:0 13px}
+[aria-pressed=true]{background:var(--ink);color:#10202f;border-color:var(--ink)}
+#who{background:#1b3349;padding:14px 0;margin-bottom:18px}.rv #bar,.rv #who,.rv #now{display:none}#who.ask{background:var(--o);color:#1b1500}#who.ask h2::after{content:" Touche la couleur de son maillot."}
+#who button{display:inline-flex;align-items:center;gap:9px;background:var(--bg);color:var(--ink)}#who button[aria-pressed=true]{background:var(--ink);color:#10202f}#who button i{width:20px;height:20px;border-radius:5px;border:1px solid #0006}
+#now{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center;margin-bottom:22px}#seq{font-size:18px;font-weight:600;min-height:1.5em}#seq small{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.but{background:#1d7a4a;border-color:#1d7a4a}.arret{background:#2d62a8;border-color:#2d62a8}.rate{background:#8a5a12;border-color:#8a5a12}.perte{background:#a12a45;border-color:#a12a45}
+@media(max-width:760px){#now{grid-template-columns:minmax(0,1fr)}h1{font-size:28px}#perf{margin-left:0;width:100%}}
+</style>
+<section id="who" class="ask"><div class="w"><h2 id="wt">Quelle est ton équipe ?</h2><div class="row" id="pick"></div></div></section>
+<section class="w" id="now"><div id="seq" role="status"></div><div class="row" id="quick"><button id="go">Début d’attaque</button><button data-r="but" class="but">But</button><button data-r="arret" class="arret">Tir arrêté</button><button data-r="rate" class="rate">Tir raté</button><button data-r="perte" class="perte">Perte</button></div></section>
+
+<style>
+#rev{background:var(--deep);padding:18px 0 22px;margin-bottom:26px}#rh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}#rh h2{margin:0;flex:1 1 220px}
+#rg{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 28px}#rmap{display:block;width:100%;aspect-ratio:27/22;border-radius:8px}
+#pl{list-style:none;margin:10px 0;padding:0}#pl li{display:grid;grid-template-columns:26px minmax(0,1fr) 14px minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}#pl li.on{background:#1b3349}#pl select{width:100%;padding:0 6px}#pl button{padding:0 10px}#pl b{text-align:center;color:var(--o)}#pl small{color:var(--soft)}
+textarea,input[type=text]{width:100%;font:16px/1.4 Barlow,system-ui,sans-serif;color:var(--ink);background:#1b3349;border:1px solid var(--line);border-radius:8px;padding:10px 12px}textarea{min-height:70px}
+@media(max-width:760px){#rg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="rev" hidden><div class="w"><div id="rh"><h2 id="rt"></h2><button id="rp">Attaque précédente</button><button id="rn">Suivante</button><button id="rx">Fermer</button></div>
+<div id="rg"><div><canvas id="rmap" aria-label="Schéma de l’attaque"></canvas><div class="row" style="margin-top:10px"><button id="rplay">Revoir l’attaque</button><button id="rslow" aria-pressed="false">Ralenti</button><button id="rall" aria-pressed="true">Toutes les passes</button></div></div>
+<div><div class="row" id="rres"><button data-r="but">But</button><button data-r="arret">Tir arrêté</button><button data-r="rate">Tir raté</button><button data-r="perte">Perte</button></div>
+<ol id="pl"></ol><div class="row"><button id="padd">Ajouter une passe</button><button id="rmerge">Fusionner avec la précédente</button><button id="rdel">Supprimer l’attaque</button></div>
+<p style="margin:14px 0 6px"><label for="note">Ta note</label></p><textarea id="note" placeholder="Ex. : croisé ARG-DC, pivot libre côté droit"></textarea></div></div></div></section>
+
+<style>
+#sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 20px;margin:0 0 16px}#sum b{display:block;font:700 40px/1 "Barlow Condensed","Arial Narrow",sans-serif}#sum span{color:var(--soft);font-size:15px}
+#an{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:22px 28px;margin-bottom:30px}#net{display:block;width:100%;aspect-ratio:27/22;border-radius:8px}
+#li{list-style:none;padding:0;margin:12px 0}#li button{width:100%;display:grid;grid-template-columns:44px 92px minmax(0,1fr);gap:3px 12px;align-items:center;text-align:left;padding:9px 12px;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;line-height:1.35}#li button:hover,#li button.on{background:#1b3349}
+#li em{font-style:normal;text-align:center;padding:5px 4px;border-radius:6px;font-size:14px}#li em.x{outline:2px dashed #fff8;outline-offset:-3px}#li small{grid-column:3;color:var(--soft);font-weight:400;font-size:14px}#li span{overflow-wrap:anywhere}
+.tb{width:100%;border-collapse:collapse;margin-bottom:16px}.tb td,.tb th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.tb :first-child{text-align:left}.tb th{color:var(--soft);font-weight:500}
+#noms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}#noms label{font-size:15px;color:var(--soft)}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}
+@media(max-width:760px){#an{grid-template-columns:minmax(0,1fr)}#sum{grid-template-columns:repeat(3,minmax(0,1fr))}#sum b{font-size:34px}}
+</style>
+<section class="w"><h2>Attaques de mon équipe</h2><div id="sum"></div><div class="row" id="flt" style="margin-bottom:14px"></div>
+<div id="an"><div><canvas id="net" aria-label="Réseau de passes par poste"></canvas></div><div><table class="tb"><thead><tr><th>Passes par attaque</th><th>Attaques</th><th>Buts</th><th>Réussite</th></tr></thead><tbody id="tp"></tbody></table><table class="tb"><thead><tr><th>Échanges les plus fréquents</th><th>Passes</th><th>Attaques à but</th></tr></thead><tbody id="tx"></tbody></table></div></div>
+<ol id="li"></ol>
+<div class="row"><button id="csv">Exporter les attaques (CSV)</button><button id="csv2">Exporter les passes (CSV)</button><button id="wipe">Tout effacer</button></div>
+<details><summary>Mettre des noms sur les postes</summary><p style="margin:0;max-width:70ch;color:var(--soft)">L’appli reconnaît les postes, pas les visages. Le nom saisi vaut pour les prochaines attaques ; au changement de joueuse, modifie-le.</p><div id="noms"></div><button id="napp">Appliquer aussi aux attaques déjà notées</button></details></section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px 28px;max-width:1240px;margin:26px auto 0;padding:4px 16px 28px}
+#map{display:block;width:100%;aspect-ratio:42/22;border-radius:8px;background:#1f5f92}#map.pick{cursor:pointer;touch-action:none}
+#calib{background:#1b3349;border-radius:8px;padding:12px 14px;margin-top:10px}#calib p{margin:0 0 10px}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;padding:7px 0 3px}.vs b{font:700 28px/1 "Barlow Condensed","Arial Narrow",sans-serif}.vs b small{font:500 14px Barlow,sans-serif;color:var(--soft);margin-left:3px}.vs b:last-of-type{text-align:right}.vs span{color:var(--soft);font-size:15px}.vs i{grid-column:1/-1;height:5px;margin-top:6px;border-radius:3px;background:linear-gradient(90deg,var(--a) calc(var(--p)*1% - 1px),var(--bg) 0 calc(var(--p)*1% + 1px),var(--b) 0)}
+.note{max-width:1240px;margin:auto;padding:0 16px 40px;color:var(--soft);font-size:15px}.note p{max-width:75ch;margin:0 0 10px}.note strong{color:var(--ink)}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main><section><h2>Terrain</h2><canvas id="map" aria-label="Terrain vu de dessus"></canvas><div class="row" style="margin-top:10px"><button id="auto">Recaler auto</button><button id="hand">Caler à la main</button><button id="flip" hidden></button></div>
+<div id="calib" hidden><p id="ctext"></p><div class="row"><button id="cundo">Retirer le dernier</button><button id="cok" disabled>Valider</button><button id="cno">Annuler</button></div></div></section>
+<section><h2>Mon équipe et l’adversaire</h2><div id="stats"></div><div class="row" id="layers" style="margin-top:14px"></div></section></main>
+<div class="note"><p><strong>Ta vidéo reste sur ton appareil.</strong> Les attaques notées aussi : rouvre la même vidéo dans ce navigateur pour les retrouver et reprendre où tu en étais.</p><p>Filme de la tribune, au milieu du terrain, assez large pour voir la zone et toutes les attaquantes. Un contour en pointillés signale un résultat proposé par l’appli, que tu n’as pas confirmé. Touche une joueuse mal classée pour la changer d’équipe.</p></div>
+<script>
+// Vision du terrain : calage par les lignes blanches, suivi de caméra, équipes, suivi des joueurs.
+// Repère terrain en mètres : x 0..40 (gauche → droite), y 0..20 (touche éloignée → touche proche).
+const Vision = (() => {
+const PL = 40, PW = 20;
+
+/* ---------- homographies (tableaux de 9, ligne par ligne) ---------- */
+const ap = (H, x, y) => { const w = H[6]*x + H[7]*y + H[8]; return [(H[0]*x + H[1]*y + H[2])/w, (H[3]*x + H[4]*y + H[5])/w, w]; };
+const mul = (A, B) => { const C = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i*3+j] = A[i*3]*B[j] + A[i*3+1]*B[3+j] + A[i*3+2]*B[6+j]; return C; };
+const inv = m => { const [a,b,c,d,e,f,g,h,i] = m, A = e*i-f*h, B = f*g-d*i, C = d*h-e*g, D = a*A + b*B + c*C;
+  return [A/D, (c*h-b*i)/D, (b*f-c*e)/D, B/D, (a*i-c*g)/D, (c*d-a*f)/D, C/D, (b*g-a*h)/D, (a*e-b*d)/D]; };
+const norm = H => H.map(v => v / H[8]);
+function solve(A, b) { // Gauss avec pivot
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    let p = i; for (let r = i+1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[p][i])) p = r;
+    if (Math.abs(A[p][i]) < 1e-12) return null;
+    [A[i], A[p]] = [A[p], A[i]]; [b[i], b[p]] = [b[p], b[i]];
+    for (let r = i+1; r < n; r++) { const f = A[r][i]/A[i][i]; if (!f) continue; for (let c = i; c < n; c++) A[r][c] -= f*A[i][c]; b[r] -= f*b[i]; }
+  }
+  for (let i = n-1; i >= 0; i--) { for (let c = i+1; c < n; c++) b[i] -= A[i][c]*b[c]; b[i] /= A[i][i]; }
+  return b;
+}
+// moindres carrés src → dst, avec normalisation
+function fitH(src, dst) {
+  const nz = P => { let mx = 0, my = 0, s = 0; for (const p of P) { mx += p[0]; my += p[1]; } mx /= P.length; my /= P.length;
+    for (const p of P) s += Math.hypot(p[0]-mx, p[1]-my); s = P.length*1.414/(s || 1); return [s,0,-s*mx, 0,s,-s*my, 0,0,1]; };
+  const T1 = nz(src), T2 = nz(dst), A = Array.from({length: 8}, () => new Array(8).fill(0)), b = new Array(8).fill(0);
+  const add = (r, v) => { for (let i = 0; i < 8; i++) { if (!r[i]) continue; for (let j = 0; j < 8; j++) A[i][j] += r[i]*r[j]; b[i] += r[i]*v; } };
+  for (let k = 0; k < src.length; k++) {
+    const [x, y] = ap(T1, src[k][0], src[k][1]), [u, v] = ap(T2, dst[k][0], dst[k][1]);
+    add([x,y,1,0,0,0,-u*x,-u*y], u); add([0,0,0,x,y,1,-v*x,-v*y], v);
+  }
+  const h = solve(A, b); if (!h) return null;
+  return norm(mul(inv(T2), mul([...h, 1], T1)));
+}
+
+/* ---------- modèle du terrain ---------- */
+const SEG = [[0,0,40,0],[0,20,40,20],[0,0,0,20],[40,0,40,20],[20,0,20,20],[7,9.5,7,10.5],[33,9.5,33,10.5]];
+const LINES = []; // polylignes échantillonnées tous les ~0,6 m
+for (const [a,b,c,d] of SEG) { const n = Math.ceil(Math.hypot(c-a, d-b)/.6), L = []; for (let i = 0; i <= n; i++) L.push([a+(c-a)*i/n, b+(d-b)*i/n]); LINES.push(L); }
+for (const r of [6, 9]) { const L = []; // zone (6 m) et jet franc (9 m) : quarts de cercle autour des poteaux, reliés par un segment
+  for (let i = 0; i <= 16; i++) { const t = Math.PI/2*(1-i/16); L.push([r*Math.cos(t), 8.5-r*Math.sin(t)]); } for (let i = 1; i <= 4; i++) L.push([r, 8.5+i*.75]); for (let i = 1; i <= 16; i++) { const t = Math.PI/2*i/16; L.push([r*Math.cos(t), 11.5+r*Math.sin(t)]); }
+  const K = L.filter(p => p[1] >= 0 && p[1] <= 20); LINES.push(K, K.map(([x, y]) => [40-x, y])); }
+
+/* ---------- masque des lignes sur le sol de la salle ---------- */
+// Le sol est appris sur l'image (une ou deux teintes dominantes). any = accepte des lignes de n'importe quelle couleur.
+const chroma = (r, g, b) => [(r-g)*1.5, (b-g)*1.5, (r+g+b)/3*.45];
+function floorColors(rgba, W, H, boxes) { const S = new Map(); let n = 0;
+  for (let y = H*.4|0; y < H*.96; y += 4) for (let x = W*.12|0; x < W*.88; x += 4) { if (boxes.some(q => x > q[0] && x < q[0]+q[2] && y > q[1] && y < q[1]+q[3])) continue; const p = (y*W+x)*4, c = chroma(rgba[p], rgba[p+1], rgba[p+2]), k = c.map(v => Math.round(v/14)).join(), e = S.get(k) || [0,0,0,0]; for (let i = 0; i < 3; i++) e[i] += c[i]; e[3]++; S.set(k, e); n++; }
+  const out = []; let B = [...S.values()].map(e => ({ c: [e[0]/e[3], e[1]/e[3], e[2]/e[3]], n: e[3] })).sort((a, b) => b.n-a.n);
+  while (out.length < 3 && B.length) { const c = B[0].c, near = B.filter(b => Math.hypot(b.c[0]-c[0], b.c[1]-c[1], b.c[2]-c[2]) < 26), m = near.reduce((s, b) => s+b.n, 0); if (m < n*.1) break; out.push(c); B = B.filter(b => !near.includes(b)); }
+  return out; }
+function lineMask(rgba, W, H, boxes, any = false) {
+  const N = W*H, m = new Uint8Array(N), g = new Uint8Array(N), out = new Uint8Array(N), FC = floorColors(rgba, W, H, boxes || []);
+  for (let i = 0, p = 0; i < N; i++, p += 4) { const r = rgba[p], v = rgba[p+1], b = rgba[p+2]; m[i] = r < v ? (r < b ? r : b) : (v < b ? v : b); const c0 = (r-v)*1.5, c1 = (b-v)*1.5, c2 = (r+v+b)*.15;
+    for (const f of FC) if ((c0-f[0])**2+(c1-f[1])**2+(c2-f[2])**2 < 1000) { g[i] = 1; break; } }
+  const cd = (i, j) => { i *= 4; j *= 4; return Math.abs(rgba[i]-rgba[j])+Math.abs(rgba[i+1]-rgba[j+1])+Math.abs(rgba[i+2]-rgba[j+2]); };
+  // zone de sol : grille grossière de cellules de la bonne teinte, plus grand bloc connexe
+  const C = 12, gw = Math.floor(W/C), gh = Math.floor(H/C), G = new Uint8Array(gw*gh);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0; for (let j = 0; j < C; j += 2) for (let i = 0; i < C; i += 2) s += g[(y*C+j)*W + x*C+i]; G[y*gw+x] = s > 20 ? 1 : 0; }
+  const lab = new Int32Array(gw*gh); let best = 0, bl = 0, id = 0;
+  for (let s = 0; s < G.length; s++) if (G[s] && !lab[s]) { id++; let n = 0; const st = [s]; lab[s] = id;
+    while (st.length) { const c = st.pop(), x = c%gw; n++; for (const d of [c-1, c+1, c-gw, c+gw]) if (d >= 0 && d < G.length && G[d] && !lab[d] && !(d === c-1 && !x) && !(d === c+1 && x === gw-1)) { lab[d] = id; st.push(d); } }
+    if (n > best) { best = n; bl = id; } }
+  const F = new Uint8Array(gw*gh); for (let i = 0; i < F.length; i++) F[i] = lab[i] === bl && bl ? 1 : 0;
+  const k = Math.max(3, Math.round(W/240)); let count = 0;
+  for (let y = k; y < H-k; y++) { const gy = Math.min(gh-1, y/C|0);
+    for (let x = k; x < W-k; x++) { const gx = Math.min(gw-1, x/C|0), c = gy*gw+gx;
+      if (!F[c] && !(gx && F[c-1]) && !(gx < gw-1 && F[c+1]) && !(gy && F[c-gw]) && !(gy < gh-1 && F[c+gw])) continue;
+      const i = y*W+x, v = m[i], L = i-k, R = i+k, U = i-k*W, D = i+k*W;
+      const a = g[L] && g[R] ? v - Math.max(m[L], m[R]) : 0, b = g[U] && g[D] ? v - Math.max(m[U], m[D]) : 0;
+      if (a > 16 || b > 16) out[i] = 1; else if (any && !g[i] && (g[L] && g[R] && Math.min(cd(i, L), cd(i, R)) > 70 && cd(L, R) < 40 || g[U] && g[D] && Math.min(cd(i, U), cd(i, D)) > 70 && cd(U, D) < 40)) out[i] = 1; } }
+  for (const q of boxes || []) { const x0 = Math.max(0, q[0]-3|0), x1 = Math.min(W-1, q[0]+q[2]+3|0), y0 = Math.max(0, q[1]-3|0), y1 = Math.min(H-1, q[1]+q[3]+4|0);
+    for (let y = y0; y <= y1; y++) out.fill(0, y*W+x0, y*W+x1+1); }
+  // retire les petits points isolés
+  const seen = new Uint8Array(N), st = new Int32Array(N);
+  for (let s = 0; s < N; s++) if (out[s] && !seen[s]) { let a = 0, b = 1; st[0] = s; seen[s] = 1; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    while (a < b) { const c = st[a++], x = c%W, y = c/W|0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = c+dy*W+dx; if (n >= 0 && n < N && out[n] && !seen[n]) { seen[n] = 1; st[b++] = n; } } }
+    if (Math.max(x1-x0, y1-y0) < W/50) { for (let i = 0; i < b; i++) out[st[i]] = 0; } else count += b; }
+  return { mask: out, W, H, count, grass: best*C*C/N, F, gw, gh, C };
+}
+function distance(M) { // chanfrein 3-4, en tiers de pixel
+  const { mask, W, H } = M, D = new Uint16Array(W*H).fill(60000);
+  for (let i = 0; i < D.length; i++) if (mask[i]) D[i] = 0;
+  for (let y = 1; y < H; y++) for (let x = 1; x < W-1; x++) { const i = y*W+x; D[i] = Math.min(D[i], D[i-1]+3, D[i-W]+3, D[i-W-1]+4, D[i-W+1]+4); }
+  for (let y = H-2; y >= 0; y--) for (let x = W-2; x > 0; x--) { const i = y*W+x; D[i] = Math.min(D[i], D[i+1]+3, D[i+W]+3, D[i+W+1]+4, D[i+W-1]+4); }
+  return D;
+}
+// longueur approx. des lignes vues (pixels du masque ÷ épaisseur locale)
+function lineLength(M) { const { mask, W, H } = M; let n = 0;
+  for (let y = 1; y < H; y++) for (let x = 1; x < W; x++) { const i = y*W+x; if (mask[i]) n += (!mask[i-1]) + (!mask[i-W]); }
+  return n*.9; }
+
+/* ---------- caméra paramétrique ---------- */
+function camH(c, W, H) { // [cx, recul, hauteur, pan, tilt, focale/W] → terrain vers image
+  const [cx, d, cz, pan, tilt, f] = c, cy = PW+d, F = f*W, sp = Math.sin(pan), cp = Math.cos(pan), st = Math.sin(tilt), ct = Math.cos(tilt);
+  const row = v => [v[0], v[1], -v[0]*cx - v[1]*cy - v[2]*cz], R = row([cp, sp, 0]), D = row([-sp*st, cp*st, -ct]), Z = row([sp*ct, -cp*ct, -st]);
+  const q = c[6] || 0, cq = Math.cos(q), sq = Math.sin(q);
+  const M = []; for (let i = 0; i < 3; i++) { M[i] = F*(cq*R[i]-sq*D[i]) + W/2*Z[i]; M[3+i] = F*(sq*R[i]+cq*D[i]) + H/2*Z[i]; M[6+i] = Z[i]; } return M;
+}
+// accord lignes projetées / lignes vues (type IoU). T en pixels
+function score(Hpi, D, W, H, K, T, step = 1) {
+  const T3 = T*3; let tot = 0, hit = 0; const [a,b,c,d,e,f,g,h,k] = Hpi;
+  for (const L of LINES) { let px, py, ok = false;
+    for (let i = 0; i < L.length; i += step) { const X = L[i][0], Y = L[i][1], w = g*X+h*Y+k;
+      if (w <= .5) { ok = false; continue; }
+      const u = (a*X+b*Y+c)/w, v = (d*X+e*Y+f)/w, inn = u > 2 && v > 2 && u < W-3 && v < H-3;
+      if (ok && inn) { const l = Math.hypot(u-px, v-py); tot += l; const q = D[(v|0)*W+(u|0)]; if (q < T3) hit += l*(1-q/T3*.6); }
+      px = u; py = v; ok = inn; } }
+  return tot < W*.35 ? 0 : hit/(tot + Math.max(0, K-hit));
+}
+// part des lignes projetées réellement vues, pour l'indice de confiance
+function quality(Hpi, D, W, H, T) { let n = 0, k = 0;
+  for (const L of LINES) for (const p of L) { const [u, v, w] = ap(Hpi, p[0], p[1]); if (w > 0 && u > 4 && v > 4 && u < W-5 && v < H-5) { n++; if (D[(v|0)*W+(u|0)] < T*3) k++; } }
+  return n ? k/n : 0; }
+
+/* ---------- affinage de l'homographie sur les lignes ---------- */
+// le signe compte : w doit rester positif devant la caméra
+function orient(M, W, H) { const [x, y] = ap(inv(M), W/2, H*.6), w = M[6]*x+M[7]*y+M[8]; return M.map(v => v/w); }
+function refine(Hpi, D, W, H, { R = 8, iters = 6, anchor = .15 } = {}) {
+  const [x0, y0] = ap(inv(Hpi), W/2, H*.6), S = [PL,0,x0, 0,PW,y0, 0,0,1], Si = inv(S); // origine au centre de la vue
+  let M = norm(mul(Hpi, S)); let n = 0;
+  const Hi = inv(M), anchors = [];
+  for (const u of [.1,.5,.9]) for (const v of [.35,.6,.9]) { const [x, y, w] = ap(Hi, u*W, v*H); if (Math.abs(x) < 4 && Math.abs(y) < 4) anchors.push([x, y, u*W, v*H]); }
+  for (let it = 0; it < iters; it++) {
+    const r = Math.max(3, R*(1-it/iters*.6)), A = Array.from({length: 8}, () => new Array(8).fill(0)), B = new Array(8).fill(0); n = 0; let sw = 0;
+    const rows = [];
+    for (const L of LINES) for (let i = 0; i < L.length; i++) { const X = (L[i][0]-x0)/PL, Y = (L[i][1]-y0)/PW, [u, v, w] = ap(M, X, Y);
+      if (w <= 0 || !(u > 4 && v > 4 && u < W-5 && v < H-5)) continue;
+      const o = L[i+1 < L.length ? i+1 : i-1], [u2, v2] = ap(M, (o[0]-x0)/PL, (o[1]-y0)/PW), l = Math.hypot(u2-u, v2-v); if (l < .5) continue;
+      const nx = -(v2-v)/l, ny = (u2-u)/l; let best = null;
+      // centre de la bande blanche la plus proche le long de la normale
+      for (let s = 0; s <= r && best === null; s += .5) for (const q of s ? [s, -s] : [0]) { const x = Math.round(u+nx*q), y = Math.round(v+ny*q);
+        if (x > 0 && y > 0 && x < W-1 && y < H-1 && D[y*W+x] === 0) { let a = q, b = q; const at = t => { const x = Math.round(u+nx*t), y = Math.round(v+ny*t); return x > 0 && y > 0 && x < W && y < H && D[y*W+x] === 0; };
+          while (a > q-5 && at(a-.5)) a -= .5; while (b < q+5 && at(b+.5)) b += .5; best = (a+b)/2; break; } }
+      if (best === null) continue;
+      rows.push([X, Y, u, v, w, nx, ny, best, Math.min(3, l/6)]); n++; }
+    if (n < 12) return { H: Hpi, n };
+    const add = (J, e, k) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) A[i][j] += k*J[i]*J[j]; for (let i = 0; i < 8; i++) B[i] += k*J[i]*e; };
+    for (const [X, Y, u, v, w, nx, ny, e, l] of rows) { const k = l/(1+(e/2.5)**2), t = nx*u + ny*v; add([nx*X/w, nx*Y/w, nx/w, ny*X/w, ny*Y/w, ny/w, -t*X/w, -t*Y/w], e, k); sw += k; }
+    for (const [X, Y, u0, v0] of anchors) { const [u, v, w] = ap(M, X, Y), k = anchor*sw/anchors.length;
+      add([X/w,Y/w,1/w,0,0,0,-u*X/w,-u*Y/w], u0-u, k); add([0,0,0,X/w,Y/w,1/w,-v*X/w,-v*Y/w], v0-v, k); }
+    for (let i = 0; i < 8; i++) A[i][i] *= 1.0001;
+    const dlt = solve(A, B); if (!dlt || dlt.some(q => !isFinite(q))) return { H: Hpi, n: 0 };
+    M = norm([...dlt.map((q, i) => M[i]+q), M[8]]);
+  }
+  return { H: mul(M, Si), n };
+}
+
+/* ---------- calage automatique ---------- */
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+// plusieurs départs ; un calage n'est retenu que s'il explique assez de lignes, arcs compris
+async function autoCalibrate(M, o = {}) { let best = null; for (const seed of [7, 21, 58]) { const c = await autoOnce(M, { ...o, seed }); if (c && c.n >= 35 && (!best || c.score > best.score)) best = c; if (best && best.score > .54) break; if (!c && seed === 7) return null; } return best; }
+async function autoOnce(M, { tries = 220000, pause, seed = 7 } = {}) {
+  const { W, H } = M, D = distance(M), K = lineLength(M), rnd = rng(seed);
+  if (K < W*.4) return null;
+  const lo = [8, 1.5, 2, -.95, .06, .5], hi = [32, 28, 14, .95, .75, 2.6], top = [], keep = 90, T = W/36;
+  const push = (s, c) => { if (top.length < keep || s > top[top.length-1].s) { top.push({ s, c }); top.sort((a, b) => b.s-a.s); if (top.length > keep) top.pop(); } };
+  for (let i = 0; i < tries; i++) {
+    const c = lo.map((l, j) => l+(hi[j]-l)*rnd()); c[5] = .5*Math.pow(5, rnd()); c[6] = 0;
+    // le centre de l'image doit viser l'intérieur du terrain
+    const cp = Math.cos(c[3]), t = c[2]/Math.sin(c[4])*Math.cos(c[4]), gx = c[0]+Math.sin(c[3])*t, gy = PW+c[1]-cp*t;
+    if (gx < 2 || gx > 38 || gy < -8 || gy > 21) { continue; }
+    const s = score(camH(c, W, H), D, W, H, K, T, 3); if (s > .08) push(s, c);
+    if (pause && i % 6000 === 5999) await pause(i/tries*.7);
+  }
+  const sd = [3, 4, 2, .07, .05, .14, .015]; let cand = top;
+  for (const [t, n, k] of [[W/45, 500, 1], [W/80, 700, .6], [W/160, 900, .3]]) {
+    const nx = []; for (const q of cand) { let b = { s: score(camH(q.c, W, H), D, W, H, K, t, 1), c: q.c }, z = k;
+      for (let i = 0; i < n; i++) { const c = b.c.map((v, j) => v + sd[j]*(j === 5 ? v : 1)*z*(rnd()+rnd()+rnd()-1.5)*(rnd() < .6 ? 1 : .15)); if (c[1] < .5 || c[2] < 1.2 || c[4] < .03 || c[5] < .4 || Math.abs(c[0]-20) > 20 || Math.abs(c[6]) > .06) continue;
+        const s = score(camH(c, W, H), D, W, H, K, t, 1); if (s > b.s) b = { s, c }; if (i % 100 === 99) z *= .72; }
+      nx.push(b); }
+    nx.sort((a, b) => b.s-a.s); cand = nx.slice(0, k === 1 ? 32 : 10); if (pause) await pause(k === 1 ? .85 : .95);
+  }
+  let best = null;
+  for (const q of cand) { let r = refine(camH(q.c, W, H), D, W, H, { R: W/70, iters: 10, anchor: .01 }); r = refine(r.H, D, W, H, { R: W/110, iters: 8, anchor: .01 }); const s = score(r.H, D, W, H, K, W/240);
+    if (sane(r.H, W, H) && (!best || s > best.score)) best = { H: r.H, score: s, cam: q.c, n: r.n, q: quality(r.H, D, W, H, W/240) }; }
+  return best;
+}
+// l'homographie garde-t-elle un sens physique ? (orientation, échelle)
+function sane(Hpi, W, H) { const I = inv(Hpi), a = ap(I, W*.3, H*.6), b = ap(I, W*.7, H*.6), c = ap(I, W*.5, H*.9), d = ap(I, W*.5, H*.55);
+  if (!Hpi.every(isFinite)) return false; const w = Math.hypot(b[0]-a[0], b[1]-a[1]), cross = (b[0]-a[0])*(c[1]-d[1]) - (b[1]-a[1])*(c[0]-d[0]);
+  return a[2]*b[2] > 0 && a[2]*c[2] > 0 && w > 2 && w < 60 && cross > 0 && Math.abs(a[0]-20) < 40 && Math.abs(b[0]-20) < 40; }
+
+/* ---------- mouvement de caméra (Lucas-Kanade pyramidal + RANSAC) ---------- */
+function gray(rgba, W, H) { // demi-résolution
+  const w = W>>1, h = H>>1, g = new Float32Array(w*h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = (y*2*W+x*2)*4, q = p+W*4; g[y*w+x] = ((rgba[p]+rgba[p+4]+rgba[q]+rgba[q+4])*.3 + (rgba[p+1]+rgba[p+5]+rgba[q+1]+rgba[q+5])*.59 + (rgba[p+2]+rgba[p+6]+rgba[q+2]+rgba[q+6])*.11)/4; }
+  const P = [{ g, w, h }]; for (let l = 0; l < 3; l++) { const a = P[l], W2 = a.w>>1, H2 = a.h>>1, o = new Float32Array(W2*H2);
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const i = y*2*a.w+x*2; o[y*W2+x] = (a.g[i]+a.g[i+1]+a.g[i+a.w]+a.g[i+a.w+1])/4; } P.push({ g: o, w: W2, h: H2 }); }
+  return P;
+}
+function corners(P, boxes, sc) { // meilleurs coins par cellule
+  const { g, w, h } = P[0], C = 24, out = [];
+  for (let cy = 12; cy+C < h-8; cy += C) for (let cx = 12; cx+C < w-8; cx += C) { let bs = 60, bx = 0, by = 0;
+    for (let y = cy; y < cy+C; y += 2) for (let x = cx; x < cx+C; x += 2) { let a = 0, b = 0, c = 0;
+      for (let j = -2; j <= 2; j += 1) for (let i = -2; i <= 2; i += 1) { const p = (y+j)*w+x+i, dx = g[p+1]-g[p-1], dy = g[p+w]-g[p-w]; a += dx*dx; b += dx*dy; c += dy*dy; }
+      const s = (a+c-Math.sqrt((a-c)**2+4*b*b))/2; if (s > bs) { bs = s; bx = x; by = y; } }
+    if (!bx) continue; const X = bx/sc, Y = by/sc; if (boxes.some(q => X > q[0]-4 && X < q[0]+q[2]+4 && Y > q[1]-4 && Y < q[1]+q[3]+4)) continue; out.push([bx, by]); }
+  return out;
+}
+const bil = (g, w, x, y) => { const a = x|0, b = y|0, i = b*w+a, u = x-a, v = y-b; return (g[i]*(1-u)+g[i+1]*u)*(1-v) + (g[i+w]*(1-u)+g[i+w+1]*u)*v; };
+// déplacement global grossier (plus petit étage) pour amorcer le suivi lors des panoramiques rapides
+function coarse(a, b) { const { w, h } = a, R = Math.round(w*.22), Q = Math.round(h*.16); let best = 1e9, bx = 0, by = 0;
+  for (let dy = -Q; dy <= Q; dy++) for (let dx = -R; dx <= R; dx++) { let e = 0, n = 0; for (let y = Math.max(0, -dy); y < Math.min(h, h-dy); y += 2) for (let x = Math.max(0, -dx); x < Math.min(w, w-dx); x += 2) { const d = a.g[y*w+x]-b.g[(y+dy)*w+x+dx]; e += d < 0 ? -d : d; n++; } e = e/n + .02*(Math.abs(dx)+Math.abs(dy)); if (e < best) { best = e; bx = dx; by = dy; } }
+  return [bx, by]; }
+function lk(A, B, pts, g0 = [0, 0], r = 6) {
+  const out = [], n = (2*r+1)**2, I = new Float32Array(n), Gx = new Float32Array(n), Gy = new Float32Array(n);
+  for (const [px, py] of pts) { let dx = 0, dy = 0, ok = true, err = 0;
+    for (let l = 3; l >= 0 && ok; l--) { const a = A[l], b = B[l], s = 1/(1<<l), x = px*s, y = py*s; dx *= 2; dy *= 2; if (l === 3) { dx = g0[0]; dy = g0[1]; }
+      if (x < r+2 || y < r+2 || x > a.w-r-3 || y > a.h-r-3) { if (l === 0) ok = false; continue; }
+      let xx = 0, xy = 0, yy = 0, k = 0;
+      for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++, k++) { const X = x+i, Y = y+j; I[k] = bil(a.g, a.w, X, Y); const gx = Gx[k] = (bil(a.g, a.w, X+1, Y)-bil(a.g, a.w, X-1, Y))/2, gy = Gy[k] = (bil(a.g, a.w, X, Y+1)-bil(a.g, a.w, X, Y-1))/2; xx += gx*gx; xy += gx*gy; yy += gy*gy; }
+      const det = xx*yy-xy*xy; if (det < 50) { if (l === 0) ok = false; continue; }
+      for (let it = 0; it < 10; it++) { const X = x+dx, Y = y+dy; if (X < r+2 || Y < r+2 || X > b.w-r-3 || Y > b.h-r-3) { ok = l > 0; break; }
+        let ex = 0, ey = 0; err = 0; k = 0;
+        for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++, k++) { const d = I[k]-bil(b.g, b.w, X+i, Y+j); ex += d*Gx[k]; ey += d*Gy[k]; err += Math.abs(d); }
+        const ux = (yy*ex-xy*ey)/det, uy = (xx*ey-xy*ex)/det; dx += ux; dy += uy; if (ux*ux+uy*uy < .0009) break; }
+      if (Math.hypot(dx, dy) > 160*s) ok = false; }
+    if (ok && err/n < 14) out.push([px, py, px+dx, py+dy]); }
+  return out;
+}
+let seedR = rng(3);
+function cameraMotion(A, B, pts, sc) { // → homographie image A → image B, en pixels de travail
+  const run = g => tryMotion(lk(A, B, pts, g), sc); const a = run([0, 0]); if (a && a.inliers > pts.length*.45) return a;
+  const b = run(coarse(A[3], B[3])); return b && (!a || b.inliers > a.inliers) ? b : a; }
+function tryMotion(m, sc) { if (m.length < 14) return null;
+  let best = [], N = 220;
+  for (let t = 0; t < N; t++) { const s = []; for (let i = 0; i < 4; i++) s.push(m[seedR()*m.length|0]);
+    const h = fitH(s.map(q => [q[0], q[1]]), s.map(q => [q[2], q[3]])); if (!h || !h.every(isFinite) || Math.abs(h[0]-1) > .4 || Math.abs(h[4]-1) > .4) continue;
+    const inl = m.filter(q => { const [x, y] = ap(h, q[0], q[1]); return (x-q[2])**2+(y-q[3])**2 < 1.4; }); if (inl.length > best.length) { best = inl; if (inl.length > m.length*.8) N = Math.min(N, t+25); } }
+  if (best.length < 12 || best.length < m.length*.25) return null;
+  const h = fitH(best.map(q => [q[0], q[1]]), best.map(q => [q[2], q[3]])); if (!h) return null;
+  const U = [1/sc,0,0, 0,1/sc,0, 0,0,1];
+  return { H: norm(mul(U, mul(h, inv(U)))), inliers: best.length, total: m.length };
+}
+return { PL, PW, SEG, LINES, ap, mul, inv, norm, fitH, lineMask, distance, lineLength, score, quality, refine, autoCalibrate, camH, sane, orient, gray, corners, cameraMotion, rng };
+})();
+if (typeof module !== 'undefined') module.exports = Vision;
+
+</script>
+<script>
+// Moteur de match : suit les joueuses et le ballon, puis tient le journal des attaques (possessions, passes, tirs).
+const Engine = (() => {
+const V = typeof Vision !== 'undefined' ? Vision : require('./vision.js');
+const lin = new Float32Array(256).map((_, i) => { const c = i/255; return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4; });
+const f3 = t => t > .008856 ? Math.cbrt(t) : 7.787*t+16/116;
+function lab(r, g, b) { r = lin[r]; g = lin[g]; b = lin[b]; const x = f3((.4124*r+.3576*g+.1805*b)/.95047), y = f3(.2126*r+.7152*g+.0722*b), z = f3((.0193*r+.1192*g+.9505*b)/1.08883); return [(116*y-16)*.5, 500*(x-y), 200*(y-z)]; }
+const cd = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+// couleur du maillot : pixels du torse, moins ceux qui ressemblent au sol voisin
+function kit(rgba, W, H, q, sc) {
+  const [x, y, w, h] = q.map(v => v*sc), G = [[], [], []], px = (X, Y) => { X |= 0; Y |= 0; if (X < 0 || Y < 0 || X >= W || Y >= H) return null; const i = (Y*W+X)*4; return [rgba[i], rgba[i+1], rgba[i+2]]; };
+  for (let j = 0; j < 8; j++) for (const X of [x-w*.35, x+w*1.35]) { const p = px(X, y+h*(.3+j*.09)); if (p) p.forEach((v, k) => G[k].push(v)); }
+  const med = a => a.sort((m, n) => m-n)[a.length>>1] || 0, g = lab(med(G[0]), med(G[1]), med(G[2])), P = [], all = [], st = Math.max(1, w/14);
+  let R = [0,0,0];
+  for (let Y = y+h*.16; Y < y+h*.5; Y += st) for (let X = x+w*.24; X < x+w*.76; X += st) { const p = px(X, Y); if (!p) continue; const c = lab(...p); all.push([c, p]); if (cd(c, g) > 13) P.push([c, p]); }
+  const S = P.length > all.length*.2 ? P : all; if (S.length < 4) return null;
+  const m = [0,1,2].map(k => S.reduce((s, c) => s+c[0][k], 0)/S.length); S.sort((a, b) => cd(a[0], m)-cd(b[0], m)); const n = Math.ceil(S.length*.7), o = [0,0,0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { o[k] += S[i][0][k]/n; R[k] += S[i][1][k]/n; }
+  return { c: o, rgb: R };
+}
+function cluster(P, rnd) { // k-moyennes puis fusion des groupes proches → les deux plus gros sont les équipes
+  let best = null;
+  for (let t = 0; t < 8; t++) { const C = [P[rnd()*P.length|0].c]; const k = Math.min(5, P.length);
+    while (C.length < k) { const d = P.map(p => Math.min(...C.map(c => cd(c, p.c)))**2), s = d.reduce((a, b) => a+b, 0); let r = rnd()*s, i = 0; while (i < d.length-1 && (r -= d[i]) > 0) i++; C.push(P[i].c); }
+    let L = []; for (let it = 0; it < 14; it++) { L = P.map(p => { let b = 0; for (let i = 1; i < k; i++) if (cd(C[i], p.c) < cd(C[b], p.c)) b = i; return b; });
+      for (let i = 0; i < k; i++) { const m = P.filter((_, j) => L[j] === i); if (m.length) C[i] = [0,1,2].map(q => m.reduce((s, p) => s+p.c[q], 0)/m.length); } }
+    const e = P.reduce((s, p, j) => s+cd(p.c, C[L[j]]), 0); if (!best || e < best.e) best = { e, C, L }; }
+  let G = best.C.map((c, i) => { const m = P.filter((_, j) => best.L[j] === i); return { c, n: m.length, rgb: [0,1,2].map(q => m.reduce((s, p) => s+p.rgb[q], 0)/(m.length || 1)) }; }).filter(g => g.n);
+  for (;;) { let a = -1, b = -1, d = 1e9; for (let i = 0; i < G.length; i++) for (let j = i+1; j < G.length; j++) { const q = cd(G[i].c, G[j].c); if (q < d) { d = q; a = i; b = j; } }
+    if (G.length <= 2 || d > 8) break; const A = G[a], B = G[b], n = A.n+B.n, mix = (x, y) => x.map((v, i) => (v*A.n+y[i]*B.n)/n); G.splice(b, 1); G[a] = { c: mix(A.c, B.c), rgb: mix(A.rgb, B.rgb), n }; }
+  // les deux équipes : deux groupes nombreux ET bien distincts
+  let top = null; for (const a of G) for (const b of G) if (a.n >= b.n && a !== b) { const s = Math.sqrt(a.n*b.n)*Math.min(28, cd(a.c, b.c)); if (!top || s > top[0]) top = [s, a, b]; }
+  return top ? [top[1], top[2]] : G;
+}
+function colorName([r, g, b]) { const M = Math.max(r, g, b), m = Math.min(r, g, b), s = M ? (M-m)/M : 0; if (M < 62) return 'noir'; if (s < .2) return M > 135 ? 'blanc' : 'gris';
+  let h = M === r ? (g-b)/(M-m) : M === g ? 2+(b-r)/(M-m) : 4+(r-g)/(M-m); h = (h*60+360)%360;
+  return h < 14 || h > 335 ? (M < 120 ? 'bordeaux' : 'rouge') : h < 40 ? 'orange' : h < 66 ? 'jaune' : h < 165 ? 'vert' : h < 200 ? 'turquoise' : h < 255 ? (M < 110 ? 'bleu marine' : 'bleu') : h < 290 ? 'violet' : 'rose'; }
+function hull(P) { P = [...P].sort((a, b) => a[0]-b[0] || a[1]-b[1]); if (P.length < 3) return P; const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const half = Q => { const s = []; for (const p of Q) { while (s.length > 1 && cr(s[s.length-2], s[s.length-1], p) <= 0) s.pop(); s.push(p); } s.pop(); return s; }; return [...half(P), ...half([...P].reverse())]; }
+const area = P => Math.abs(P.reduce((s, p, i) => { const q = P[(i+1)%P.length]; return s+p[0]*q[1]-p[1]*q[0]; }, 0))/2;
+
+const CW = 40, CH = 20; // cases de 1 m
+const POSTES = ['GB', 'ALG', 'ARG', 'DC', 'ARD', 'ALD', 'PIV'];
+// poste d'après la place en attaque (repère : on attaque vers la droite, gauche de l'attaquante = petit y)
+function poste(x, y) { const d = 40-x, g = Math.hypot(d, Math.max(0, Math.abs(y-10)-1.5)); if (d < 9.5 && y < 4.2) return 1; if (d < 9.5 && y > 15.8) return 5; if (g < 8.1) return 6; return y < 7.6 ? 2 : y > 12.4 ? 4 : 3; }
+const E = class {
+  constructor() { this.reset(); this.rnd = V.rng(11); }
+  reset() { this.tracks = []; this.next = 1; this.journal(); this.samples = []; this.teams = null; this.nextFit = 45; this.H = null; this.prev = null; this.t = null; this.bad = 0; this.side = 0; this.lock = false; this.any = false; this.reg = [0,0,0,0,0];
+    this.S = [0,1].map(() => ({ dist: 0, top: 0, sprints: 0, space: 0, spaceN: 0 })); this.heat = [new Float32Array(CW*CH), new Float32Array(CW*CH)]; this.ball = null; this.conf = 0; this.last = null; }
+  cut() { this.closeAll(); this.tracks = []; this.H = null; this.prev = null; this.ball = null; this.bad = 0; this.conf = 0; }
+  setH(H, q) { this.H = H; this.conf = q ?? .6; this.bad = 0; for (const k of this.tracks) k.hist = []; }
+  toPitch(x, y) { return V.ap(this.Hi, x, y); }
+
+  // work: {rgba,W,H} image de travail ; col: {rgba,W,H} image plus fine pour les couleurs ; P: [x,y,w,h,score] en pixels de travail
+  step({ work, col, P, B, t }) {
+    const { W, H } = work, dt = this.t === null ? .1 : t-this.t, out = { cut: false }; if (dt < 0 || dt > 1.5) this.cut(); this.t = t;
+    const boxes = P.filter(p => p[4] > .2), g = V.gray(work.rgba, W, H); let mo = null;
+    if (this.prev) { mo = V.cameraMotion(this.prev.g, g, this.prev.pts, .5); if (!mo && !this.near(work, boxes)) { this.cut(); out.cut = true; } }
+    this.prev = { g, pts: V.corners(g, boxes, .5) };
+    this.M = null;
+    if (this.H) { let h = mo ? V.orient(V.mul(mo.H, this.H), W, H) : this.H; const M = this.M = V.lineMask(work.rgba, W, H, boxes, this.any), D = V.distance(M), r = V.refine(h, D, W, H, { R: W/120, iters: 3, anchor: .35 });
+      if (r.n >= 14 && V.sane(r.H, W, H)) h = r.H; this.H = h; const q = V.score(h, D, W, H, V.lineLength(M), W/160); this.conf += (q-this.conf)*.2;
+      this.bad = q < .1 || !V.sane(h, W, H) ? this.bad+1 : 0; if (this.bad > 9) { this.H = null; this.conf = 0; } }
+    this.Hi = this.H && V.inv(this.H);
+    this.track(P, mo && mo.H, dt, col, W); this.fitTeams(); this.measure(dt, W, H);
+    this.trackBall(B, mo && mo.H, dt, W); this.sides(); this.holder(dt); this.attack(dt);
+    out.need = !this.H; return out;
+  }
+  height(y) { const [n, sy, sh, yy, yh] = this.reg; if (n < 30) return null; const a = (n*yh-sy*sh)/(n*yy-sy*sy || 1); return Math.max(8, (sh-a*sy)/n+a*y); } // taille d'une joueuse (px) à cette hauteur d'image
+  trackBall(B, mo, dt, W) { let p = this.ball; if (p && mo) { const [x, y] = V.ap(mo, p.x, p.y); p.x = x; p.y = y; } const t = this.t, L = this.live(); let b = null;
+    for (const q of B) { const x = q[0]+q[2]/2, y = q[1]+q[3]/2; if (q[2] > W/28 || q[3] > W/28) continue; const h = this.height(y+20) || W/14; if (q[2] > h*.42) continue;
+      if (this.Hi) { const g = this.toPitch(x, y+h*.6); if (g[0] < -2.5 || g[0] > 42.5 || g[1] < -3 || g[1] > 22.5) continue; }
+      // un ballon posé qui ne bouge pas loin de toute joueuse (réserve, bord de terrain) est ignoré
+      const c = this.Hi ? this.toPitch(x, y) : [x/W*40, y/W*40]; let s = this.spots.find(s => Math.hypot(s.x-c[0], s.y-c[1]) < .35); const by = L.some(k => Math.abs(k.x-x) < k.w*1.3 && y < k.y+k.h*.1 && y > k.y-k.h*1.4); if (!by) { if (!s) this.spots.push(s = { x: c[0], y: c[1], n: 0, t }); s.n++; s.l = t; if (s.n > 18 && t-s.t > 3) continue; }
+      const far = p ? Math.hypot(x-p.x-(p.vx || 0)*dt, y-p.y-(p.vy || 0)*dt)/h : 0, gap = p ? t-p.t : 9, reach = 1.2+16*Math.min(.6, gap)/1.75; if (p && gap < .7 && far > reach && q[4] < .45) continue; if (q[4] < (p && gap < .7 ? .06 : .2)) continue;
+      const sc = q[4]-Math.min(1, far/reach)*.3+(by ? .05 : 0); if (!b || sc > b.sc) b = { x, y, r: q[2]/2, sc, t, h }; }
+    this.spots = this.spots.filter(s => t-s.l < 6);
+    if (b) { const g = p ? t-p.t : 9; b.vx = g < .45 ? (b.x-p.x)/g : 0; b.vy = g < .45 ? (b.y-p.y)/g : 0; b.seen = true; this.ball = b; } else if (p) { p.seen = false; if (t-p.t > 1.6) this.ball = null; } }
+  // quel camp défend quel but : en jeu placé, les défenseuses sont plus près de leur but que les attaquantes
+  sides() { const K = this.live().filter(k => k.p), T = [0, 1].map(i => K.filter(k => k.team === i)); this.mid = null; if (!this.H || T[0].length+T[1].length < 5) return; const all = [...T[0], ...T[1]].map(k => k.p[0]).sort((a, b) => a-b); this.mid = all[all.length>>1];
+    if (T[0].length > 2 && T[1].length > 2) { const m = a => a.reduce((s, k) => s+k.p[0], 0)/a.length, d = m(T[1])-m(T[0]); this.side = Math.max(-14, Math.min(14, this.side+(Math.sign(d)*.03+Math.max(-3, Math.min(3, d))*.01)*(this.lock ? .3 : 1))); } }
+  get left() { return this.side >= 0 ? 0 : 1; } // équipe qui défend le but de gauche, donc attaque vers la droite
+  setDir(team, right) { this.side = (team === 0) === right ? 14 : -14; this.lock = true; }
+
+  // calage douteux : dit s'il faut retenter un calage automatique (de plus en plus rarement en cas d'échec)
+  doubt() { if (!this.H || this.conf > .36 || this.t < (this.healAt || 0) || !this.M) return false; return V.lineLength(this.M) > this.M.W*1.6; }
+  heal(c) { const D = V.distance(this.M), W = this.M.W, now = V.score(this.H, D, W, this.M.H, V.lineLength(this.M), W/240); if (c && c.score > now+.12) { this.setH(c.H, c.score); this.Hi = V.inv(this.H); this.healGap = 3; this.healAt = this.t+3; return true; } this.healGap = Math.min(60, (this.healGap || 3)*2); this.healAt = this.t+this.healGap; return false; }
+
+  /* ---------- porteuse du ballon ---------- */
+  holder(dt) { const b = this.ball, t = this.t; let best = null, bs = 9; const L = this.live();
+    if (b && b.seen) for (const k of L) { const ex = (b.x-k.x)/(k.w*.5), ey = (b.y-(k.y-k.h*.62))/(k.h*.5); if (Math.abs(ex) > 2 || ey < -1.35 || ey > 1.3) continue; const rel = Math.hypot(b.vx || 0, (b.vy || 0)*.6)/k.h*1.75; const s = ex*ex*.8+ey*ey*.5+(rel > 6.5 ? (rel-6.5)*.35 : 0)-(this.h && this.h.id === k.id ? .5 : 0)+(k.team === 2 ? .3 : 0); if (s < 2.6 && s < bs) { bs = s; best = k; } }
+    const h = this.h, cand = this.cand;
+    if (best) { if (h && h.id === best.id) { this.grow(h, best); this.cand = null; }
+      else if (cand && cand.id === best.id) { cand.n++; cand.t1 = t; if (cand.n >= 2 && t-cand.t0 >= .08) { this.h = { id: best.id, k: best, team: best.team, t0: cand.t0, t1: t, x0: cand.x, y0: cand.y }; this.grow(this.h, best); this.holds.push(this.h); this.cand = null; } }
+      else this.cand = { id: best.id, n: 1, t0: t, t1: t, x: best.p && best.p[0], y: best.p && best.p[1] }; }
+    else if (cand && t-cand.t1 > .3) this.cand = null;
+    // ballon caché par le corps : on garde la porteuse un court instant ; ballon vu ailleurs : elle l'a lâché
+    if (this.h && this.h.id !== (best && best.id)) { const k = L.find(k => k.id === this.h.id), gone = b && b.seen && !best; if (gone || t-this.h.t1 > 1.4 || !k) this.h = null; else if (k && k.p) { this.h.x = k.p[0]; this.h.y = k.p[1]; } }
+    while (this.holds.length > 400) this.holds.shift(); }
+  grow(h, k) { h.t1 = this.t; h.team = k.team; if (k.p) { h.x = k.p[0]; h.y = k.p[1]; if (h.x0 == null) { h.x0 = h.x; h.y0 = h.y; } } }
+
+  /* ---------- journal des attaques ---------- */
+  journal() { this.holds = []; this.h = null; this.cand = null; this.spots = []; this.log = []; this.cur = null; this.pend = null; this.zone = null; this.zt = 0; this.out = []; this.lastEnd = -9; this.shot = null; }
+  closeAll() { if (this.cur) this.finish(this.t); this.settle(true); this.h = null; this.cand = null; this.zone = null; }
+  attack(dt) { const t = this.t, L = this.live(); if (!this.H || this.mid == null) { if (this.cur && t-this.seen > 3) this.finish(this.seen); return; } this.seen = t; const b = this.ball;
+    if (!this.log.length || t-this.log[this.log.length-1].t >= .11) { const g = b && b.seen && !this.h ? this.toPitch(b.x, b.y+(b.h || 0)*.75) : null; this.log.push({ t, h: this.h ? this.h.id : 0, b: this.h && this.h.x != null ? [this.h.x, this.h.y] : g ? [g[0], g[1]] : null, L: L.filter(k => k.p && k.team >= 0).map(k => [k.id, k.team, +k.p[0].toFixed(2), +k.p[1].toFixed(2)]) }); while (this.log.length && t-this.log[0].t > (this.cur ? t-this.cur.t0+12 : 14)) this.log.shift(); }
+    // contrôle : dernière équipe à avoir vraiment tenu le ballon
+    const h = this.h, firm = h && h.team < 2 && h.t1-h.t0 >= .35 ? h.team : null; if (firm !== null && firm !== this.ctrl) { this.ctrl = firm; this.ct = h.t0; }
+    const z = this.mid > 22 ? this.left : this.mid < 18 ? 1-this.left : null; if (z !== this.zone) { this.zone = z; this.zt = t; } const att = z !== null && t-this.zt > .5 ? z : null;
+    this.detectShot(L);
+    const c = this.cur;
+    if (c) { const s = this.shot && this.shot.team === c.team && this.shot.t > c.t0 ? this.shot : null, opp = h && h.team === 1-c.team && h.t1-h.t0 > .7, gk = h && h.team === 2 && s && h.t1 > s.t, away = att === 1-c.team;
+      if (gk && t-s.t > .3) this.finish(s.t+.4, 'arret'); else if (this.lost(c, h, t, opp, away)) this.finish(s ? Math.min(c.loss, s.t+1) : c.loss); else if (away) this.finish(s ? s.t+1 : Math.min(t, this.lastHold(c.team, c.t0) || t)); else if (s && t-s.t > 2.4 && !(h && h.team === c.team && h.t0 > s.t)) this.finish(s.t+1); }
+    if (!this.cur && att !== null && t-this.lastEnd > .8 && this.ctrl !== 1-att && !(this.pend && this.pend.team === att && this.pend.tir && t-this.pend.t1 < 4 && !(h && h.team === att && h.t0 > this.pend.t1))) {
+      let t0 = this.zt; if (this.ctrl === att && this.ct > t-14) t0 = Math.min(t0, Math.max(this.ct, this.lastEnd)); this.cur = { team: att, t0, dir: att === this.left ? 1 : -1 }; this.shot = null; }
+    this.settle(); }
+  // une défenseuse au contact n'est pas une perte de balle : il faut que l'adversaire garde le ballon, se fasse une passe ou reparte
+  lost(c, h, t, opp, away) { const mine = h && h.team === c.team && h.t1-h.t0 >= .2; if (c.loss == null) { if (opp) { c.loss = h.t0; c.lid = h.id; } return false; } if (mine && h.t0 > c.loss) { c.loss = null; return false; }
+    return away || opp && h.id !== c.lid && h.t1-h.t0 > .9 || t-c.loss > 3.5; }
+  lastHold(team, from) { for (let i = this.holds.length-1; i >= 0; i--) { const h = this.holds[i]; if (h.t1 < from) return null; if (h.team === team) return h.t1; } return null; }
+  detectShot(L) { const c = this.cur, b = this.ball, t = this.t; if (!c || (this.shot && this.shot.t > c.t0 && t-this.shot.t < 1.5)) return; const gx = c.dir > 0 ? 40 : 0; let l = null; for (let i = this.holds.length-1; i >= 0 && !l; i--) if (this.holds[i].team === c.team) l = this.holds[i]; if (!l || t-l.t1 > 1.5 || l.t1 < c.t0 || l.x == null) return; const d = Math.hypot(l.x-gx, l.y-10); if (d > 15) return;
+    const opp = this.h && this.h.id !== l.id && this.h.team === 2 && Math.abs(this.h.x-gx) < 4.5; let hit = opp;
+    if (!hit && b && b.seen && (!this.h || this.h.id !== l.id)) { // ballon vu dans le cadre du but, agrandi
+      const p = V.ap(this.H, gx, 8.5), q = V.ap(this.H, gx, 11.5), y = (p[1]+q[1])/2, ph = this.height(y) || 40, top = ph*1.15, x0 = Math.min(p[0], q[0])-ph*.75, x1 = Math.max(p[0], q[0])+ph*.75; hit = b.x > x0 && b.x < x1 && b.y > Math.min(p[1], q[1])-top*1.35 && b.y < Math.max(p[1], q[1])+ph*.1 && Math.hypot(b.vx, b.vy)/ph*1.75 > 3.5 && !L.some(k => k.team === c.team && k.id !== l.id && Math.abs(k.x-b.x) < k.w*.6 && b.y < k.y && b.y > k.y-k.h*1.1 && Math.hypot(k.p ? k.p[0]-gx : 9, k.p ? k.p[1]-10 : 9) > 5); }
+    if (hit) this.shot = { t: l.t1, team: c.team, id: l.id, x: l.x, y: l.y }; }
+  finish(t1, res) { const c = this.cur; this.cur = null; this.zt = this.t; this.lastEnd = t1; if (!c) return null; this.settle(true); const a = this.build(c, t1); a.res = res || (a.tir ? 'rate' : 'perte'); a.sure = false; this.pend = a; this.pend.wait = this.t; return a; }
+  // attend quelques secondes l'engagement au centre, qui trahit un but
+  settle(now) { const a = this.pend; if (!a) return; const t = this.t, h = this.h; if (!a.sure && h && h.team === 1-a.team && h.t1 > a.t1+.6 && h.t1-h.t0 > .5 && Math.abs(h.x-20) < 2.2 && Math.abs(h.y-10) < 4 && Math.hypot(h.x-h.x0, h.y-h.y0)/(h.t1-h.t0) < 1.6) { if (a.res !== 'but') { a.res = 'but'; if (!a.tir) { const l = a.der; if (l) a.tir = { t: l.t, id: l.id, x: l.x, y: l.y, p: l.p }; } } now = true; }
+    if (!a.sure && a.res === 'rate' && h && h.team === 2 && h.t0 < a.t1+3) a.res = 'arret';
+    if (now || t-a.wait > 14 || a.sure) { this.pend = null; if (a.t1-a.t0 > 2.5 || a.pass.length || a.tir || a.sure) this.out.push(a); } }
+  // passes = changements de porteuse dans la même équipe ; deux morceaux de suivi au même endroit sont la même joueuse
+  passes(c, t1) { const S = []; const F = (x, y) => c.dir > 0 ? [x, y] : [40-x, 20-y]; for (const h of this.holds) { if (h.t1 < c.t0-.3 || h.t0 > t1 || h.x == null) continue; if (h.team !== c.team) { if (h.team === 1-c.team && h.t1-h.t0 > 1.6) S.push(null); continue; } const l = S[S.length-1];
+      if (l && (l.id === h.id || Math.hypot(l.x-h.x0, l.y-h.y0) < 1.3+Math.min(1, (h.t0-l.t1)*2) && !this.log.some(f => f.t >= h.t0 && f.t < h.t0+.6 && f.L.some(q => q[0] === l.id) && f.L.some(q => q[0] === h.id)))) { l.ids.push(h.id); l.id = h.id; l.t1 = h.t1; l.x = h.x; l.y = h.y; } else S.push({ id: h.id, ids: [h.id], t0: h.t0, t1: h.t1, x0: h.x0, y0: h.y0, x: h.x, y: h.y }); }
+    const P = []; for (let i = 1; i < S.length; i++) { const a = S[i-1], b = S[i]; if (!a || !b || b.t0-a.t1 > 4) continue; const [xa, ya] = F(a.x, a.y), [xb, yb] = F(b.x0, b.y0); P.push({ t: a.t1, t2: b.t0, a: a.id, b: b.ids[0], xa, ya, xb, yb, flou: b.t0-a.t1 > 1.6 }); } return { P, S: S.filter(Boolean) }; }
+  build(c, t1) { const F = (x, y) => c.dir > 0 ? [x, y] : [40-x, 20-y], { P, S } = this.passes(c, t1), f = this.log.filter(q => q.t >= c.t0-1 && q.t <= t1+2.5), votes = {};
+    for (const q of f) { if (q.t > t1) break; for (const [id, team, x, y] of q.L) if (team === c.team) { const [X, Y] = F(x, y); if (X < 25) continue; const v = votes[id] = votes[id] || [0,0,0,0,0,0,0]; v[poste(X, Y)]++; } }
+    // le poste au moment du geste compte double : les joueuses permutent
+    const role = (id, x, y) => { const v = (votes[id] || [0,0,0,0,0,0,0]).slice(), n = v.reduce((a, b) => a+b, 0) || 1; if (x > 25) v[poste(x, y)] += n*.7; else if (!votes[id]) return x < 9 ? 0 : poste(30, y); return v.indexOf(Math.max(...v)); };
+    const r = v => +v.toFixed(2), pass = P.map(p => ({ t: r(p.t), t2: r(p.t2), a: role(p.a, p.xa, p.ya), b: role(p.b, p.xb, p.yb), xa: r(p.xa), ya: r(p.ya), xb: r(p.xb), yb: r(p.yb), flou: p.flou })), s = this.shot && this.shot.team === c.team && this.shot.t >= c.t0 ? this.shot : null, l = S[S.length-1]; let tir = null, der = null;
+    if (s) { const [x, y] = F(s.x, s.y); tir = { t: r(s.t), x: r(x), y: r(y), p: role(s.id, x, y) }; } if (l) { const [x, y] = F(l.x, l.y); der = { t: r(l.t1), x: r(x), y: r(y), p: role(l.id, x, y) }; }
+    const fr = f.map(q => ({ t: r(q.t), b: q.b && F(...q.b).map(v => +v.toFixed(1)), L: q.L.map(([id, k, x, y]) => { const [X, Y] = F(x, y); return [id, k === c.team ? 0 : k === 2 ? 2 : 1, +X.toFixed(1), +Y.toFixed(1)]; }) }));
+    return { team: c.team, t0: r(Math.max(0, c.t0)), t1: r(t1), dir: c.dir, pass, tir, der, f: fr }; }
+  // sans mouvement mesurable, on garde le calage s'il colle encore aux lignes
+  near(work, boxes) { if (!this.H) return false; const { W, H } = work, M = V.lineMask(work.rgba, W, H, boxes, this.any), D = V.distance(M), r = V.refine(this.H, D, W, H, { R: W/40, iters: 8, anchor: .05 }); if (V.score(r.H, D, W, H, V.lineLength(M), W/160) < .25) return false; this.H = r.H; return true; }
+  track(P, mo, dt, col, W) {
+    const T = this.tracks, sc = col.W/W;
+    const D = P.map(q => ({ q, x: q[0]+q[2]/2, y: q[1]+q[3], h: q[3], w: q[2], s: q[4] })).filter(d => { if (d.h < 7 || d.h > W*.5) return false; if (!this.Hi) return true; const p = this.toPitch(d.x, d.y); d.p = p; return p[0] > -1 && p[0] < 41 && p[1] > -.6 && p[1] < 20.5; });
+    for (const d of D) d.k = kit(col.rgba, col.W, col.H, d.q.slice(0, 4), sc);
+    for (const k of T) { let x = k.x, y = k.y; if (mo) [x, y] = V.ap(mo, x, y); if (this.Hi && k.p && k.v) { const f = Math.exp(-k.miss*.25)*dt, a = V.ap(this.H, k.p[0], k.p[1]), b = V.ap(this.H, k.p[0]+k.v[0]*f, k.p[1]+k.v[1]*f); x += b[0]-a[0]; y += b[1]-a[1]; } k.x = x; k.y = y; k.used = false; }
+    const pass = (ds, gate) => { const C = []; for (const d of ds) if (!d.used) for (const k of T) if (!k.used) { const e = Math.hypot(d.x-k.x, (d.y-k.y)*1.3)/((d.h+k.h)/2); if (e < gate+Math.min(.6, k.miss*.08)) C.push([e + (d.k && k.col ? Math.min(.6, cd(d.k.c, k.col)/70) : .3), d, k]); }
+      C.sort((a, b) => a[0]-b[0]); for (const [, d, k] of C) if (!d.used && !k.used) { d.used = k.used = true; this.join(k, d, dt); } };
+    pass(D.filter(d => d.s >= .28), .85); pass(D.filter(d => d.s < .28), .7);
+    for (const k of T) if (!k.used) { k.miss++; k.lost += dt; if (this.Hi && k.p) { const p = this.toPitch(k.x, k.y); k.p = [p[0], p[1]]; } }
+    for (const d of D) if (!d.used && d.s >= .3 && !T.some(k => k.used && Math.hypot(d.x-k.x, d.y-k.y) < d.h*.35)) { const k = { id: this.next++, hits: 0, miss: 0, lost: 0, hist: [], team: -1, forced: null, speed: 0, sprint: 0, trail: [], dist: 0 }; T.push(k); this.join(k, d, dt); }
+    this.tracks = T.filter(k => k.lost < (k.hits > 5 ? 1.1 : .3));
+  }
+  join(k, d, dt) {
+    k.x = d.x; k.y = d.y; k.w = d.w; k.h = k.h ? k.h*.7+d.h*.3 : d.h; { const G = this.reg; if (G[0] > 3000) for (let i = 0; i < 5; i++) G[i] *= .9; G[0]++; G[1] += d.y; G[2] += d.h; G[3] += d.y*d.y; G[4] += d.y*d.h; } k.hits++; k.miss = 0; k.lost = 0; k.s = d.s;
+    if (d.k) { if (!k.col) { k.col = d.k.c; k.rgb = d.k.rgb; } else { const a = Math.max(.08, 1/k.hits); k.col = k.col.map((v, i) => v+(d.k.c[i]-v)*a); k.rgb = k.rgb.map((v, i) => v+(d.k.rgb[i]-v)*a); } if (this.samples.length < 900 && d.s > .3) this.samples.push(d.k); }
+    if (!this.Hi) return; const p = d.p; k.hist.push([this.t, p[0], p[1]]); while (k.hist.length && this.t-k.hist[0][0] > .9) k.hist.shift();
+    // position et vitesse par droite des moindres carrés sur 0,9 s
+    const h = k.hist, n = h.length, tm = h.reduce((s, q) => s+q[0], 0)/n, xm = h.reduce((s, q) => s+q[1], 0)/n, ym = h.reduce((s, q) => s+q[2], 0)/n; let tt = 0, tx = 0, ty = 0; for (const q of h) { tt += (q[0]-tm)**2; tx += (q[0]-tm)*(q[1]-xm); ty += (q[0]-tm)*(q[2]-ym); }
+    const span = this.t-h[0][0]; if (span < .35 || n < 4) { k.p = [xm, ym]; k.v = [0, 0]; k.speed = 0; return; }
+    k.v = [tx/tt, ty/tt]; const w = Math.min(1, span/.6); k.p = [xm+k.v[0]*(this.t-tm)*w, ym+k.v[1]*(this.t-tm)*w];
+    const v = Math.hypot(...k.v)*3.6; k.speed += (Math.min(v, 33)-k.speed)*.35;
+    k.trail.push([this.t, ...k.p]); while (k.trail.length && this.t-k.trail[0][0] > 2.2) k.trail.shift();
+    if (k.hits < 8 || span < .55 || k.team < 0 || k.team > 1 || k.speed > 31) return;
+    const S = this.S[k.team]; if (k.speed > 1.5) S.dist += k.speed/3.6*dt; if (k.hits > 12) S.top = Math.max(S.top, k.speed);
+    if (k.speed > 18) { k.sprint += dt; if (k.sprint > .5 && !k.counted) { S.sprints++; k.counted = true; } } else if (k.speed < 14) { k.sprint = 0; k.counted = false; }
+  }
+  fitTeams() {
+    if (this.samples.length >= this.nextFit) { this.nextFit = this.samples.length < 800 ? this.samples.length*1.6|0 : 1e9; const G = cluster(this.samples, this.rnd);
+      if (G.length > 1) { let [a, b] = G; if (this.teams && cd(this.teams[0].c, a.c)+cd(this.teams[1].c, b.c) > cd(this.teams[0].c, b.c)+cd(this.teams[1].c, a.c)) [a, b] = [b, a]; this.teams = [a, b].map(g => ({ ...g, name: colorName(g.rgb) })); } }
+    if (!this.teams) return; const [A, B] = this.teams, L = Math.min(32, Math.max(22, cd(A.c, B.c)*.75));
+    for (const k of this.tracks) { if (k.forced !== null) { k.team = k.forced; continue; } if (!k.col) continue; const a = cd(k.col, A.c), b = cd(k.col, B.c); k.team = Math.min(a, b) > L ? 2 : a < b ? 0 : 1; }
+  }
+  live() { return this.tracks.filter(k => k.hits > 2 && k.lost < .8); }
+  measure(dt, W, H) {
+    this.space = null; this.hulls = [null, null]; this.area = [null, null]; if (!this.H) return; const K = this.live().filter(k => k.p && k.team >= 0 && k.team < 2), G = new Int8Array(CW*CH).fill(-1), n = [0, 0], a = Math.min(.3, dt)*1;
+    this.view = []; for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) { const X = i+.5, Y = j+.5, [u, v, w] = V.ap(this.H, X, Y); if (w <= 0 || u < 0 || v < 0 || u > W || v > H) continue; let b = -1, m = 1e9; for (const k of K) { const e = (X-k.p[0]-k.v[0]*.5)**2+(Y-k.p[1]-k.v[1]*.5)**2; if (e < m) { m = e; b = k.team; } } G[j*CW+i] = b; if (b >= 0) n[b]++; }
+    this.space = G; const s = n[0]+n[1]; if (s) for (const i of [0, 1]) { const S = this.S[i]; S.space = S.spaceN ? S.space+(n[i]/s*100-S.space)*.15 : n[i]/s*100; S.spaceN = 1; }
+    for (const k of K) { const x = Math.min(CW-1, Math.max(0, k.p[0]|0)), y = Math.min(CH-1, Math.max(0, k.p[1]|0)); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (x+i >= 0 && x+i < CW && y+j >= 0 && y+j < CH) this.heat[k.team][(y+j)*CW+x+i] += a*Math.exp(-(i*i+j*j)/2.2); }
+    for (const i of [0, 1]) { const P = K.filter(k => k.team === i).map(k => k.p); if (P.length > 2) { this.hulls[i] = hull(P); this.area[i] = area(this.hulls[i]); } }
+  }
+};
+E.POSTES = POSTES; E.poste = poste; return E;
+})();
+if (typeof module !== 'undefined') module.exports = Engine;
+
+</script>
+<script>
+// Match de handball simulé, dont chaque passe et chaque résultat sont connus (Demo.truth). Sert de démo et de banc d'essai.
+const Demo = (() => {
+const V = Vision, r = V.rng(9), W = 1280, H = 720, KIT = ['#f2f2ee', '#c21f3a'], GK = ['#e9d12a', '#3fae7a'];
+const crowd = Array.from({ length: 1300 }, () => { const z = r(); return [-14+r()*68, -4-z*13, 1.6+z*8.5, ['#38434f','#59636d','#8b2f36','#c9ced2','#22303c','#a98f5a'][r()*6|0]]; });
+// postes en attaque (vers la droite) puis en défense ; 0 = gardienne
+const ATT = [[2,10],[36.5,1.6],[29.5,4.6],[28,10],[29.5,15.4],[36.5,18.4],[33.2,10.6]], DEF = [[39.2,10],[36.6,4.4],[34.2,6],[33.2,9],[33.2,11.4],[34.2,14],[36.6,15.8]], NAME = ['GB','ALG','ARG','DC','ARD','ALD','PIV'];
+const P = []; for (const t of [0, 1]) for (let i = 0; i < 7; i++) P.push({ t, i, x: 20+(t ? 5 : -5)+r()*3, y: 2+i*2.6, vx: 0, vy: 0, ph: r()*6, col: i ? KIT[t] : GK[t] });
+const truth = []; let time = 0, att = 0, phase = 'run', until = 3.5, hold = P[3], fly = null, left = 0, cur = null, pan = 0, z = 1.3; const ball = { x: 20, y: 10, z: 1.3 };
+const pl = (t, i) => P[t*7+i], side = t => t === 0 ? 1 : -1, tr = (t, [x, y]) => side(t) > 0 ? [x, y] : [40-x, 20-y]; // l'équipe 0 attaque vers la droite
+function start(t) { att = t; cur = { team: t, t0: time, passes: [], res: null }; phase = 'run'; until = time+4+r()*1.5; left = 3+(r()*9|0); }
+function throwTo(x, y, zz, v, then, who) { const d = Math.hypot(x-ball.x, y-ball.y); fly = { x0: ball.x, y0: ball.y, z0: ball.z, x, y, z: zz, t0: time, t1: time+Math.max(.22, d/v), then, who }; hold = null; }
+function pass() { const i = hold.i, near = { 0: [3,2,4], 1: [2,2,3], 2: [3,1,3,6], 3: [2,4,2,4,6], 4: [3,5,3,6], 5: [4,4,3], 6: [3,2,4] }[i], j = near[r()*near.length|0], a = hold, b = pl(att, j); throwTo(b.x, b.y, 1.4, 13+r()*5, 'rec', b); cur.passes.push([time, NAME[a.i], NAME[j], a.i, j]); }
+function finish(res) { cur.t1 = time; cur.res = res; truth.push(cur); cur = null; }
+start(0); hold = pl(0, 3);
+function tick(dt) { time += dt; const s = side(att), gx = s > 0 ? 40 : 0;
+  if (fly) { const f = fly, k = Math.min(1, (time-f.t0)/(f.t1-f.t0)); if (f.who) { f.x = f.who.x+(s*.3); f.y = f.who.y; } ball.x = f.x0+(f.x-f.x0)*k; ball.y = f.y0+(f.y-f.y0)*k; ball.z = f.z0+(f.z-f.z0)*k+Math.sin(k*Math.PI)*.35;
+    if (k >= 1) { fly = null; const o = 1-att; if (f.then === 'rec') { hold = f.who; until = time+(phase === 'run' ? .7 : .55+r()*1.1); }
+      else if (f.then === 'but') { finish('but'); phase = 'eng'; until = time+3.5+r()*2; }
+      else if (f.then === 'arret') { hold = pl(o, 0); finish('arret'); phase = 'gb'; until = time+1.6; }
+      else if (f.then === 'rate') { finish('rate'); phase = 'gbr'; until = time+2.2; }
+      else if (f.then === 'inter') { hold = f.who; finish('perte'); start(o); } } }
+  else if (time > until) { const o = 1-att;
+    if (phase === 'eng') { hold = pl(o, 3); hold.x = 20; hold.y = 10; phase = 'eng2'; until = time+1.4; } else if (phase === 'eng2') { start(o); until = time+.6; }
+    else if (phase === 'gbr') { hold = pl(o, 0); phase = 'gb'; until = time+1; } else if (phase === 'gb') { start(o); until = time+.3; cur.gb = true; }
+    else if (hold && phase === 'run') { if ((hold.x-20)*s > 4) phase = 'set'; const b = pl(att, hold.i === 3 ? (r() < .5 ? 2 : 4) : 3); cur.passes.push([time, NAME[hold.i], NAME[b.i], hold.i, b.i]); throwTo(b.x, b.y, 1.4, 14, 'rec', b); }
+    else if (hold && phase === 'set') { if (left-- > 0) pass(); else { const q = r(); if (q < .22) { const d = P.filter(p => p.t !== att && p.i).sort((a, b) => Math.hypot(a.x-hold.x, a.y-hold.y)-Math.hypot(b.x-hold.x, b.y-hold.y))[0]; throwTo(d.x, d.y, 1.3, 12, 'inter', d); } else { const k = q < .62 ? 'but' : q < .84 ? 'arret' : 'rate'; cur.tir = [time, NAME[hold.i]]; throwTo(gx+s*.7, k === 'rate' ? 10+(r() < .5 ? -2.3 : 2.3) : 8.9+r()*2.2, k === 'rate' ? 1.8 : .4+r()*1.3, 23, k); } } } }
+  if (hold) { ball.x = hold.x+side(hold.t)*.32; ball.y = hold.y+.1; ball.z = 1.15+.25*Math.sin(time*5); }
+  const reset = phase === 'eng' || phase === 'eng2', def = reset ? att : 1-att;
+  for (const p of P) { const d = p.t === def && !(phase === 'gb' || phase === 'gbr'), A = p.t, w = reset ? (p.t === att ? tr(1-A, DEF[p.i]).slice() : null) : null; let g;
+    if (reset) g = p.t === att ? tr(1-A, DEF[p.i]) : p.i ? (p.i === 3 ? [20, 10] : [20-side(p.t)*(1.5+p.i%3), p.y*.6+4*(p.i%2)+2]) : tr(A, ATT[0]);
+    else if (phase === 'gb' || phase === 'gbr') g = p.i ? (p.t === att ? tr(1-A, DEF[p.i]) : [20+side(p.t)*(2+p.i), ATT[p.i][1]]) : tr(A, ATT[0]);
+    else g = d ? tr(1-A, DEF[p.i]) : tr(A, ATT[p.i]);
+    g = [...g]; if (d && p.i) g[1] += (ball.y-10)*.22; if (p.i) { g[0] += Math.sin(time*.9+p.ph)*1; g[1] += Math.cos(time*.7+p.ph)*.9; }
+    const dx = g[0]-p.x, dy = g[1]-p.y, q = Math.hypot(dx, dy) || 1, v = Math.min(5.8, q*1.6), k = Math.min(1, dt*4); p.vx += (dx/q*v-p.vx)*k; p.vy += (dy/q*v-p.vy)*k; p.x += p.vx*dt; p.y = Math.max(.6, Math.min(19.4, p.y+p.vy*dt)); }
+  const c = P.reduce((q, p) => q+(p.i ? p.x : 0), 0)/12; pan += ((c-20)*.036-pan)*Math.min(1, dt*1.3); }
+const cam = () => [20, 9, 7, pan, .335, .86, 0];
+function draw(c) { const C = cam(), M = V.camH(C, W, H), [cx, d, cz, pn, tl, f] = C, F = f*W, sp = Math.sin(pn), cp = Math.cos(pn), st = Math.sin(tl), ct = Math.cos(tl);
+  const pr = (x, y, z) => { const a = x-cx, b = y-20-d, e = z-cz, w = a*sp*ct-b*cp*ct-e*st; return [W/2+F*(a*cp+b*sp)/w, H/2+F*(-a*sp*st+b*cp*st-e*ct)/w, w]; };
+  const near = Q => { const o = []; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i+1)%Q.length]; for (let k = 0; k < 12; k++) o.push([a[0]+(b[0]-a[0])*k/12, a[1]+(b[1]-a[1])*k/12, a[2]+(b[2]-a[2])*k/12]); } return o; };
+  const poly = (Q, fill) => { c.beginPath(); for (const q of near(Q)) { const p = pr(...q); if (p[2] > .6) c.lineTo(p[0], p[1]); } c.closePath(); c.fillStyle = fill; c.fill(); };
+  c.fillStyle = '#1c222b'; c.fillRect(0, 0, W, H); for (const [x, y, z, col] of crowd) { const p = pr(x, y, z), s = F/p[2]*.42; if (p[2] < 1) continue; c.fillStyle = col; c.fillRect(p[0], p[1], s, s*1.25); }
+  poly([[-12,-3,0],[52,-3,0],[52,24,0],[-12,24,0]], '#a9b0b3'); poly([[0,0,0],[40,0,0],[40,20,0],[0,20,0]], '#2f74ad');
+  for (const s of [0, 1]) { const Q = []; for (const [x, y] of V.LINES[7+s]) Q.push([x, y, 0]); c.beginPath(); for (const q of [[s*40, 2.5, 0], ...Q, [s*40, 17.5, 0]]) { const p = pr(...q); c.lineTo(p[0], p[1]); } c.fillStyle = '#e0953f'; c.fill(); }
+  for (let i = 0; i < 16; i++) { const x = -12+i*4; poly([[x,-2.6,0],[x+3.9,-2.6,0],[x+3.9,-2.6,.95],[x,-2.6,.95]], ['#e8e4d8','#1d4f8c','#e0b21f','#1f2a33'][i%4]); const p = pr(x+.4, -2.6, .25); c.fillStyle = i%4 === 0 || i%4 === 2 ? '#222' : '#fff'; c.font = `700 ${F/p[2]*.62}px sans-serif`; c.fillText(['PHARE','ATLAS','MARÉE','ORION'][i%4], p[0], p[1]); }
+  c.strokeStyle = '#f5f7f5'; V.LINES.forEach((L, n) => { for (let i = 1; i < L.length; i++) { if (n > 8 && i%3 === 0) continue; const a = pr(...L[i-1], 0), b = pr(...L[i], 0); if (a[2] < 1 || b[2] < 1) continue; c.lineWidth = Math.max(1.4, F/b[2]*.05); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } });
+  for (const x of [0, 40]) { c.beginPath(); [[x,8.5,0],[x,8.5,2],[x,11.5,2],[x,11.5,0]].forEach(q => { const p = pr(...q); c.lineTo(p[0], p[1]); }); c.strokeStyle = '#fff'; c.lineWidth = 6; c.stroke(); c.strokeStyle = '#c92a2a'; c.setLineDash([12, 12]); c.stroke(); c.setLineDash([]); }
+  const B = []; for (const p of [...P].sort((a, b) => a.y-b.y)) { const q = pr(p.x, p.y, 0), s = F/q[2], h = s*1.76; if (q[2] < 1 || q[0] < -20 || q[0] > W+20) continue; const X = q[0], Y = q[1], sw = Math.sin(time*10+p.ph)*Math.min(1, Math.hypot(p.vx, p.vy)/3)*s*.3;
+    c.fillStyle = '#0003'; c.beginPath(); c.ellipse(X, Y, s*.42, s*.15, 0, 0, 7); c.fill(); c.lineCap = 'round'; c.lineWidth = s*.16; c.strokeStyle = '#c99872'; c.beginPath(); c.moveTo(X, Y-s*.82); c.lineTo(X+sw, Y-s*.06); c.moveTo(X, Y-s*.82); c.lineTo(X-sw, Y-s*.06); c.stroke();
+    c.fillStyle = p.t ? '#20242c' : '#1d3f8c'; c.fillRect(X-s*.22, Y-s*.95, s*.44, s*.3); c.fillStyle = p.col; c.beginPath(); c.roundRect(X-s*.25, Y-s*1.48, s*.5, s*.58, s*.1); c.fill(); c.fillStyle = '#7a5138'; c.beginPath(); c.arc(X, Y-s*1.62, s*.14, 0, 7); c.fill(); c.lineCap = 'butt'; B.push([X-s*.32, Y-h, s*.64, h, .8]); }
+  const q = pr(ball.x, ball.y, ball.z), s = Math.max(2.5, F/q[2]*.1); c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(q[0], q[1], s, 0, 7); c.fill(); c.strokeStyle = '#6b4a00'; c.lineWidth = 1; c.stroke();
+  // détections imitées : bruit, et ballon manqué une image sur trois
+  return { P: B.map(b => b.map((v, i) => i < 4 ? v+(r()-.5)*1.2 : v)), B: r() < .67 ? [[q[0]-s, q[1]-s, 2*s, 2*s, .5]] : [], H: M }; }
+return { tick, draw, W, H, P, ball, truth, get time() { return time; } };
+})();
+
+</script>
+<script>window.MODELES = {}; // modèles .onnx à côté de cette page</script>
+<script>
+{ const $ = i => document.getElementById(i), V = Vision, WW = 960, CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';
+const PAL = ['#2cc6f4', '#ff4f7b', '#ffc928'], eng = new Engine(), view = $('view'), vx = view.getContext('2d'), map = $('map'), mx = map.getContext('2d'), video = $('video');
+let mine = null; const tint = t => PAL[t === 2 || mine === null ? t : t === mine ? 0 : 1]; // mon équipe est toujours en bleu clair
+const mk = () => { const c = document.createElement('canvas'); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+const [cap, cx] = mk(), [wk, wx] = mk(); // image capturée (1280 px max) et image de travail (960 px)
+let mode = 'demo', run = true, demo = null, sess = null, sessName = '', gpu = '', ms = 0, fps = 0, busy = false, WH = 540, picks = null, saveH = null, sel = null, dur = 0, stepMode = false, lastT = -1, gen = 0, autoAt = 0, cnt = 0, autoGap = 1500;
+
+/* ---------- calques ---------- */
+const LAY = [['space','Espace'],['heat','Chaleur'],['shape','Forme'],['trail','Traînées'],['speed','Vitesse'],['lines','Lignes']], on = { space: 0, heat: 0, shape: 0, trail: 1, speed: 1, lines: 0 };
+try { Object.assign(on, JSON.parse(localStorage.getItem('calques-hand') || '{}')); } catch {}
+$('layers').innerHTML = LAY.map(([k, n]) => `<button class="tog" data-k="${k}" aria-pressed="${!!on[k]}">${n}</button>`).join('');
+$('layers').onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k; on[k] = on[k] ? 0 : 1; if (k === 'heat' && on.heat) on.space = 0; if (k === 'space' && on.space) on.heat = 0;
+  for (const q of $('layers').children) q.setAttribute('aria-pressed', !!on[q.dataset.k]); try { localStorage.setItem('calques-hand', JSON.stringify(on)); } catch {} render(); };
+
+const say = t => { $('msg').hidden = !t; $('msg').textContent = t || ''; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+/* ---------- modèle ---------- */
+async function bytes(urls, label) { let err; for (const u of urls) try { const r = await fetch(u); if (!r.ok) throw Error(r.status); const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; say(`${label} : ${(n/1e6).toFixed(0)} Mo reçus`); }
+  const o = new Uint8Array(n); let p = 0; for (const q of parts) { o.set(q, p); p += q.length; } return o; } catch (e) { err = e; } throw err; }
+let ort = null;
+async function loadModel(name) {
+  if (sess && sessName === name) return; const embedded = window.MODELES && window.MODELES[name];
+  if (!ort) { say('Chargement du moteur…'); try { ort = await import(CDN+'ort.webgpu.bundle.min.mjs'); } catch { ort = await import(new URL('ort.webgpu.bundle.min.mjs', document.baseURI).href); }
+    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1; ort.env.logLevel = 'error';
+    ort.env.wasm.wasmBinary = await bytes(window.MODELES ? [CDN+'ort-wasm-simd-threaded.asyncify.wasm'] : ['ort-asyncify.wasm', CDN+'ort-wasm-simd-threaded.asyncify.wasm'], 'Moteur (1/2)'); }
+  const data = embedded ? Uint8Array.from(atob(document.getElementById(embedded).textContent.trim()), c => c.charCodeAt(0)) : await bytes([`yolo26${name}-foot.onnx`], 'Modèle (2/2)');
+  let ad = null; try { ad = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); } catch {}
+  say('Préparation du modèle…'); await tick(); const make = ep => ort.InferenceSession.create(data, { executionProviders: ep, graphOptimizationLevel: 'all' });
+  if (sess) { try { await sess.release(); } catch {} sess = null; }
+  if (ad) try { sess = await make(['webgpu']); gpu = 'WebGPU'; } catch (e) { console.warn(e); }
+  if (!sess) { sess = await make(['wasm']); gpu = 'processeur, sans WebGPU'; } sessName = name; say(''); }
+function nms(d, n, ch, th, k) { const c = []; for (let i = 0; i < n; i++) { const s = d[ch*n+i]; if (s > th) { const w = d[2*n+i], h = d[3*n+i]; c.push([d[i]-w/2, d[n+i]-h/2, w, h, s]); } } c.sort((a, b) => b[4]-a[4]); const o = [];
+  for (const q of c) { if (o.length > 80) break; if (o.every(p => { const x = Math.min(p[0]+p[2], q[0]+q[2])-Math.max(p[0], q[0]), y = Math.min(p[1]+p[3], q[1]+q[3])-Math.max(p[1], q[1]); return x <= 0 || y <= 0 || x*y/(p[2]*p[3]+q[2]*q[3]-x*y) < .6; })) o.push(q); } return o.map(q => q.map((v, i) => i < 4 ? v*k : v)); }
+async function detect(img) { const { width: w, height: h, data: p } = img, H = Math.ceil(h/32)*32, W = Math.ceil(w/32)*32, N = W*H, a = new Float32Array(N*3).fill(.447);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0, o = y*W; x < w; x++, i += 4, o++) { a[o] = p[i]/255; a[N+o] = p[i+1]/255; a[2*N+o] = p[i+2]/255; }
+  const t = new ort.Tensor('float32', a, [1, 3, H, W]), r = await sess.run({ [sess.inputNames[0]]: t }), out = r[sess.outputNames[0]], d = out.data, n = out.dims[2], k = WW/w; const res = { P: nms(d, n, 4, .1, k), B: nms(d, n, 5, .05, k) }; out.dispose && out.dispose(); t.dispose && t.dispose(); return res; }
+
+// ballon introuvable : second regard, agrandi, autour de sa dernière place ou du cœur du jeu
+const [zc, zx] = mk(); zc.width = 640; zc.height = 384;
+async function zoomBall(P) { let x, y; if (eng.ball) { x = eng.ball.x; y = eng.ball.y; } else { const Q = P.filter(p => p[4] > .3); if (Q.length < 4) return []; const m = a => a.sort((p, q) => p-q)[a.length>>1]; x = m(Q.map(p => p[0]+p[2]/2)); y = m(Q.map(p => p[1]+p[3]*.3)); }
+  const w = WW/3, h = w*.6, X = Math.max(0, Math.min(WW-w, x-w/2)), Y = Math.max(0, Math.min(WH-h, y-h/2)), k = video.videoWidth/WW; zx.drawImage(video, X*k, Y*k, w*k, h*k, 0, 0, 640, 384); const { B } = await detect(zx.getImageData(0, 0, 640, 384)), z = w/WW; return B.map(b => [X+b[0]*z, Y+b[1]*z, b[2]*z, b[3]*z, b[4]*.9]); }
+
+/* ---------- boucle ---------- */
+function sizes(w, h) { const k = Math.min(1, 1280/w, 1280/h), cw = Math.round(w*k), ch = Math.round(h*k); if (cap.width !== cw || cap.height !== ch) { cap.width = cw; cap.height = ch; WH = Math.round(WW*ch/cw/2)*2; wk.width = WW; wk.height = WH; view.width = cw; view.height = ch; } }
+async function calibrate(work, P) { autoAt = performance.now(); const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2)); if (M.grass < .1) return false; const g = gen;
+  if (mode === 'video') { video.pause(); say('Repérage du terrain…'); } await tick(); let c = await V.autoCalibrate(M, { pause: tick }), any = false; if (g !== gen) return false;
+  if (!(c && c.score > .42)) { const M2 = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2), true); c = await V.autoCalibrate(M2, { pause: tick }); any = true; } say(''); if (g !== gen) return false; if (c && c.score > .42) { eng.any = any; eng.setH(c.H, c.score); return true; } return false; }
+async function analyse(t, src) { const t0 = performance.now(); let P, B, h0 = null;
+  if (src === 'demo') { sizes(Demo.W, Demo.H); const d = Demo.draw(cx), k = WW/Demo.W; P = d.P.map(q => q.map((v, i) => i < 4 ? v*k : v)); B = d.B.map(q => q.map((v, i) => i < 4 ? v*k : v)); h0 = V.mul([k,0,0, 0,k,0, 0,0,1], d.H); }
+  else cx.drawImage(video, 0, 0, cap.width, cap.height);
+  wx.drawImage(cap, 0, 0, WW, WH); const im = cx.getImageData(0, 0, cap.width, cap.height), work = { rgba: wx.getImageData(0, 0, WW, WH).data, W: WW, H: WH };
+  if (src !== 'demo') { ({ P, B } = await detect(im)); if (!B.some(b => b[4] > .3)) B.push(...await zoomBall(P)); } if (src !== mode) return;
+  const r = eng.step({ work, col: { rgba: im.data, W: cap.width, H: cap.height }, P, B, t }); cnt++; ms += (performance.now()-t0-ms)*(cnt > 5 ? .15 : cnt < 3 ? 1 : .5);
+  if (!r.need && !h0 && eng.doubt()) { video.pause(); eng.heal(await V.autoCalibrate(eng.M, { pause: tick })); }
+  if (r.need && !picks) { if (h0) { eng.setH(h0, .8); } else if (performance.now()-autoAt > autoGap || r.cut) { const ok = await calibrate(work, P); autoGap = ok ? 1500 : Math.min(8000, autoGap*1.6); if (!ok && mode === 'video') say('Terrain non reconnu. Mets la vidéo sur une image où la zone des 6 m est bien visible, puis « Caler à la main » : quatre points suffisent.'); else say(''); } }
+  analyse.last = { work, P }; if (analyse.pt) { const e = performance.now()-analyse.pt; fps += (1000/e-fps)*(fps ? .15 : 1); } analyse.pt = performance.now(); collect(); render(); stats(); }
+let demoT = 0;
+async function loop() { for (;;) { await new Promise(r => document.hidden ? setTimeout(r, 300) : requestAnimationFrame(r)); if (!run || picks || busy || clip) { analyse.pt = 0; continue; }
+  try { if (mode === 'demo') { const n = performance.now(); if (n-demoT < 75) continue; const dt = Math.min(.14, demoT ? (n-demoT)/1000 : .08); demoT = n; Demo.tick(dt); loop.t = (loop.t || 0)+dt; await analyse(loop.t, 'demo'); }
+    else if (sess && video.readyState >= 2) { // ralentit la vidéo si l'appareil ne suit pas : au moins 10 images analysées par seconde de match
+      const need = ms ? Math.min(1, 1000/(10*ms)) : 1; stepMode = cnt < 2 ? true : stepMode ? need < .45 : need < .33;
+      if (stepMode) { if (!video.paused) video.pause(); if (lastT >= 0) { if (video.currentTime >= dur-.12) { fin(); continue; } await seek(video.currentTime+.1); } }
+      else { if (video.ended) { fin(); continue; } if (video.paused) await video.play().catch(() => { stepMode = true; }); video.playbackRate = Math.max(.25, Math.round(need*20)/20); if (video.currentTime === lastT) continue; }
+      if (!run || mode !== 'video') continue; lastT = video.currentTime; await analyse(lastT, 'video'); if (dur) $('seek').value = lastT/dur*1000; }
+  } catch (e) { console.error(e); if (mode === 'video') { say('L’analyse s’est arrêtée : '+(e.message || e)); stop(); } } } }
+const seek = t => new Promise(r => { const f = () => { clearTimeout(k); video.removeEventListener('seeked', f); r(); }, k = setTimeout(f, 1500); video.addEventListener('seeked', f); video.currentTime = Math.min(t, dur || t); });
+function fin() { eng.closeAll(); collect(); stats(); stop(); say('Fin de la vidéo : le journal des attaques est complet.'); }
+function stop() { run = false; video.pause(); $('play').textContent = 'Lecture'; }
+$('play').onclick = async () => { if (run) return stop(); if (rev) await closeRev(); if (mode === 'video' && video.currentTime >= dur-.15) { eng.cut(); await seek(0); lastT = -1; } say(''); run = true; $('play').textContent = 'Pause'; };
+$('seek').oninput = async e => { if (mode !== 'video' || clip) return; const v = e.target.value/1000*dur; await seek(v); lastT = -1; if (!run && !busy) { busy = true; try { await analyse(video.currentTime, 'video'); lastT = video.currentTime; } catch (x) { console.error(x); } busy = false; } };
+async function open(f) { if (!f) return; gen++; mode = 'video'; busy = true; stop(); if (rev) await closeRev(); eng.reset(); endPick(); atts = []; mine = null; key = f.name+'|'+f.size; ms = fps = 0; lastT = -1; stepMode = true; cnt = 0; stats(); if (open.u) URL.revokeObjectURL(open.u); video.src = open.u = URL.createObjectURL(f); video.load();
+  // démarre la lecture dans le geste de l'utilisateur, exigé par iOS
+  video.play().then(() => video.pause()).catch(() => {});
+  try { await new Promise((r, j) => { if (video.readyState >= 2) r(); video.onloadeddata = r; video.onerror = () => j(Error('ce format de vidéo ne se lit pas dans ce navigateur (essaie un MP4 H.264)')); });
+    dur = video.duration; sizes(video.videoWidth, video.videoHeight); vx.drawImage(video, 0, 0, view.width, view.height); const old = await dbGet(key); if (old) { atts = old.atts || []; mine = old.mine ?? null; noms = old.noms || noms; eng.teams = old.teams || null; eng.side = old.side || 0; showNoms(); } who(); refresh(); await loadModel($('model').value); await seek(old && old.pos < dur-1 ? old.pos : 0); $('seek').disabled = false; $('seek').hidden = false; $('fl').textContent = 'Autre vidéo'; run = true; $('play').textContent = 'Pause'; autoAt = 0; }
+  catch (e) { console.error(e); say('Impossible de lancer l’analyse : '+(e.message || e)); } busy = false; }
+$('file').onchange = e => open(e.target.files[0]);
+$('model').onchange = async () => { if (mode !== 'video') return; busy = true; const r = run; run = false; await new Promise(q => setTimeout(q, 400)); try { await loadModel($('model').value); ms = 0; } catch (e) { say('Modèle indisponible : '+e.message); } run = r; busy = false; };
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('video')) open(f); });
+
+/* ---------- dessin sur la vidéo ---------- */
+function render() { const k = view.width/WW, L = eng.live(), H = eng.H, c = vx; c.drawImage(cap, 0, 0, view.width, view.height); c.save(); c.scale(k, k); const pj = (x, y) => V.ap(H, x, y);
+  const path = (P, close) => { c.beginPath(); let pen = false; for (const p of P) { const q = pj(p[0], p[1]); if (q[2] <= 0) { pen = false; continue; } pen ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); pen = true; } if (close) c.closePath(); };
+  if (H) {
+    if (on.lines || picks) { c.strokeStyle = '#fff200'; c.lineWidth = 1.2; for (const l of V.LINES) { path(l); c.stroke(); } }
+    if (on.shape) for (const i of [0, 1]) if (eng.hulls && eng.hulls[i]) { path(eng.hulls[i], true); c.fillStyle = tint(i)+'18'; c.fill(); c.strokeStyle = tint(i)+'b0'; c.lineWidth = 1.6; c.stroke(); }
+    if (on.trail) for (const t of L) if (t.team >= 0 && t.trail.length > 2) for (let i = 1; i < t.trail.length; i++) { const a = pj(t.trail[i-1][1], t.trail[i-1][2]), b = pj(t.trail[i][1], t.trail[i][2]); if (a[2] <= 0 || b[2] <= 0) continue; c.globalAlpha = i/t.trail.length*.7; c.strokeStyle = tint(t.team); c.lineWidth = 2.4; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } c.globalAlpha = 1;
+  }
+  for (const t of L) { const r = Math.max(6, t.w*.62), col = t.team < 0 ? '#e8efe9' : tint(t.team); c.beginPath(); c.ellipse(t.x, t.y, r, r*.36, 0, 0, 7); c.globalAlpha = t.miss ? .45 : 1; c.fillStyle = col+'59'; c.fill(); c.strokeStyle = col; c.lineWidth = 2; c.stroke(); c.globalAlpha = 1;
+    const tag = on.speed && H && t.team >= 0 && t.speed > 14 && t.hits > 8 ? Math.round(t.speed)+' km/h' : ''; if (tag) { c.font = '600 11px Barlow, sans-serif'; const w = c.measureText(tag).width+10, y = t.y-t.h-17; c.fillStyle = '#081420e0'; c.beginPath(); c.roundRect(t.x-w/2, y, w, 15, 4); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.fillText(tag, t.x, y+11); } }
+  if (eng.h) { const t = L.find(k => k.id === eng.h.id); if (t) { const y = t.y-t.h-6; c.fillStyle = '#ffc928'; c.strokeStyle = '#081420'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(t.x, y); c.lineTo(t.x-7, y-11); c.lineTo(t.x+7, y-11); c.closePath(); c.fill(); c.stroke(); } }
+  if (eng.ball && eng.ball.seen) { c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.arc(eng.ball.x, eng.ball.y, Math.max(6, eng.ball.r+4), 0, 7); c.stroke(); }
+  if (picks) picks.forEach((p, i) => { c.strokeStyle = '#ffc928'; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 7, 0, 7); c.moveTo(p.x-12, p.y); c.lineTo(p.x+12, p.y); c.moveTo(p.x, p.y-12); c.lineTo(p.x, p.y+12); c.stroke(); });
+  c.restore(); if (loupe) { const R = view.width*.13, z = 3.2, X = loupe.x*k, Y = loupe.y*k, ox = X > view.width/2 ? R+10 : view.width-R-10; c.save(); c.beginPath(); c.arc(ox, R+10, R, 0, 7); c.clip(); c.drawImage(cap, X-R/z, Y-R/z, 2*R/z, 2*R/z, ox-R, 10, 2*R, 2*R); c.strokeStyle = '#ffc928'; c.lineWidth = 2; c.beginPath(); c.moveTo(ox-R, R+10); c.lineTo(ox+R, R+10); c.moveTo(ox, 10); c.lineTo(ox, 2*R+10); c.stroke(); c.restore(); }
+  drawMap(L); }
+
+/* ---------- terrain vu de dessus ---------- */
+const MK = [[0,0],[0,20],[40,0],[40,20],[20,0],[20,20],[0,2.5],[0,17.5],[40,2.5],[40,17.5],[0,8.5],[0,11.5],[40,8.5],[40,11.5],[6,8.5],[6,11.5],[34,8.5],[34,11.5],[9,8.5],[9,11.5],[31,8.5],[31,11.5],[7,10],[33,10]];
+function court(c, w, h, x0, wide) { const s = w/wide; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#1a5078'; c.fillRect(0, 0, w, h); c.setTransform(s, 0, 0, s, (1-x0)*s, s); c.fillStyle = '#1f5f92'; c.fillRect(0, 0, 40, 20); c.fillStyle = '#c98235'; for (const i of [7, 8]) { c.beginPath(); for (const p of V.LINES[i]) c.lineTo(p[0], p[1]); const x = i === 7 ? 0 : 40; c.lineTo(x, 17.5); c.lineTo(x, 2.5); c.fill(); }
+  c.strokeStyle = '#fff'; c.lineWidth = .09; V.LINES.forEach((l, i) => { c.setLineDash(i > 8 ? [.5, .4] : []); c.beginPath(); for (const p of l) c.lineTo(p[0], p[1]); c.stroke(); }); c.setLineDash([]); c.fillStyle = '#fff'; c.fillRect(-.45, 8.5, .45, 3); c.fillRect(40, 8.5, .45, 3); return s; }
+const fit = (cv, ratio) => { const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(200, Math.round(cv.clientWidth*dpr)), h = Math.round(w/ratio); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } return [cv.getContext('2d'), w, h]; };
+function drawMap(L) { const [c, w, h] = fit(map, 42/22); court(c, w, h, 0, 42);
+  if (eng.H && on.space && eng.space && !picks) for (let j = 0; j < 20; j++) for (let i = 0; i < 40; i++) { const t = eng.space[j*40+i]; if (t >= 0) { c.fillStyle = tint(t)+'70'; c.fillRect(i, j, 1.02, 1.02); } }
+  if (on.heat && !picks) for (const t of [0, 1]) { const m = Math.max(.5, ...eng.heat[t]); c.fillStyle = tint(t); for (let j = 0; j < 20; j++) for (let i = 0; i < 40; i++) { const v = eng.heat[t][j*40+i]/m; if (v > .03) { c.globalAlpha = Math.min(.85, Math.sqrt(v)*.8); c.fillRect(i, j, 1.02, 1.02); } } c.globalAlpha = 1; }
+  if (picks) { for (let i = 0; i < MK.length; i++) { const u = picks.some(p => p.m === i); c.beginPath(); c.arc(MK[i][0], MK[i][1], i === sel ? .85 : .5, 0, 7); c.fillStyle = u ? '#7f95a8' : i === sel ? '#ffc928' : '#fff'; c.fill(); c.strokeStyle = '#081420'; c.lineWidth = .12; c.stroke(); } return; }
+  if (!eng.H) return; if (on.shape) for (const i of [0, 1]) if (eng.hulls && eng.hulls[i]) { c.beginPath(); for (const p of eng.hulls[i]) c.lineTo(p[0], p[1]); c.closePath(); c.strokeStyle = tint(i); c.lineWidth = .14; c.stroke(); }
+  if (on.trail) for (const t of L) if (t.team >= 0) { c.strokeStyle = tint(t.team)+'a0'; c.lineWidth = .16; c.beginPath(); for (const p of t.trail) c.lineTo(p[1], p[2]); c.stroke(); }
+  for (const t of L) if (t.p) { c.beginPath(); c.arc(t.p[0], t.p[1], .55, 0, 7); c.fillStyle = t.team < 0 ? '#e8eef3' : tint(t.team); c.fill(); c.strokeStyle = eng.h && eng.h.id === t.id ? '#fff' : '#081420'; c.lineWidth = eng.h && eng.h.id === t.id ? .25 : .12; c.stroke(); } }
+
+/* ---------- comparatif ---------- */
+const ST = [['Distance cumulée', 'km', i => eng.S[i].dist/1000, 2], ['Vitesse max', 'km/h', i => eng.S[i].top, 1], ['Courses à plus de 18 km/h', '', i => eng.S[i].sprints, 0], ['Contrôle de l’espace', '%', i => eng.S[i].spaceN ? eng.S[i].space : null, 0]];
+$('stats').innerHTML = ST.map(([n]) => `<div class="vs"><b></b><span>${n}</span><b></b><i style="--p:50"></i></div>`).join('');
+const fr = d => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }), FM = [fr(0), fr(1), fr(2)];
+function stats() { [...$('stats').children].forEach((el, j) => { const [, u, f, d] = ST[j], m = mine === 1 ? 1 : 0, v = [f(m), f(1-m)], b = el.querySelectorAll('b'); v.forEach((x, i) => { b[i].textContent = x == null ? '–' : FM[d].format(x); if (x != null && u) { const s = document.createElement('small'); s.textContent = u; b[i].append(s); } }); const s = (v[0] || 0)+(v[1] || 0); el.lastElementChild.style.setProperty('--p', s ? (v[0] || 0)/s*100 : 50); });
+  who(); live();
+  const p = $('perf'); p.textContent = ''; const b = t => { const e = document.createElement('b'); e.textContent = t; return e; }; if (mode === 'demo') p.append('Démo : match simulé, sans YOLO'); else if (ms) p.append(b(fps.toFixed(fps < 3 ? 1 : 0)), ' images/s · ', b(Math.round(ms)), ' ms par image · ', gpu, video.playbackRate < 1 && !stepMode ? ` · vidéo ralentie ×${video.playbackRate.toFixed(2)}` : stepMode ? ' · image par image' : ''); }
+
+/* ---------- calage et corrections ---------- */
+$('auto').onclick = async () => { if (busy || !analyse.last) return; busy = true; const r = run; run = false; await new Promise(q => setTimeout(q, 250)); say('Repérage du terrain…'); await tick(); const ok = await calibrate(analyse.last.work, analyse.last.P); say(ok ? '' : 'Terrain non reconnu ici. Essaie sur une image avec plus de lignes, ou cale à la main.'); eng.Hi = eng.H && V.inv(eng.H); render(); run = r; busy = false; };
+$('flip').onclick = () => { if (mine === null) return; eng.setDir(mine, eng.left !== mine); who(); };
+let loupe = null;
+const txt = () => { $('ctext').textContent = sel === null && picks.length > 3 && eng.H ? 'Si les lignes jaunes collent à celles du terrain, valide. Sinon, ajoute un repère ou retire le dernier.' : sel === null ? `${picks.length} repère${picks.length > 1 ? 's' : ''} placé${picks.length > 1 ? 's' : ''} sur 4. Touche un point du petit terrain que tu vois aussi dans la vidéo.` : 'Maintenant, touche ce même point dans la vidéo. Garde le doigt appuyé pour viser à la loupe.'; $('cok').disabled = picks.length < 4 || !eng.H; };
+$('hand').onclick = () => { if (picks) return; saveH = eng.H; stop(); picks = []; sel = null; eng.H = null; say(''); $('calib').hidden = false; view.classList.add('pick'); map.classList.add('pick'); txt(); render(); };
+function endPick() { picks = null; sel = null; loupe = null; $('calib').hidden = true; view.classList.remove('pick'); map.classList.remove('pick'); }
+$('cno').onclick = () => { eng.H = saveH; endPick(); render(); };
+$('cundo').onclick = () => { sel === null ? picks.pop() : sel = null; solve(); };
+$('cok').onclick = () => { const H = eng.H; eng.setH(H, .6); eng.Hi = V.inv(H); endPick(); say(''); render(); run = true; $('play').textContent = 'Pause'; };
+function solve() { eng.H = null; if (picks.length >= 4) { let H = V.fitH(picks.map(p => MK[p.m]), picks.map(p => [p.x, p.y])); if (H) { H = V.orient(H, WW, WH); if (V.sane(H, WW, WH)) { const { work, P } = analyse.last || {}; let any = false; if (work) { let bn = 0, H0 = H; for (const a of [false, true]) { const M = V.lineMask(work.rgba, WW, WH, P.filter(p => p[4] > .2), a), r = V.refine(H0, V.distance(M), WW, WH, { R: 12, iters: 8, anchor: .15 }); if (V.sane(r.H, WW, WH) && r.n > bn*1.3) { bn = r.n; H = r.H; any = a; } } } eng.H = H; eng.any = any; say(''); } else say('Ces points ne forment pas un terrain cohérent : trois points alignés, ou une erreur de repère. Retire le dernier.'); } } else say(''); txt(); render(); }
+map.onpointerdown = e => { if (!picks) return; const r = map.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*42-1, y = (e.clientY-r.top)/r.height*22-1; let b = -1, m = 3; MK.forEach((q, i) => { const d = Math.hypot(q[0]-x, q[1]-y); if (d < m && !picks.some(p => p.m === i)) { m = d; b = i; } }); if (b < 0) return; sel = b; txt(); render(); if (innerWidth < 760) view.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+const at = e => { const r = view.getBoundingClientRect(), k = Math.min(r.width/view.width, r.height/view.height), w = view.width*k, h = view.height*k; return { x: (e.clientX-r.left-(r.width-w)/2)/w*WW, y: (e.clientY-r.top-(r.height-h)/2)/h*WH }; };
+view.onpointerdown = e => { const p = at(e); if (picks) { if (sel === null) return say('Choisis d’abord un point sur le petit terrain.'); view.setPointerCapture(e.pointerId); loupe = p; render(); return; }
+  let b = null, m = 26; for (const t of eng.live()) { const d = Math.hypot(t.x-p.x, (t.y-t.h/2-p.y)*.7); if (d < m) { m = d; b = t; } } if (b) { b.forced = b.team = (Math.max(0, b.team)+1)%3; b.hist.length = Math.min(b.hist.length, 9); render(); } };
+view.onpointermove = e => { if (loupe) { loupe = at(e); render(); } };
+view.onpointerup = () => { if (loupe && sel !== null) { picks.push({ m: sel, ...loupe }); sel = null; loupe = null; solve(); } }; view.onpointercancel = () => { loupe = null; render(); };
+if (matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(stop, 2500);
+/* ---------- mon équipe ---------- */
+const RES = { but: 'But', arret: 'Tir arrêté', rate: 'Tir raté', perte: 'Perte' }, PO = Engine.POSTES, LONG = ['Gardienne', 'Ailière gauche', 'Arrière gauche', 'Demi-centre', 'Arrière droite', 'Ailière droite', 'Pivot'], PXY = [[16, 10], [36.8, 1.7], [30, 5], [28.2, 10], [30, 15], [36.8, 18.3], [33.3, 10]];
+var atts, rev, clip, key, noms, filt; atts = []; rev = null; clip = null; key = null; noms = {}; filt = ''; let whoK = '';
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), mmss = t => { t = Math.max(0, Math.round(t)); const h = t/3600|0, m = (t/60|0)%60, s = String(t%60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`; };
+const nm = (p, a) => ((a && a.noms) || noms)[p] || PO[p], mines = () => atts.filter(a => a.team === mine).sort((a, b) => a.t0-b.t0), shown = () => mines().filter(a => !filt || (filt === '?' ? !a.sure : a.res === filt));
+function who() { const T = eng.teams, k = JSON.stringify([T && T.map(t => t.name+t.rgb.map(v => v>>4)), mine, eng.left]); if (k === whoK) return; whoK = k; $('who').className = mine === null && T ? 'ask' : ''; $('wt').textContent = mine !== null ? 'Mon équipe' : T ? 'Quelle est ton équipe ?' : 'Quelle est ton équipe ? Les couleurs s’affichent après quelques secondes d’analyse.';
+  const same = T && T[0].name === T[1].name; $('pick').innerHTML = T ? T.map((t, i) => `<button data-i="${i}" aria-pressed="${mine === i}"><i style="background:rgb(${t.rgb.map(v => v|0)})"></i>Maillot ${esc(t.name)}${same ? ' '+(i+1) : ''}</button>`).join('') : ''; $('flip').hidden = mine === null; if (mine !== null) $('flip').textContent = `Mon équipe attaque vers la ${eng.left === mine ? 'droite' : 'gauche'} : inverser`; }
+$('pick').onclick = e => { const b = e.target.closest('button'); if (!b) return; mine = +b.dataset.i; closeRev(); who(); refresh(); render(); stats(); save(); };
+
+/* ---------- attaque en cours ---------- */
+function live() { const c = eng.cur, el = $('seq'); if (mine === null) { el.textContent = 'Choisis ton équipe pour voir ses attaques.'; $('quick').hidden = true; return; } $('quick').hidden = false; const on = c && c.team === mine; for (const b of $('quick').querySelectorAll('[data-r]')) b.disabled = !on && !(eng.pend && eng.pend.team === mine); $('go').disabled = !!on;
+  if (!on) { el.innerHTML = c ? 'L’adversaire attaque.' : 'Pas d’attaque en cours.'; return; } const { P } = eng.passes(c, eng.t), f = (x, y) => nm(Engine.poste(Math.max(26, x), y)); el.innerHTML = `Attaque en cours, ${Math.round(eng.t-c.t0)} s, ${P.length} passe${P.length > 1 ? 's' : ''}<small>${P.length ? esc(P.slice(-5).map(p => f(p.xa, p.ya)).concat(f(P[P.length-1].xb, P[P.length-1].yb)).join(' → ')) : 'En attente d’une première passe'}</small>`; }
+$('quick').onclick = e => { const r = e.target.dataset.r; if (e.target.id === 'go') { if (eng.t === null) return; if (eng.cur) eng.finish(eng.t); eng.cur = { team: mine, t0: eng.t, dir: mine === eng.left ? 1 : -1 }; eng.shot = null; return live(); } if (!r) return;
+  if (eng.cur && eng.cur.team === mine) { const a = eng.finish(eng.t, r); if (a) { a.sure = true; tirOf(a); eng.settle(true); } } else if (eng.pend && eng.pend.team === mine) { eng.pend.res = r; eng.pend.sure = true; tirOf(eng.pend); eng.settle(true); } collect(); live(); };
+const tirOf = a => { if (a.res === 'perte') a.tir = null; else if (!a.tir && a.der) a.tir = { ...a.der }; };
+// une nouvelle analyse du même passage remplace l'ancienne, sauf si tu l'as corrigée
+function collect() { if (!eng.out.length) return; for (const a of eng.out.splice(0)) { const over = atts.filter(b => b.team === a.team && Math.min(a.t1, b.t1)-Math.max(a.t0, b.t0) > .5*Math.min(a.t1-a.t0, b.t1-b.t0)); if (over.some(b => b.sure || b.touch)) continue; atts = atts.filter(b => !over.includes(b)); a.id = Date.now().toString(36)+Math.random().toString(36).slice(2, 6); a.noms = { ...noms }; delete a.wait; atts.push(a); } refresh(); save(); }
+
+/* ---------- bilan ---------- */
+function refresh() { const M = mines(), n = r => M.filter(a => a.res === r).length, pc = (a, b) => b ? Math.round(a/b*100)+' %' : '–', av = f => M.length ? (M.reduce((s, a) => s+f(a), 0)/M.length).toFixed(1).replace('.', ',') : '–';
+  $('sum').innerHTML = [[M.length, 'attaques'], [n('but'), 'buts'], [pc(n('but'), M.length), 'd’attaques à but'], [n('arret')+n('rate'), 'tirs arrêtés ou ratés'], [n('perte'), 'pertes de balle'], [av(a => a.pass.length), 'passes par attaque']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('flt').innerHTML = [['', 'Toutes', M.length], ...Object.entries(RES).map(([k, v]) => [k, v, n(k)]), ['?', 'À confirmer', M.filter(a => !a.sure).length]].map(([k, v, c]) => `<button data-f="${k}" aria-pressed="${filt === k}">${v} (${c})</button>`).join('');
+  const S = shown(); $('li').innerHTML = S.length ? S.map(a => { const i = M.indexOf(a)+1, q = a.pass.length ? [nm(a.pass[0].a, a), ...a.pass.map(p => nm(p.b, a))].join(' → ') : 'Aucune passe repérée'; return `<li><button data-id="${a.id}" class="${rev === a ? 'on' : ''}"><span>n° ${i}</span><em class="${a.res}${a.sure ? '' : ' x'}">${RES[a.res]}</em><span>${esc(q)}</span><small>${mmss(a.t0)}, ${Math.round(a.t1-a.t0)} s, ${a.pass.length} passe${a.pass.length > 1 ? 's' : ''}${a.tir ? ', tir '+esc(nm(a.tir.p, a)) : ''}${a.note ? '. '+esc(a.note) : ''}</small></button></li>`; }).join('') : `<li style="color:var(--soft)">${mine === null ? 'Choisis ton équipe en haut de page.' : M.length ? 'Aucune attaque de ce type.' : 'La première attaque s’affichera ici dès qu’elle sera terminée.'}</li>`;
+  $('tp').innerHTML = [[0, 3, '0 à 3'], [4, 7, '4 à 7'], [8, 999, '8 et plus']].map(([a, b, l]) => { const q = M.filter(x => x.pass.length >= a && x.pass.length <= b), g = q.filter(x => x.res === 'but').length; return `<tr><td>${l}</td><td>${q.length}</td><td>${g}</td><td>${pc(g, q.length)}</td></tr>`; }).join('');
+  const X = {}; for (const a of S) { const seen = new Set(); for (const p of a.pass) { const k = p.a+'-'+p.b, x = X[k] = X[k] || { a: p.a, b: p.b, n: 0, g: 0 }; x.n++; if (a.res === 'but' && !seen.has(k)) { x.g++; seen.add(k); } } } const E = Object.values(X).sort((a, b) => b.n-a.n);
+  $('tx').innerHTML = E.slice(0, 6).map(e => `<tr><td>${esc(nm(e.a))} → ${esc(nm(e.b))}</td><td>${e.n}</td><td>${e.g}</td></tr>`).join('') || '<tr><td colspan="3" style="color:var(--soft)">Pas encore de passe.</td></tr>'; net(E, S); }
+function arrow(c, a, b, w, color, bend = 0, pad = .9) { const dx = b[0]-a[0], dy = b[1]-a[1], d = Math.hypot(dx, dy) || 1, ux = dx/d, uy = dy/d, mx = (a[0]+b[0])/2-uy*bend, my = (a[1]+b[1])/2+ux*bend, p = Math.min(pad, d*.3), A = [a[0]+ux*p, a[1]+uy*p], ex = b[0]-mx, ey = b[1]-my, e = Math.hypot(ex, ey) || 1, B = [b[0]-ex/e*p, b[1]-ey/e*p], hs = .35+w; c.strokeStyle = c.fillStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(...A); c.quadraticCurveTo(mx, my, B[0]-ex/e*hs*.8, B[1]-ey/e*hs*.8); c.stroke(); c.beginPath(); c.moveTo(...B); c.lineTo(B[0]-ex/e*hs-ey/e*hs*.6, B[1]-ey/e*hs+ex/e*hs*.6); c.lineTo(B[0]-ex/e*hs+ey/e*hs*.6, B[1]-ey/e*hs-ex/e*hs*.6); c.fill(); return [mx, my]; }
+function text(c, t, x, y, s, color = '#fff', bg) { c.font = `700 ${s}px Barlow, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (bg) { const w = c.measureText(t).width+s*.6; c.fillStyle = bg; c.beginPath(); c.roundRect(x-w/2, y-s*.7, w, s*1.4, s*.3); c.fill(); } c.fillStyle = color; c.fillText(t, x, y+s*.05); }
+function net(E, S) { const [c, w, h] = fit($('net'), 27/22); court(c, w, h, 15, 27); const mx = Math.max(1, ...E.map(e => e.n)); for (const e of [...E].reverse()) { if (e.a === e.b) continue; c.globalAlpha = .4+.6*e.n/mx; const m = arrow(c, PXY[e.a], PXY[e.b], .08+.42*e.n/mx, '#fff', .9, 1.2); c.globalAlpha = 1; if (e.n > mx*.4) text(c, String(e.n), m[0], m[1], .85, '#10202f', '#ffc928'); }
+  const tirs = S.filter(a => a.tir); PXY.forEach((p, i) => { const n = tirs.filter(a => a.tir.p === i).length; if (!i && !E.some(e => e.a === 0 || e.b === 0)) return; c.fillStyle = PAL[0]; c.beginPath(); c.arc(p[0], p[1], 1.15, 0, 7); c.fill(); text(c, PO[i], p[0], p[1], .85, '#081420'); const l = [noms[i], n ? n+' tir'+(n > 1 ? 's' : '') : ''].filter(Boolean).join(', '); if (l) text(c, l, Math.min(36.5, p[0]), p[1]+(p[1] > 17 ? -1.9 : 1.9), .8, '#fff', '#081420c0'); }); if (!E.length) text(c, 'Le réseau de passes se dessinera ici', 27.5, 7.4, 1, '#fff', '#081420c0'); }
+$('flt').onclick = e => { const b = e.target.closest('button'); if (b) { filt = b.dataset.f; refresh(); } }; $('li').onclick = e => { const b = e.target.closest('button'); if (b) openRev(atts.find(a => a.id === b.dataset.id)); };
+
+/* ---------- revoir et corriger une attaque ---------- */
+let back = null, slow = false, all = true, was = false, clipT = 0, clipP = 0;
+async function openRev(a) { if (!a) return; if (!rev) { was = run; back = mode === 'video' ? video.currentTime : null; } clip = null; stop(); rev = a; $('rev').hidden = false; document.body.classList.add('rv'); say(mode === 'video' ? '' : 'Démo : seul le schéma est rejoué. Avec ta vidéo, l’image suit aussi.'); $('note').value = a.note || ''; showRev(); refresh(); $('stage').scrollIntoView({ block: 'start', behavior: 'smooth' }); play(); }
+async function closeRev() { if (!rev) return; rev = null; clip = null; $('rev').hidden = true; document.body.classList.remove('rv'); say(''); $('rplay').textContent = 'Revoir l’attaque'; refresh(); if (back !== null) { busy = true; video.pause(); await seek(back); lastT = -1; busy = false; back = null; } render(); }
+$('rx').onclick = async () => { await closeRev(); if (was) { run = true; $('play').textContent = 'Pause'; } };
+const hop = d => { const M = shown().includes(rev) ? shown() : mines(), i = M.indexOf(rev)+d; if (M[i]) openRev(M[i]); }; $('rp').onclick = () => hop(-1); $('rn').onclick = () => hop(1);
+function showRev() { const a = rev, M = mines(), L = shown().includes(a) ? shown() : M; $('rt').textContent = `Attaque n° ${M.indexOf(a)+1}, ${mmss(a.t0)} à ${mmss(a.t1)}`; $('rp').disabled = L.indexOf(a) < 1; $('rn').disabled = L.indexOf(a) >= L.length-1; $('rmerge').disabled = M.indexOf(a) < 1;
+  for (const b of $('rres').children) { const on = b.dataset.r === a.res; b.className = on ? a.res : ''; b.textContent = RES[b.dataset.r]+(on && !a.sure ? ' ? Confirmer' : on ? ' ✓' : ''); }
+  const o = v => PO.map((p, i) => `<option value="${i}"${i === v ? ' selected' : ''}>${esc(a.noms && a.noms[i] ? p+' '+a.noms[i] : p)}</option>`).join(''); $('pl').innerHTML = a.pass.map((p, i) => `<li data-i="${i}"><b>${i+1}</b><select data-k="a" aria-label="Passe ${i+1}, de">${o(p.a)}</select><span>→</span><select data-k="b" aria-label="Passe ${i+1}, à">${o(p.b)}</select><button data-go aria-label="Voir la passe ${i+1}">${mmss(p.t)}</button><button data-x aria-label="Retirer la passe ${i+1}">×</button></li>`).join('')+(a.tir ? `<li><b>T</b><span>Tir</span><span></span><select data-k="tir" aria-label="Tireuse">${o(a.tir.p)}</select><button data-tir>${mmss(a.tir.t)}</button><span></span></li>` : ''); drawRev(clip ? clipT : null); }
+const touched = () => { rev.touch = true; showRev(); refresh(); save(); };
+$('rres').onclick = e => { const r = e.target.dataset.r; if (!r) return; rev.res = r; rev.sure = true; tirOf(rev); touched(); };
+$('pl').onchange = e => { const k = e.target.dataset.k, i = e.target.closest('li').dataset.i; if (k === 'tir') rev.tir.p = +e.target.value; else { const p = rev.pass[i]; p[k] = +e.target.value; const n = rev.pass[+i+(k === 'b' ? 1 : -1)]; if (n) n[k === 'b' ? 'a' : 'b'] = p[k]; } touched(); };
+$('pl').onclick = e => { const i = e.target.closest('li')?.dataset.i; if (e.target.dataset.go !== undefined) play(rev.pass[i].t-.8); else if (e.target.dataset.tir !== undefined) play(rev.tir.t-1); else if (e.target.dataset.x !== undefined) { const p = rev.pass.splice(i, 1)[0], n = rev.pass[i], q = rev.pass[i-1]; if (n && q) { n.a = q.b; n.xa = q.xb; n.ya = q.yb; } touched(); } };
+$('padd').onclick = () => { const P = rev.pass, T = clip ? clipT : null, l = T ? [...P].reverse().find(p => p.t < T) : P[P.length-1], t = Math.min(rev.t1, T || (l ? l.t2+.5 : rev.t0+1)), a = l ? l.b : 3, b = a === 3 ? 4 : 3; P.push({ t: +t.toFixed(2), t2: +(t+.4).toFixed(2), a, b, xa: l ? l.xb : PXY[a][0], ya: l ? l.yb : PXY[a][1], xb: PXY[b][0], yb: PXY[b][1], main: true }); P.sort((x, y) => x.t-y.t); touched(); };
+$('rmerge').onclick = () => { const M = mines(), p = M[M.indexOf(rev)-1]; if (!p) return; const a = rev; a.t0 = p.t0; a.pass = [...p.pass, ...a.pass]; a.f = [...p.f.filter(q => !a.f.length || q.t < a.f[0].t), ...a.f]; a.note = [p.note, a.note].filter(Boolean).join(' '); atts = atts.filter(x => x !== p); $('note').value = a.note; touched(); };
+const twice = (b, f) => { let k = 0; const t = b.textContent; b.onclick = () => { if (k) { clearTimeout(k); k = 0; b.textContent = t; f(); } else { b.textContent = 'Toucher encore pour confirmer'; k = setTimeout(() => { k = 0; b.textContent = t; }, 3500); } }; };
+twice($('rdel'), () => { atts = atts.filter(x => x !== rev); closeRev(); save(); }); twice($('wipe'), async () => { await closeRev(); atts = []; refresh(); save(); });
+$('note').oninput = () => { if (!rev) return; rev.note = $('note').value.trim(); rev.touch = true; refresh(); save(); };
+$('rslow').onclick = e => { slow = !slow; e.target.setAttribute('aria-pressed', slow); }; $('rall').onclick = e => { all = !all; e.target.setAttribute('aria-pressed', all); drawRev(clip ? clipT : null); };
+$('rplay').onclick = () => { if (clip) { clip = null; video.pause(); $('rplay').textContent = 'Revoir l’attaque'; } else play(); };
+async function play(from) { const a = rev, me = clip = { a }; $('rplay').textContent = 'Arrêter'; clipT = from ?? Math.max(0, a.t0-.5); const end = a.t1+1.8, vid = mode === 'video'; if (vid) { video.pause(); await seek(clipT); video.play().catch(() => {}); } let n0 = performance.now();
+  while (clip === me) { await new Promise(r => requestAnimationFrame(r)); if (clip !== me) return; const n = performance.now(), v = slow ? .4 : 1; if (vid) { video.playbackRate = v; clipT = video.currentTime; vx.drawImage(video, 0, 0, view.width, view.height); if (video.ended) break; } else clipT += (n-n0)/1000*v; n0 = n; drawRev(clipT); if (clipT > end) break; } if (clip === me) { clip = null; video.pause(); $('rplay').textContent = 'Revoir l’attaque'; drawRev(null); } }
+function drawRev(T) { if (!rev) return; const a = rev, [c, w, h] = fit($('rmap'), 27/22); court(c, w, h, 15, 27); let cur = -1; if (T !== null) a.pass.forEach((p, i) => { if (p.t <= T+.05) cur = i; });
+  if (T !== null && a.f.length) { let j = a.f.findIndex(f => f.t > T); if (j < 0) j = a.f.length; const f = a.f[Math.max(0, j-1)], g = a.f[Math.min(a.f.length-1, j)], k = g.t > f.t ? Math.max(0, Math.min(1, (T-f.t)/(g.t-f.t))) : 0; for (const [id, t, x, y] of f.L) { const q = g.L.find(q => q[0] === id) || [0, 0, x, y]; c.beginPath(); c.arc(x+(q[2]-x)*k, y+(q[3]-y)*k, .62, 0, 7); c.globalAlpha = t === 0 ? 1 : .75; c.fillStyle = PAL[t]; c.fill(); c.globalAlpha = 1; c.strokeStyle = '#081420'; c.lineWidth = .1; c.stroke(); } if (f.b) { const b = g.b || f.b; c.beginPath(); c.arc(f.b[0]+(b[0]-f.b[0])*k+.5, f.b[1]+(b[1]-f.b[1])*k-.4, .34, 0, 7); c.fillStyle = '#ffe14a'; c.fill(); c.strokeStyle = '#081420'; c.stroke(); } }
+  a.pass.forEach((p, i) => { if (T !== null && (i > cur || !all && i !== cur)) return; const now = i === cur && T !== null; c.globalAlpha = now || T === null ? 1 : .45; const m = arrow(c, [p.xa, p.ya], [p.xb, p.yb], now ? .26 : .15, now ? '#ffc928' : '#fff', .5, .5); text(c, String(i+1), m[0], m[1], .8, '#10202f', now ? '#ffc928' : '#fff'); c.globalAlpha = 1; });
+  if (a.tir && (T === null || T >= a.tir.t)) { c.setLineDash([.5, .3]); arrow(c, [a.tir.x, a.tir.y], [40, 10], .24, a.res === 'but' ? '#5dff9b' : '#ff9a9a', 0, .5); c.setLineDash([]); text(c, RES[a.res], a.tir.x, a.tir.y-1.3, .85, '#fff', '#081420d0'); }
+  if (T === null) { const P = {}; for (const p of a.pass) { P[p.a] = P[p.a] || [p.xa, p.ya]; P[p.b] = P[p.b] || [p.xb, p.yb]; } for (const i in P) { const [x, y] = P[i]; c.beginPath(); c.arc(x, y, .5, 0, 7); c.fillStyle = PAL[0]; c.fill(); text(c, nm(+i, a), Math.max(16, x), y+1.15, .8, '#fff', '#081420c0'); } }
+  for (const li of $('pl').children) li.classList.toggle('on', T !== null && +li.dataset.i === cur); }
+
+/* ---------- noms, export, mémoire ---------- */
+function showNoms() { $('noms').innerHTML = LONG.map((l, i) => `<label>${l}<input type="text" id="nom${i}" maxlength="24" placeholder="${PO[i]}" value="${esc(noms[i] || '')}"></label>`).join(''); }
+$('noms').oninput = e => { const i = e.target.id.slice(3), v = e.target.value.trim(); if (v) noms[i] = v; else delete noms[i]; refresh(); save(); }; $('napp').onclick = () => { for (const a of atts) a.noms = { ...noms }; refresh(); if (rev) showRev(); save(); };
+let dl = null; try { window.claude && window.claude.use && window.claude.use('downloads').then(d => { dl = d; }); } catch {}
+async function out(name, rows) { const t = '\ufeff'+rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+@-]/.test(v)) v = "'"+v; return /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(';')).join('\r\n'); try { if (dl) await dl.save({ filename: name, data: t }); else { const u = URL.createObjectURL(new Blob([t], { type: 'text/csv' })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } catch (e) { say('Export non enregistré.'); } }
+const dec = v => String(Math.round(v*10)/10).replace('.', ',');
+$('csv').onclick = () => out('attaques.csv', [['Attaque', 'Début', 'Fin', 'Durée (s)', 'Résultat', 'Confirmé', 'Passes', 'Enchaînement', 'Tireuse', 'Note'], ...mines().map((a, i) => [i+1, mmss(a.t0), mmss(a.t1), dec(a.t1-a.t0), RES[a.res], a.sure ? 'oui' : 'non', a.pass.length, a.pass.length ? [nm(a.pass[0].a, a), ...a.pass.map(p => nm(p.b, a))].join(' > ') : '', a.tir ? nm(a.tir.p, a) : '', a.note || ''])]);
+$('csv2').onclick = () => out('passes.csv', [['Attaque', 'Résultat', 'Passe', 'Temps', 'De', 'À', 'Distance (m)'], ...mines().flatMap((a, i) => a.pass.map((p, j) => [i+1, RES[a.res], j+1, mmss(p.t), nm(p.a, a), nm(p.b, a), dec(Math.hypot(p.xb-p.xa, p.yb-p.ya))]))]);
+const db = new Promise(r => { try { const q = indexedDB.open('analyse-hand', 1); q.onupgradeneeded = () => q.result.createObjectStore('m'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); } catch { r(null); } });
+const dbGet = async k => { const d = await db; return d && new Promise(r => { const q = d.transaction('m').objectStore('m').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); };
+let sv = 0; function save() { if (mode !== 'video' || !key) return; clearTimeout(sv); const k = key; sv = setTimeout(async () => { const d = await db; if (!d || k !== key) return; try { d.transaction('m', 'readwrite').objectStore('m').put({ atts, mine, noms, teams: eng.teams, side: eng.side, pos: rev && back !== null ? back : video.currentTime }, k); } catch (e) { console.warn(e); } }, 500); }
+setInterval(() => { if (run && !rev) save(); }, 10000);
+addEventListener('resize', () => { refresh(); if (rev) drawRev(clip ? clipT : null); });
+self.__eng = eng; self.__app = { get atts() { return atts; } }; showNoms(); who(); refresh(); stats(); loop(); }
+
+</script>
+</body></html>
